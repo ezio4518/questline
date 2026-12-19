@@ -1,0 +1,201 @@
+# Questline — Engineering Requirements & Architecture (V1)
+
+> Companion to the product spec (`CLAUDE.md`). Product spec wins on behaviour; this doc owns *how*.
+> Status: stack decisions locked with owner, 26 Oct 2026 (backend=Supabase, DB=Room, iOS UI=Compose Multiplatform, observability=Crashlytics+PostHog+Clarity, ₹0 budget). Library versions marked (verify) should be re-checked at project setup.
+
+---
+
+## 0. Engineering constraints derived from the product spec
+
+| # | Constraint | Source | Engineering consequence |
+|---|---|---|---|
+| E1 | Panel opens **<200 ms** on 2024 mid-range (6 GB) | §7 AC | Panel reads **local DB only**, same process, pre-warmed; zero network on open |
+| E2 | Fully useful with **zero integrations / offline** | §3 principle 5 | Local-first; sync and calendar are additive layers |
+| E3 | Rollover runs at day boundary **with app closed** | §6 F5 AC | Exact alarms + idempotent rollover job; must also run lazily on next open (catch-up for missed alarms) |
+| E4 | Cross-platform core, Android-lead, iOS V1.5 | §14a | KMP shared core; platform code only for surfaces |
+| E5 | No Accessibility service | §2 rejected | Overlay permission only; accept its detection limits (see §5.6) |
+| E6 | Solo dev, personal project | §0 | Zero-ops backend, free tiers, boring tech, few moving parts |
+| E9 | **₹0 recurring budget** — free tiers / open source only (owner, 26 Oct) | owner | Paid tools (e.g. Datadog) excluded; prefer open source with self-host escape. Only unavoidable costs: Play Console $25 one-time; Apple Developer $99/yr deferred to V1.5 |
+| E7 | Titles/notes/calendar content never leave device for analytics | §10 | Event-name allowlist; property schema linted in code review |
+| E8 | Restore on new phone: tasks, settings, push history | §6 F11 AC | Cloud sync is V1 scope, not V2 (reinforced by iOS in §14a) |
+
+---
+
+## 1. Stack — decision table
+
+| Area | Choice | Why (one line) | Rejected |
+|---|---|---|---|
+| Language | Kotlin everywhere; Swift only for iOS widgets/Live Activities | One language for core + lead platform; Apple mandates Swift for WidgetKit | Flutter/Dart, RN (native panel anyway; abandons Compose direction) |
+| Shared core | **Kotlin Multiplatform** | Rules/data/sync shared Android↔iOS with native interop | Shared-nothing twin apps |
+| UI | **Jetpack Compose** (Android) / **Compose Multiplatform** (iOS app screens, V1.5) | §11 rule 5: surfaces share components; one row composable serves app + panel + (later) iOS | XML views, SwiftUI for main screens |
+| Design system | Material 3 + Material You dynamic color (API 31+), brand fallback | §8 | Custom DS from scratch |
+| Local DB | **Room (KMP artifacts, 2.7+, verify)** | Source of truth; KMP-ready; best Android tooling | SQLDelight (fine too — fallback if Room-KMP irritates) |
+| Prefs | DataStore (KMP) | Settings + wording mode + day boundary | SharedPreferences |
+| Time | kotlinx-datetime | All day-boundary/TZ math in shared, testable code | java.time directly in shared code |
+| Networking | Ktor client | KMP-native; used for Calendar REST | Retrofit (Android-only) |
+| DI | Koin (or manual DI in core) | Lightweight, KMP-compatible | Hilt (Android-only, blocks shared modules) |
+| Background work | WorkManager (sync, watchdog) + AlarmManager `setExactAndAllowWhileIdle` (reminders, day boundary) | E3; exact alarms permission already in onboarding | Only WorkManager (not exact enough for reminders) |
+| Auth | **Supabase Auth** — Google provider (V1) + Apple provider (V1.5) | Free (50k MAU), both providers, pairs with the backend | Firebase Auth (equally capable; lost with the backend), hand-rolled OAuth |
+| Sync backend | **Supabase** (Postgres) via `supabase-kt` (KMP, community, verify) behind our own `SyncClient` interface | **Owner's call, 26 Oct**: real SQL (owner is a Postgres backend dev), open source + self-host escape (E9), free tier fits indie scale. We build our own sync engine regardless (Room is truth), which neutralizes Firestore's offline-SDK advantage | Firebase/Firestore (never pauses, most battle-tested — the "boring" alt), custom Ktor server (ops burden), Drive-backup-only (no real sync) |
+| | ↳ Free-tier pause mitigation | Supabase free projects pause after ~7 idle days → daily keep-alive ping via GitHub Actions cron until real traffic exists | — |
+| Calendar | Google Calendar REST v3 via Ktor from shared code | Official API; `eventType` field drives §6 F6 classification | CalendarProvider (device-local only, misses Workspace data), Calendar SDK jar (Android-only) |
+| Ranking | Fractional indexing (LexoRank-style string keys) | Drag = 1 row update, syncs without reindex storms | Integer positions |
+| Analytics | **PostHog** (free tier ~1M events/mo) | Real funnels/retention for §10 dashboards (activation, ghost rate, panel share); open source, self-hostable (E9); opt-out toggle | Firebase Analytics (marketing-style dashboards; §10 questions need BigQuery export + hand-written SQL) |
+| Session replay | **Microsoft Clarity** (Android SDK, fully free) | Only unlimited-free replay; text masking ON everywhere (§10: titles never leave device) | UXCam/Smartlook/Sentry/PostHog replay (caps or cost) |
+| Crash | Firebase Crashlytics | Free with **no caps**; release gate is crash-free 99.5% | Sentry (free tier ~5k errors/mo — one crash-loop exhausts it) |
+| CI/CD | GitHub Actions → Gradle Play Publisher (internal track) | Solo-dev automation; artifacts on every main build | Bitrise, manual uploads |
+| Lint/format | ktlint + detekt + Compose rules | Boring consistency | — |
+
+### Considered & rejected: React Native (decided 26 Oct 2026, owner-confirmed "Kotlin final")
+
+Market-checked before deciding: RN holds ~35–42% of cross-platform apps but Flutter leads the category, and KMP is the fastest-growing option (≈7%→23% in 18 months; Netflix/McDonald's/Cash App in production). Compose Multiplatform iOS is stable since 1.8.0 (May 2025). RN is *achievable* for Questline — nothing hard-blocks — but the effort lands wrong:
+
+- The differentiating ~60% (overlay panel + foreground service, exact alarms/rollover, widgets, Live Activities) is native Kotlin/Swift in every stack; RN only adds a JS bridge between us and that code.
+- An RN-rendered panel needs the JS engine resident inside the always-on service — RAM/battery cost on the 6 GB target devices and JS warm-up against the <200 ms open budget (E1).
+- RN's payoff (skip learning Kotlin) solves a problem the owner doesn't have (Kotlin backend dev); KMP instead lets shared Kotlin reach a future Ktor backend.
+
+---
+
+## 2. Module map (Gradle, KMP)
+
+```
+questline/
+├── core/
+│   ├── model      # pure data classes: Task, Tier, PushEvent, EventItem, Settings
+│   ├── rules      # THE product: escalation, rollover, catch-up, streaks,
+│   │              # free-time calc, Main Quest cap, quick-add parser. Pure Kotlin, no deps.
+│   ├── data       # Room DB, DAOs, repositories, DataStore
+│   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
+│   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
+│   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
+├── feature/       # shared Compose UI (screens + components)
+│   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
+│   ├── today / vault / upcoming / rituals / onboarding / settings
+├── androidApp/    # app shell, nav, DI wiring
+├── androidPanel/  # overlay service, handle window, panel window, panel health
+├── androidSystem/ # alarms, notifications, boot receiver, share-to-app, backup hooks
+└── iosApp/        # V1.5: CMP shell + Swift widgets/Live Activities target
+```
+
+Dependency rule: `rules` depends on `model` only. Surfaces never import `data` directly — repositories only. The §11 layer model (Data/Rules/Words/Surfaces) is enforced by module boundaries, not convention.
+
+### Draft schema (Room)
+
+```
+Task(id PK, title, notes?, tier, rank TEXT, plannedDate, dueDate?, reminderAt?,
+     estimateMin?, repeatRule?, pushCount, status, outcome?, linkedEventId?,
+     source, sourceId?, createdAt, updatedAt, completedAt?, deletedAt?)   -- tombstone
+PushEvent(id PK, taskId FK, at, fromDate, toDate, auto BOOLEAN)           -- push history
+EventItem(id PK, calendarId, title, start, end, allDay, eventType,        -- calendar cache
+          responseStatus, optional, updatedAt)                            -- LOCAL ONLY, never synced
+ChecklistItem(id PK, taskId FK, title, done, rank)
+```
+
+`tier ∈ {MAIN, SIDE, BONUS}`. Priority = (tier, rank). Bonus never escalates (`rules` refuses to increment pushCount for BONUS; untouched 3 days → Vault, per spec §5).
+
+---
+
+## 3. Rules engine (`core/rules`) — the most-tested code in the repo
+
+Pure functions, no clock/DB access (both injected): `rollover(tasks, now, boundary)`, `push(task, now)`, `catchUp(tasks, missedDays)`, `streak(history)`, `freeTime(events, wake, sleep)`, `parseQuickAdd(text, locale)`.
+
+- Table-driven tests mirror the spec tables 1:1 (§5 push matrix, §6 F3 parser grammar, catch-up single-escalation rule, recurring-never-escalates, Bonus freeze rule).
+- Rollover is **idempotent and keyed by date**: `lastRolloverDate` guard, so alarm + lazy-on-open + sync races can't double-escalate (risk #7).
+- All "today" logic uses user boundary + phone TZ (risk #9); DST/TZ-change test fixtures required.
+
+---
+
+## 4. Panel (androidPanel) — the hard part
+
+### 4.1 Architecture
+- **Foreground service** (`specialUse` FGS type, verify policy) owning two overlay windows (`TYPE_APPLICATION_OVERLAY`):
+  1. **Handle window** — few-dp always-on strip; the only touchable region; moves/resizes per settings.
+  2. **Panel window** — created lazily but **pre-measured/pre-composed** at service start and on data change, so open = attach + animate, not inflate.
+- Panel hosts a `ComposeView` (needs Lifecycle/SavedStateRegistry owner shims — known pattern). Renders the same `TaskRow`/`TierList` composables as the app.
+
+### 4.2 Hitting <200 ms (E1)
+- Same process as service; Room read via in-memory `StateFlow` cache that the service keeps hot (observes DB; panel open never touches disk synchronously).
+- Baseline Profiles + Macrobenchmark CI job measuring handle-touch → first-frame; budget 120 ms p50 / 200 ms p90 on a Pixel-a-class device.
+- No network, no sync trigger on open; calendar refresh is a side effect *after* first frame.
+
+### 4.3 Gesture
+- Handle intercepts touch; swipe must travel 24 dp inward to commit (else pass through / fling ignored) per §7.
+- Panel follows finger during drag (window translate), release animates 250 ms.
+- Config guard: handle placement clamped to 15–85 % vertical (keeps out of back-gesture corners).
+
+### 4.4 Survival (risk #4)
+- `START_STICKY`, boot + `MY_PACKAGE_REPLACED` receivers, battery-optimization exemption prompt (onboarding step 5).
+- WorkManager heartbeat (15 min): if service dead → restart + log `panel_health_issue(reason, device_brand)`.
+- Brand fix-guide table (Xiaomi/Oppo/Vivo/Samsung) shipped as data, shown in Panel health.
+
+### 4.5 Hide-in rules — honest limits without Accessibility (E5)
+- Keyboard open: overlay window listens to IME insets (API 30+; verify behaviour across OEMs) — **spike S1**.
+- Full-screen detection: no reliable global signal without a11y/usage-stats. V1 ships: hide-on-keyboard (if S1 passes) + manual per-app hide via **UsageStats permission (optional, off by default)**; otherwise feature degrades gracefully. Spec §7 table amended at spike outcome.
+
+### 4.6 Share-to-app
+- `ACTION_SEND` text/URL → new Side Quest with payload in notes (§6 F3 AC); handled in `androidSystem`, writes through the same repository.
+
+---
+
+## 5. Sync & auth
+
+- **Local-first**: Room is truth; UI never waits on network. Sync engine ships V1 (E8).
+- **Model**: per-field LWW using `updatedAt` (client clock + server timestamp sanity check); deletes are tombstones; `PushEvent` log is append-only (merges trivially, and push history must survive restore per §6 F11 AC).
+- **What syncs**: tasks, checklist, push events, settings. **What never syncs**: `EventItem` calendar cache (privacy + Google ToS simplicity — each device syncs calendar itself).
+- **Server schema**: Postgres tables mirroring the Room schema (tasks, checklist, push_events, settings) + Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
+- **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
+- **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
+- Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
+
+## 6. Calendar integration (`core/calendar`)
+
+- Calendar v3: `calendarList` (picker) + `events.list` with **`syncToken` incremental sync**; full resync on 410.
+- Triggers: app open, panel service start, 15-min periodic while panel active (WorkManager), manual pull-to-refresh.
+- Classification from `eventType` (focusTime/outOfOffice/birthday/fromGmail/…) + attendee/response fields → §6 F6 rules live in `rules`, not in the client.
+- 401/invalid_grant → persistent "expired" state flag → amber UI + 1/24h notification. **Never render an empty day on error** (risk #2): repository exposes `CalendarState = Disconnected | Ok(events) | Expired | Syncing(last)`.
+- OAuth verification (`calendar.readonly` = sensitive scope): start Google verification at closed-beta entry (risk #3); stay <100 test users until approved.
+
+## 7. Notifications & day lifecycle plumbing
+
+- Channels per type (7 from §9) → per-type toggles map to channels; 6/day ceiling + 5-min grouping enforced in `rules` before posting.
+- Reminders + day-boundary rollover: exact alarms; reschedule on boot/TZ change/settings change.
+- Rollover job: run at boundary; on any app/service start, `ensureRolledOver(today)` (covers killed alarms, 2+ missed days → catch-up path).
+
+## 8. Testing & quality gates
+
+| Layer | Tooling | Gate |
+|---|---|---|
+| rules | JVM unit, table-driven from spec tables | 100% of spec rows green; mutation-resistant (fail on table edit) |
+| parser | JVM unit incl. Hinglish-ish inputs | §6 F3 grammar table green |
+| UI components | Paparazzi screenshots (row states, badges, both wording modes, 200% font) | No unreviewed diffs |
+| Panel perf | Macrobenchmark (open latency), Baseline Profiles | p90 <200 ms |
+| E2E happy paths | Maestro (onboard → add → push ×3 → Final Boss → complete → sweep) | Green on API 29 + 34 emulators |
+| Release | crash-free ≥99.5%, `panel_health_issue` rate by brand | Spec §13 exit criteria |
+
+## 9. CI/CD & environments
+
+- GitHub Actions: PR → lint + unit + screenshot; main → assemble + Play **internal** track (Gradle Play Publisher). Tags → closed beta track.
+- Build types: `debug` (local Firebase emulator suite), `beta`, `release`. Secrets via GitHub OIDC → no keys in repo.
+- Versioning: semver + Play versionCode from CI run number.
+
+## 10. Milestones
+
+| M | Scope | Proves |
+|---|---|---|
+| M0 | Repo scaffold, modules, CI, detekt, Supabase project + keep-alive cron | Build pipeline |
+| M1 | `core/model` + `core/rules` + full rule test suite + parser | The product logic, before any UI |
+| M2 | Room + repos + Today/Vault/Upcoming/Settings screens (app only) | Usable offline todo app |
+| M3 | **Panel**: service, handle, overlay Compose, <200 ms benchmark, spike S1 | The differentiator |
+| M4 | Calendar connect + classification + Up Next + free time | Read-only context |
+| M5 | Supabase auth + sync + restore-on-new-phone; PostHog + Clarity SDKs | E8 |
+| M6 | Notifications, exact alarms, rollover/catch-up end-to-end, Panel health | Day lifecycle with app closed |
+| M7 | Onboarding, celebrations, wording toggle, accessibility blockers (§8), internal alpha | §13 alpha exit |
+
+## 11. Spikes & open engineering questions
+
+- [ ] **S1** — IME-insets visibility for overlay windows across OEMs (drives §4.5; 1–2 days on real Xiaomi/Samsung devices).
+- [ ] **S2** — Compose-in-overlay memory/jank on 6 GB device; fallback = hand-rolled View list for panel rows only.
+- [ ] **S3** — `supabase-kt` (community KMP client) fitness: auth flows + Postgrest on Android/iOS; fallback = plain Ktor against Supabase REST.
+- [ ] FGS `specialUse` policy acceptance on Play (declare in listing) — verify current policy at M3.
+- [x] ~~Analytics vendor~~ → PostHog + Clarity + Crashlytics (owner, 26 Oct).
+- [x] ~~Room vs SQLDelight~~ → Room (owner-confirmed via discussion, 26 Oct; swap contained in repository layer if KMP support disappoints).

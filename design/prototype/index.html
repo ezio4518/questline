@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questline Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Material+Symbols+Rounded:opsz,wght,FILL@20..48,300..600,0..1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1217; --rail:#0B0E12; --surface:#171C24; --surface2:#1F2630; --surface3:#273040;
+  --line:#2A3140; --text:#EDF0F7; --muted:#96A0B4; --faint:#5E6880;
+  --accent:#A2B2FF; --accent-ink:#131B3F; --accent-dim:rgba(162,178,255,.13);
+  --amber:#F2B64E; --amber-dim:rgba(242,182,78,.14);
+  --green:#79DC9A; --green-dim:rgba(121,220,154,.14);
+  --red:#FF7A7A;
+  --r-card:16px; --r-row:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0F1217; --text:#EDF0F7; }
+}
+:root[data-theme="dark"]{ --bg:#0F1217; --text:#EDF0F7; }
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  min-height:100dvh; display:flex;
+}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;text-align:left}
+.msr{font-family:"Material Symbols Rounded";font-weight:300;font-size:22px;line-height:1;
+  font-variation-settings:'FILL' 0,'opsz' 24; user-select:none; flex:none}
+
+/* ---------- desktop shell ---------- */
+.rail{
+  width:248px; flex:none; background:var(--rail); border-right:1px solid var(--line);
+  padding:20px 14px 28px; overflow-y:auto; height:100dvh; position:sticky; top:0;
+}
+.rail h1{font-size:19px; font-weight:600; margin:2px 6px 2px; letter-spacing:-.02em}
+.rail .tag{font-size:12px;color:var(--faint);margin:0 6px 18px}
+.rail .grp{font-size:11px;color:var(--faint);margin:16px 6px 6px;letter-spacing:.06em}
+.rail button.nav{
+  display:block;width:100%;padding:7px 10px;border-radius:9px;font-size:13.5px;color:var(--muted);
+}
+.rail button.nav:hover{background:var(--surface);color:var(--text)}
+.rail button.nav.on{background:var(--accent-dim);color:var(--accent)}
+.rail .wtoggle{
+  margin:18px 6px 0; display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden;
+}
+.rail .wtoggle button{flex:1;text-align:center;font-size:12px;padding:6px 0;color:var(--muted)}
+.rail .wtoggle button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 16px;min-height:100dvh}
+
+/* ---------- phone ---------- */
+.phone{
+  width:390px; height:800px; max-height:calc(100dvh - 56px);
+  border:1px solid var(--line); border-radius:30px; background:var(--bg);
+  overflow:hidden; position:relative; box-shadow:0 30px 80px rgba(0,0,0,.5);
+}
+@media (max-width:760px){
+  .rail{display:none}
+  .stage{padding:0}
+  .phone{width:100vw;height:100dvh;max-height:none;border:none;border-radius:0;box-shadow:none}
+  .fab-screens{display:flex !important}
+}
+.fab-screens{
+  display:none; position:absolute; right:14px; top:14px; z-index:60;
+  width:40px;height:40px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);
+  align-items:center;justify-content:center;color:var(--muted);
+}
+.app{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.screen{min-height:100%;display:flex;flex-direction:column}
+
+/* ---------- shared bits ---------- */
+.pad{padding:0 20px}
+.h-display{font-size:32px;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.h-title{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.body{font-size:16px}
+.label{font-size:13px;color:var(--muted)}
+.cap{font-size:11px;color:var(--faint)}
+.tierhead{display:flex;align-items:center;gap:8px;margin:22px 0 8px;font-size:13px;font-weight:600}
+.tierhead .dot{width:7px;height:7px;border-radius:99px;flex:none}
+.tierhead.main{color:var(--accent)} .tierhead.main .dot{background:var(--accent)}
+.tierhead.side{color:var(--muted)} .tierhead.side .dot{background:var(--faint)}
+.tierhead.bonus{color:var(--faint)} .tierhead.bonus .dot{background:none;border:1.5px dashed var(--faint)}
+.row.bonus-t{opacity:.82}
+.tierhead .cnt{font-weight:400;color:var(--faint)}
+
+.row{
+  background:var(--surface); border-radius:var(--r-row); margin-bottom:8px; overflow:hidden;
+}
+.row.main-t{background:linear-gradient(0deg,var(--accent-dim),var(--accent-dim)),var(--surface)}
+.row-top{display:flex;align-items:center;min-height:56px;padding:8px 12px;gap:12px;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.chk{
+  width:26px;height:26px;border-radius:999px;border:2px solid var(--faint);flex:none;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.row.main-t .chk{border-color:var(--accent)}
+.chk .msr{font-size:17px;opacity:0;color:var(--accent-ink)}
+.row.done .chk{background:var(--green);border-color:var(--green)}
+.row.done .chk .msr{opacity:1}
+.rtitle{flex:1;min-width:0}
+.rtitle .t{font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row.done .rtitle .t{text-decoration:line-through;color:var(--muted)}
+.rmeta{display:flex;gap:8px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+.pill.push{background:var(--amber-dim);color:var(--amber)}
+.pill.time{background:var(--surface3);color:var(--muted)}
+.pill.overdue{background:none;color:var(--red);padding:2px 0;border-left:4px solid var(--red);border-radius:2px;padding-left:6px}
+.rowx{border-top:1px solid var(--line);display:flex;padding:8px;gap:6px;flex-wrap:wrap}
+.rowx button{
+  font-size:12.5px;padding:7px 12px;border-radius:999px;background:var(--surface2);color:var(--muted);
+  display:flex;align-items:center;gap:5px;
+}
+.rowx button .msr{font-size:16px}
+.rowx button.go{background:var(--green-dim);color:var(--green)}
+.rowx button.warn{background:var(--amber-dim);color:var(--amber)}
+.row.dragging{position:relative;z-index:6;transform:scale(1.03);box-shadow:0 14px 34px rgba(0,0,0,.55);outline:1.5px solid var(--accent)}
+.row.dragging .rowx{display:none}
+.tierhead.cross{color:var(--accent) !important}
+.tierhead.cross .dot{background:var(--accent) !important;box-shadow:0 0 0 5px var(--accent-dim)}
+
+.upnext{
+  display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-card);padding:12px 14px;margin:14px 0 4px;width:100%;
+}
+.upnext .msr{color:var(--accent)}
+.upnext .ev{flex:1}
+.upnext .ev .t{font-size:15px;font-weight:500}
+.upnext .cd{font-size:13px;color:var(--amber);font-weight:600}
+.allday{
+  display:flex;gap:10px;align-items:center;background:var(--accent-dim);color:var(--accent);
+  border-radius:999px;padding:7px 14px;font-size:13px;margin-top:14px;width:fit-content;
+}
+.banner-amber{
+  display:flex;gap:10px;align-items:center;background:var(--amber-dim);color:var(--amber);
+  border-radius:var(--r-row);padding:11px 14px;font-size:13.5px;margin:14px 0 0;width:100%;
+}
+.ring{flex:none}
+.freetime{font-size:13px;color:var(--muted)}
+
+.qa-bar{
+  position:sticky;bottom:0;margin-top:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--bg) 30%);
+}
+.qa-pill{
+  display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;padding:13px 18px;color:var(--muted);font-size:15px;width:100%;
+}
+.qa-pill .msr{color:var(--accent)}
+
+.fold{margin:18px 0 8px}
+.fold>button{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--green);font-weight:600;padding:4px 0}
+.fold .msr{font-size:18px;transition:transform .2s}
+.fold.open .msr{transform:rotate(90deg)}
+.fold .items{display:none;margin-top:8px}
+.fold.open .items{display:block}
+
+/* sheets */
+.scrim{position:absolute;inset:0;background:rgba(5,7,10,.62);z-index:40;opacity:0;transition:opacity .2s;backdrop-filter:blur(2px)}
+.scrim.show{opacity:1}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;z-index:50;background:var(--surface2);
+  border-radius:22px 22px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(103%);transition:transform .25s cubic-bezier(.2,.9,.3,1);
+  max-height:88%;overflow-y:auto;
+}
+.sheet.show{transform:translateY(0)}
+.sheet .grab{width:36px;height:4px;border-radius:99px;background:var(--faint);margin:4px auto 16px}
+.sheet h2{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:-.02em}
+.sheet .sub{font-size:14px;color:var(--muted);margin:0 0 18px}
+.choice{
+  display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:var(--r-row);
+  background:var(--surface);margin-bottom:8px;font-size:15.5px;
+}
+.choice .msr{color:var(--muted)}
+.choice.hero{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.choice.hero .msr{color:var(--accent-ink)}
+.choice.quiet{background:none;color:var(--muted);justify-content:center}
+.btnrow{display:flex;gap:10px;margin-top:6px}
+.btn{
+  flex:1;text-align:center;padding:14px;border-radius:var(--r-row);font-size:15.5px;font-weight:600;
+  background:var(--surface);color:var(--text);
+}
+.btn.hero{background:var(--accent);color:var(--accent-ink)}
+
+/* toast */
+.toast{
+  position:absolute;left:16px;right:16px;bottom:88px;z-index:70;background:var(--surface3);
+  border-radius:var(--r-row);padding:12px 16px;display:flex;align-items:center;gap:12px;
+  font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  animation:toastin .25s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes toastin{from{transform:translateY(14px);opacity:0}}
+.toast b{font-weight:600}
+.toast .undo{margin-left:auto;color:var(--accent);font-weight:600;font-size:14px;flex:none}
+
+/* clean sweep */
+.sweep{
+  position:absolute;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;text-align:center;padding:32px;
+}
+.sweep .big{font-size:44px;font-weight:700;letter-spacing:-.03em;color:var(--accent)}
+.sweep .cap{font-size:14px;color:var(--faint);margin-top:24px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:90}
+.confetti i{
+  position:absolute;width:8px;height:12px;border-radius:2px;top:-16px;
+  animation:fall 1.1s cubic-bezier(.3,.4,.6,1) forwards;
+}
+@keyframes fall{to{transform:translateY(820px) rotate(540deg);opacity:.2}}
+@media (prefers-reduced-motion: reduce){
+  .confetti{display:none}
+  .sheet,.scrim,.fold .msr,.chk{transition:none}
+}
+
+/* ---------- panel / home mock ---------- */
+.homemock{position:absolute;inset:0;background:
+  radial-gradient(130% 90% at 80% -10%, #1B2742 0%, #0D1016 60%),
+  var(--bg);}
+.homemock .clock{position:absolute;top:84px;left:0;right:0;text-align:center}
+.homemock .clock .t{font-size:56px;font-weight:300;letter-spacing:-.02em}
+.homemock .clock .d{font-size:14px;color:var(--muted);margin-top:2px}
+.dock{position:absolute;bottom:26px;left:0;right:0;display:flex;justify-content:center;gap:22px}
+.dock i{width:52px;height:52px;border-radius:16px;background:var(--surface2);display:block;opacity:.85}
+.appgrid{position:absolute;top:220px;left:30px;right:30px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.appgrid i{width:52px;height:52px;border-radius:16px;background:var(--surface);display:block;margin:0 auto;opacity:.7}
+.handle{
+  position:absolute;right:0;top:40%;width:20px;height:120px;z-index:30;display:flex;align-items:center;justify-content:flex-end;
+}
+.handle::after{content:"";width:4px;height:100%;border-radius:4px 0 0 4px;background:var(--accent);opacity:.55}
+.handle.pulse::after{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:1}}
+.panelwrap{position:absolute;inset:0;z-index:35;pointer-events:none}
+.panelwrap.open{pointer-events:auto}
+.panel-scrim{position:absolute;inset:0;background:rgba(4,6,10,.55);opacity:0;transition:opacity .25s;backdrop-filter:blur(3px)}
+.panelwrap.open .panel-scrim{opacity:1}
+.panel{
+  position:absolute;top:0;bottom:0;right:0;width:85%;background:var(--surface);
+  border-radius:22px 0 0 22px;transform:translateX(104%);transition:transform .25s cubic-bezier(.2,.9,.3,1);
+  display:flex;flex-direction:column;box-shadow:-18px 0 50px rgba(0,0,0,.45);
+}
+.panelwrap.open .panel{transform:translateX(0)}
+.panel .phead{display:flex;align-items:center;gap:12px;padding:18px 16px 6px}
+.panel .phead .d{font-size:15px;font-weight:600;flex:1}
+.panel .plist{flex:1;overflow-y:auto;padding:4px 12px 8px}
+.panel .row{background:var(--surface2)}
+.panel .row.main-t{background:linear-gradient(0deg,var(--accent-dim),var(--accent-dim)),var(--surface2)}
+.panel .pqa{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.panel .upnext{background:var(--surface2);margin:8px 0 2px}
+.statechips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 6px 0}
+.statechips button{font-size:11.5px;padding:5px 10px;border-radius:999px;background:var(--surface);color:var(--muted)}
+.statechips button.on{background:var(--amber-dim);color:var(--amber)}
+
+/* quick add sheet */
+.qa-input-wrap{position:relative;margin:4px 0 12px}
+.qa-mirror,.qa-input{
+  font:inherit;font-size:17px;line-height:1.45;padding:14px 16px;border-radius:var(--r-row);
+  width:100%;min-height:54px;word-wrap:break-word;white-space:pre-wrap;
+}
+.qa-mirror{position:absolute;inset:0;pointer-events:none;color:var(--text);background:var(--surface);border:1px solid var(--line)}
+.qa-input{position:relative;background:transparent;border:1px solid transparent;color:transparent;caret-color:var(--accent);outline:none;resize:none;display:block}
+.qa-input:focus ~ .focusring{position:absolute;inset:0;border-radius:var(--r-row);border:1.5px solid var(--accent);pointer-events:none}
+.tok{border-radius:5px;padding:0 2px;margin:0 -2px}
+.tok.date{background:var(--accent-dim);color:var(--accent)}
+.tok.timetok{background:var(--green-dim);color:var(--green)}
+.tok.bang{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.tok.qmark{background:var(--surface3);color:var(--text);font-weight:700}
+.tok.rep{background:var(--surface3);color:var(--text)}
+.tok.est{background:var(--amber-dim);color:var(--amber)}
+.qa-read{display:flex;gap:6px;flex-wrap:wrap;min-height:24px;margin-bottom:16px}
+.qa-read .pill{font-size:12px;padding:4px 10px}
+.qa-read .pill.p-main{background:var(--accent-dim);color:var(--accent)}
+.qa-read .pill.p-bonus{background:var(--surface3);color:var(--muted)}
+.qa-read .pill.p-date{background:var(--surface3);color:var(--text)}
+.qa-read .pill.p-time{background:var(--green-dim);color:var(--green)}
+.qa-read .pill.p-rep{background:var(--surface3);color:var(--muted)}
+.qa-read .pill.p-est{background:var(--amber-dim);color:var(--amber)}
+
+/* onboarding */
+.onb{flex:1;display:flex;flex-direction:column;padding:28px 24px calc(22px + env(safe-area-inset-bottom))}
+.onb .dots{display:flex;gap:6px;margin-bottom:28px}
+.onb .dots i{width:6px;height:6px;border-radius:99px;background:var(--surface3)}
+.onb .dots i.on{background:var(--accent);width:18px}
+.onb .art{
+  height:200px;border-radius:var(--r-card);background:var(--surface);margin-bottom:26px;
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+}
+.onb .art .msr{font-size:64px;color:var(--accent)}
+.onb h2{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:0 0 10px;line-height:1.12}
+.onb p{font-size:15.5px;color:var(--muted);line-height:1.5;margin:0}
+.onb .foot{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:24px}
+.onb .skip{color:var(--faint);font-size:14px}
+.onb .next{
+  margin-left:auto;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:15.5px;
+  padding:14px 26px;border-radius:999px;display:flex;align-items:center;gap:6px;
+}
+.permrow{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-row);padding:13px 14px;margin-bottom:8px}
+.permrow .msr{color:var(--accent)}
+.permrow .pt{flex:1}
+.permrow .pt .t{font-size:15px}
+.permrow .pt .why{font-size:12px;color:var(--faint);margin-top:2px}
+.statuspill{font-size:11.5px;padding:3px 10px;border-radius:999px;flex:none}
+.statuspill.ok{background:var(--green-dim);color:var(--green)}
+.statuspill.off{background:var(--surface3);color:var(--muted)}
+.timegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.timegrid .cell{background:var(--surface);border-radius:var(--r-row);padding:14px}
+.timegrid .cell .cap{margin-bottom:4px;display:block}
+.timegrid .cell .v{font-size:22px;font-weight:600}
+.wordpick{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.wordpick button{background:var(--surface);border-radius:var(--r-card);padding:16px;border:1.5px solid transparent}
+.wordpick button.on{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-dim),var(--accent-dim)),var(--surface)}
+.wordpick .t{font-weight:600;font-size:16px}
+.wordpick .ex{font-size:13px;color:var(--muted);margin-top:3px}
+
+/* settings */
+.setgrp{margin:20px 0 4px}
+.setgrp .cap{margin:0 0 8px 2px;display:block}
+.setrow{display:flex;align-items:center;gap:13px;background:var(--surface);padding:14px;margin-bottom:2px;width:100%}
+.setrow:first-of-type{border-radius:var(--r-row) var(--r-row) 4px 4px}
+.setrow:last-of-type{border-radius:4px 4px var(--r-row) var(--r-row)}
+.setrow:only-of-type{border-radius:var(--r-row)}
+.setrow .msr{color:var(--muted)}
+.setrow .st{flex:1;font-size:15px}
+.setrow .sv{font-size:13px;color:var(--faint)}
+.switch{width:40px;height:24px;border-radius:99px;background:var(--surface3);position:relative;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:99px;background:var(--muted);transition:all .15s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:19px;background:var(--accent-ink)}
+.healthcard{background:var(--surface);border-radius:var(--r-card);padding:16px;margin-top:12px}
+.healthcard .hh{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;margin-bottom:10px}
+.fixstep{display:flex;gap:10px;font-size:13.5px;color:var(--muted);padding:6px 0;line-height:1.45}
+.fixstep b{color:var(--text);font-weight:500}
+.fixstep .n{color:var(--accent);font-weight:600;flex:none}
+
+/* ritual screens */
+.ritual-head{padding:26px 20px 4px}
+.meetstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
+.meetstrip::-webkit-scrollbar{display:none}
+.meet{flex:none;background:var(--surface);border-radius:var(--r-row);padding:10px 13px;min-width:120px}
+.meet .mt{font-size:13px;font-weight:500}
+.meet .mtime{font-size:11.5px;color:var(--faint);margin-top:2px}
+.meet.focus{border:1px dashed var(--accent);color:var(--accent)}
+.carrychips{display:flex;gap:6px;margin-top:8px}
+.carrychips button{font-size:12px;padding:6px 11px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.carrychips button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.estline{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:var(--r-row);padding:12px 14px;margin:16px 0;font-size:13.5px;color:var(--muted)}
+.estline .msr{color:var(--green)}
+.daygrp{margin:16px 0 2px;font-size:13px;color:var(--faint);font-weight:600}
+
+/* upcoming */
+.upday{margin-top:18px}
+.upday .dh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.upday .dh .dn{font-size:15px;font-weight:600}
+.upday .dh .dd{font-size:12px;color:var(--faint)}
+.evrow{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:var(--r-row);background:var(--surface);opacity:.6;margin-bottom:8px}
+.evrow .et{font-size:14px;flex:1}
+.evrow .etime{font-size:12px;color:var(--faint)}
+
+/* vault */
+.search{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:999px;padding:11px 16px;margin:16px 0 4px;color:var(--faint);font-size:14.5px}
+
+.topbar{display:flex;align-items:center;gap:8px;padding:14px 12px 0}
+.topbar .back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:99px;color:var(--muted)}
+.topbar .tt{font-size:17px;font-weight:600}
+.spacer{flex:1}
+</style>
+</head>
+<body>
+
+<nav class="rail" id="rail" aria-label="Prototype screens"></nav>
+
+<main class="stage">
+  <div class="phone">
+    <button class="fab-screens" data-act="open-screenpicker" aria-label="Pick a screen"><span class="msr">apps</span></button>
+    <div class="app" id="app"></div>
+  </div>
+</main>
+
+<script>
+/* =========================================================
+   Questline V1 clickable prototype
+   ========================================================= */
+
+const COPY = {
+  genz: {
+    main:"Main Quest", side:"Side Quest", bonus:"Bonus Quest", vault:"The Vault", upcoming:"Upcoming",
+    done_fold:"W's today", push1:"Snoozed 😴", push2:"Ghosting it 👀", push3:"Final Boss ⚔️",
+    done_early:"Ate that 🔥", done_ontime:"W", done_late:"Late but it counts", drop:"Let it go",
+    clear:"Clean sweep", streak:"On a heater", am:"Lock in", pm:"Wrap-up",
+    stacked:"Main Quest is stacked. Cut one?",
+    empty:"Nothing planned. What's the main quest?",
+    fb_title:"Final Boss: this one's been dodged 3 times",
+    greet:"lock in, Gufran", qa_hint:"Add a quest…",
+  },
+  classic: {
+    main:"Must do", side:"Flexible", bonus:"If there's time", vault:"Later", upcoming:"Upcoming",
+    done_fold:"Done today", push1:"Pushed once", push2:"Pushed twice", push3:"Decide now",
+    done_early:"Done early", done_ontime:"Done", done_late:"Done late", drop:"Removed",
+    clear:"All musts done", streak:"Streak", am:"Plan your day", pm:"Review your day",
+    stacked:"You have more than 5 musts today",
+    empty:"No tasks today",
+    fb_title:"Pushed 3 times. Decide what to do",
+    greet:"Good morning, Gufran", qa_hint:"Add a task…",
+  }
+};
+
+const S = {
+  wording: "genz",
+  screen: "panel",
+  panelOpen: false,
+  panelState: "normal",          // normal | empty | alldone | calexpired
+  onbStep: 0,
+  expanded: null,
+  sheet: null,                   // {kind:'finalboss'|'pushconfirm'|'quickadd'|'detail', id}
+  sweepShown: false,
+  folds: {},
+  tasks: [
+    {id:1, title:"Submit visa form",          tier:"main", push:2, done:false, meta:"since Mon"},
+    {id:2, title:"Finish Q4 planning doc",    tier:"main", push:0, done:false, est:"1h"},
+    {id:3, title:"Gym — legs day",            tier:"main", push:0, done:false, time:"7:00 pm"},
+    {id:4, title:"Reply to CA about taxes",   tier:"side", push:1, done:false},
+    {id:5, title:"Book cab for airport run",  tier:"side", push:0, done:false, time:"5:30 pm"},
+    {id:6, title:"Order protein + creatine",  tier:"bonus", push:0, done:false},
+    {id:9, title:"Watch the Compose layouts talk", tier:"bonus", push:0, done:false},
+    {id:7, title:"Morning run 5k",            tier:"side", push:0, done:true,  outcome:"done_early"},
+    {id:8, title:"Pay electricity bill",      tier:"main", push:0, done:true,  outcome:"done_ontime"},
+  ],
+};
+let nextId = 10;
+const cp = () => COPY[S.wording];
+const $app = document.getElementById("app");
+const $rail = document.getElementById("rail");
+
+/* ---------------- screens registry ---------------- */
+const SCREENS = [
+  ["Edge panel (hero)", [["panel","Panel over home screen"]]],
+  ["Core", [
+    ["today","Today"],
+    ["quickadd","Quick-add + parser"],
+    ["detail","Task detail"],
+    ["vault","Vault"],
+    ["upcoming","Upcoming"],
+  ]],
+  ["Escalation", [
+    ["pushconfirm","Main Quest push confirm"],
+    ["finalboss","Final Boss sheet"],
+  ]],
+  ["Rituals", [
+    ["lockin","Lock in (morning)"],
+    ["wrapup","Wrap-up (evening)"],
+    ["catchup","Catch-up"],
+  ]],
+  ["Cross-platform", [["ios","iOS surfaces (V1.5)"]]],
+  ["System", [
+    ["onboarding","Onboarding (6 steps)"],
+    ["settings","Settings"],
+    ["panelhealth","Panel health"],
+  ]],
+];
+
+function renderRail(){
+  let h = `<h1>Questline</h1><div class="tag">V1 prototype · your day, one swipe away</div>`;
+  for (const [grp, items] of SCREENS){
+    h += `<div class="grp">${grp.toUpperCase()}</div>`;
+    for (const [id, name] of items)
+      h += `<button class="nav ${S.screen===id?"on":""}" data-act="nav" data-v="${id}">${name}</button>`;
+  }
+  h += `<div class="wtoggle" role="group" aria-label="Wording mode">
+    <button data-act="wording" data-v="genz" class="${S.wording==="genz"?"on":""}">Gen Z</button>
+    <button data-act="wording" data-v="classic" class="${S.wording==="classic"?"on":""}">Classic</button>
+  </div>`;
+  $rail.innerHTML = h;
+}
+
+/* ---------------- shared components ---------------- */
+const icon = (n, extra="") => `<span class="msr" ${extra}>${n}</span>`;
+
+function ring(done, total, size=40){
+  const r = (size-6)/2, c = 2*Math.PI*r, f = total ? done/total : 0;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${done} of ${total} done">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--surface3)" stroke-width="4"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}"
+      transform="rotate(-90 ${size/2} ${size/2})"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="var(--text)"
+      font-size="${size*0.3}" font-weight="600" font-family="inherit">${done}/${total}</text>
+  </svg>`;
+}
+
+function pushPill(t){
+  if (!t.push) return "";
+  const lbl = t.push===1?cp().push1 : t.push===2?cp().push2 : cp().push3;
+  return `<span class="pill push">↻${t.push} ${lbl}</span>`;
+}
+
+function taskRow(t, surface){
+  const ex = S.expanded===t.id;
+  const meta = [
+    pushPill(t),
+    t.overdue ? `<span class="pill overdue">Overdue</span>` : "",
+    t.time ? `<span class="pill time">${icon("schedule")} ${t.time}</span>` : "",
+    t.est ? `<span class="pill time">${t.est}</span>` : "",
+  ].filter(Boolean).join("");
+  return `<div class="row ${t.tier==="main"?"main-t":t.tier==="bonus"?"bonus-t":""} ${t.done?"done":""}" data-tid="${t.id}">
+    <button class="row-top" data-act="expand" data-v="${t.id}" aria-expanded="${ex}">
+      <span class="chk" data-act="toggle" data-v="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="Complete ${t.title}">${icon("check")}</span>
+      <span class="rtitle"><span class="t">${t.title}</span>
+        ${meta?`<span class="rmeta">${meta}</span>`:""}</span>
+    </button>
+    ${ex && !t.done ? `<div class="rowx">
+      <button class="go" data-act="toggle" data-v="${t.id}">${icon("check")} Done</button>
+      ${t.tier==="bonus"
+        ? `<button data-act="push" data-v="${t.id}">${icon("east")} Tomorrow</button>`
+        : `<button class="warn" data-act="push" data-v="${t.id}">${icon("east")} Push</button>`}
+      <button data-act="toast" data-v="Date picker — V1 opens a calendar here">${icon("event")} Pick a date</button>
+      <button data-act="vault" data-v="${t.id}">${icon("inventory_2")} ${cp().vault}</button>
+      <button data-act="drop" data-v="${t.id}">${icon("close")} ${cp().drop}</button>
+    </div>`:""}
+  </div>`;
+}
+
+function tierList(tier, tasks, surface){
+  const open = tasks.filter(t=>t.tier===tier && !t.done);
+  const head = cp()[tier];
+  let h = `<div class="tierhead ${tier}"><span class="dot"></span>${head}
+    <span class="cnt">${open.length}</span></div>`;
+  if (!open.length) h += `<div class="label" style="padding:6px 2px 2px">${tier==="main"?"No "+cp().main.toLowerCase()+" left":"Nothing here"}</div>`;
+  else h += open.map(t=>taskRow(t,surface)).join("");
+  return h;
+}
+
+function doneFold(key){
+  const done = S.tasks.filter(t=>t.done);
+  if (!done.length) return "";
+  const open = S.folds[key];
+  return `<div class="fold ${open?"open":""}">
+    <button data-act="fold" data-v="${key}">${icon("chevron_right")} ${cp().done_fold} · ${done.length}</button>
+    <div class="items">${done.map(t=>taskRow(t)).join("")}</div>
+  </div>`;
+}
+
+function upNext(){
+  return `<button class="upnext" data-act="toast" data-v="Opens the event in Google Calendar">
+    ${icon("event_upcoming")}
+    <span class="ev"><span class="t">Design review — Priya</span>
+    <span class="label">2:00 – 2:45 pm · Meet</span></span>
+    <span class="cd">in 38 min</span>
+  </button>`;
+}
+
+/* =========================================================
+   SCREEN: edge panel over home screen (hero)
+   ========================================================= */
+function vPanel(){
+  const ps = S.panelState;
+  const doneM = S.tasks.filter(t=>t.tier==="main"&&t.done).length;
+  const totM  = S.tasks.filter(t=>t.tier==="main").length;
+
+  let list;
+  if (ps==="empty"){
+    list = `<div style="padding:40px 10px;text-align:center">
+      <div class="h-title" style="margin-bottom:8px">${cp().empty.split(".")[0]}.</div>
+      <div class="label">${S.wording==="genz"?"What's the main quest?":"Add your first task"}</div></div>`;
+  } else if (ps==="alldone"){
+    list = `<div style="padding:34px 10px;text-align:center">
+      <div style="font-size:40px;margin-bottom:10px">🧹</div>
+      <div class="h-title" style="color:var(--accent)">${cp().clear}</div>
+      <div class="label" style="margin-top:8px">${S.wording==="genz"?"Every main quest, cleared.":"Everything that mattered today is done."}</div>
+      <button class="pill time" style="margin-top:18px;font-size:13px;padding:8px 16px" data-act="nav" data-v="upcoming">Peek at tomorrow ${icon("east")}</button>
+    </div>`;
+  } else {
+    list = tierList("main", S.tasks, "panel")
+         + tierList("side", S.tasks, "panel")
+         + tierList("bonus", S.tasks, "panel")
+         + `<div class="cap" style="margin:4px 2px 8px">hold a row to drag · cross a divider to change tier</div>`;
+  }
+
+  const upnextBlock =
+    ps==="calexpired"
+      ? `<div class="banner-amber">${icon("sync_problem")} Calendar needs reconnecting
+          <span class="spacer"></span><b style="color:var(--amber)">Reconnect</b></div>`
+      : (ps==="normal" ? upNext() : "");
+
+  return `
+  <div class="screen">
+    <div class="homemock">
+      <div class="clock"><div class="t">2:47</div><div class="d">Sun 26 Oct · Bengaluru</div></div>
+      <div class="appgrid">${"<i></i>".repeat(8)}</div>
+      <div class="dock">${"<i></i>".repeat(4)}</div>
+      <button class="handle ${S.panelOpen?"":"pulse"}" data-act="panel-open" aria-label="Open Questline panel"></button>
+      ${!S.panelOpen?`<div style="position:absolute;right:30px;top:calc(40% + 46px);font-size:12px;color:var(--faint);text-align:right">← swipe the handle<br>(tap it here)</div>`:""}
+    </div>
+
+    <div class="panelwrap ${S.panelOpen?"open":""}">
+      <button class="panel-scrim" data-act="panel-close" aria-label="Close panel"></button>
+      <div class="panel" role="dialog" aria-label="Questline panel">
+        <div class="phead">
+          ${ring(doneM, totM, 38)}
+          <span class="d">Sun 26 Oct</span>
+          <button data-act="nav" data-v="today" aria-label="Open the full app">${icon("open_in_full")}</button>
+        </div>
+        <div class="plist">
+          ${upnextBlock}
+          ${list}
+        </div>
+        <div class="pqa"><button class="qa-pill" data-act="sheet" data-v="quickadd">${icon("add")} ${cp().qa_hint}</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="statechips" style="position:absolute;left:10px;bottom:10px;z-index:36">
+    ${[["normal","Normal"],["empty","Empty day"],["alldone","All done"],["calexpired","Calendar expired"]]
+      .map(([v,l])=>`<button class="${ps===v?"on":""}" data-act="panelstate" data-v="${v}">${l}</button>`).join("")}
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: Today
+   ========================================================= */
+function vToday(){
+  const doneM = S.tasks.filter(t=>t.tier==="main"&&t.done).length;
+  const totM  = S.tasks.filter(t=>t.tier==="main").length;
+  const mains = S.tasks.filter(t=>t.tier==="main"&&!t.done).length;
+  return `<div class="screen">
+    <div class="pad" style="padding-top:26px">
+      <div class="label">Sunday 26 Oct</div>
+      <div class="h-display">${cp().greet}</div>
+      <div class="allday">${icon("cake")} Ananya's birthday</div>
+      ${upNext()}
+      <div style="display:flex;align-items:center;gap:14px;margin:16px 0 2px">
+        ${ring(doneM, totM, 46)}
+        <div>
+          <div class="body" style="font-weight:600">${doneM} of ${totM} ${cp().main.toLowerCase()}${S.wording==="classic"?"s":"s"} done</div>
+          <div class="freetime">${icon("av_timer")} 3h 25m free until sleep</div>
+        </div>
+      </div>
+      ${mains>5?`<div class="banner-amber">${icon("warning")} ${cp().stacked}</div>`:""}
+      ${tierList("main", S.tasks, "app")}
+      ${tierList("side", S.tasks, "app")}
+      ${tierList("bonus", S.tasks, "app")}
+      <div class="cap" style="margin:2px 2px 0">hold a row to drag — re-rank, or cross a divider to change tier</div>
+      ${doneFold("today")}
+    </div>
+    <div class="qa-bar"><button class="qa-pill" data-act="sheet" data-v="quickadd">${icon("add")} ${cp().qa_hint}</button></div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: quick-add (standalone view => Today with sheet open)
+   ========================================================= */
+function vQuickadd(){ S.sheet = {kind:"quickadd"}; return vToday(); }
+
+/* ---- parser ---- */
+function parseQA(text){
+  const toks = [];
+  const rules = [
+    [/(^|\s)(!)/g, "bang", ()=>({k:"tier", lbl:cp().main, cls:"p-main"})],
+    [/(^|\s)(\?)/g, "qmark", ()=>({k:"tier", lbl:cp().bonus, cls:"p-bonus"})],
+    [/\b(today|tod)\b/gi, "date", m=>({k:"date", lbl:"Today", cls:"p-date"})],
+    [/\b(tmrw|tomorrow)\b/gi, "date", ()=>({k:"date", lbl:"Tomorrow", cls:"p-date"})],
+    [/\b(mon|tue|wed|thu|fri|sat|sun)(day|sday|nesday|rsday|urday)?\b/gi, "date",
+      m=>({k:"date", lbl:"Next "+m[0].slice(0,3).replace(/^./,c=>c.toUpperCase()), cls:"p-date"})],
+    [/\b(every ?(day|weekday|week|mon|tue|wed|thu|fri|sat|sun)[a-z]*|weekdays)\b/gi, "rep",
+      m=>({k:"repeat", lbl:"Repeats · "+m[0], cls:"p-rep"})],
+    [/\b(\d{1,2}(:\d{2})?\s?(am|pm)|\d{1,2}:\d{2})\b/gi, "timetok",
+      m=>({k:"time", lbl:"Remind "+m[0], cls:"p-time"})],
+    [/\b(\d{1,3})(m|h)\b/gi, "est", m=>({k:"est", lbl:"~"+m[0], cls:"p-est"})],
+  ];
+  // build span map
+  const marks = [];
+  for (const [re, cls, mk] of rules){
+    re.lastIndex = 0; let m;
+    while ((m = re.exec(text))){
+      const sig = cls==="bang" || cls==="qmark";
+      const start = m.index + (m[1] && sig ? m[1].length : 0);
+      const str = sig ? m[2] : m[0];
+      if (marks.some(x => start < x.end && start + str.length > x.start)) continue;
+      marks.push({start, end:start+str.length, cls, chip: mk(m)});
+    }
+  }
+  marks.sort((a,b)=>a.start-b.start);
+  let html = "", i = 0;
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  for (const mk of marks){
+    html += esc(text.slice(i, mk.start));
+    html += `<span class="tok ${mk.cls}">${esc(text.slice(mk.start, mk.end))}</span>`;
+    toks.push(mk.chip); i = mk.end;
+  }
+  html += esc(text.slice(i));
+  // title = text minus tokens
+  let title = "";
+  i = 0;
+  for (const mk of marks){ title += text.slice(i, mk.start); i = mk.end; }
+  title += text.slice(i);
+  return { html: html || `<span style="color:var(--faint)">pay rent tmrw 9am !</span>`,
+           toks, title: title.replace(/\s+/g," ").trim(),
+           isMain: marks.some(m=>m.cls==="bang"),
+           isBonus: marks.some(m=>m.cls==="qmark") };
+}
+
+function quickaddSheet(){
+  return `
+  <div class="grab"></div>
+  <h2>${S.wording==="genz"?"New quest":"New task"}</h2>
+  <p class="sub">type it like you'd say it — <b style="color:var(--accent)">!</b> = ${cp().main.toLowerCase()} · <b>?</b> = ${cp().bonus.toLowerCase()}</p>
+  <div class="qa-input-wrap">
+    <div class="qa-mirror" id="qaMirror"><span style="color:var(--faint)">pay rent tmrw 9am !</span></div>
+    <textarea class="qa-input" id="qaInput" rows="1" aria-label="Task title" autocomplete="off"></textarea>
+    <span class="focusring"></span>
+  </div>
+  <div class="qa-read" id="qaRead"></div>
+  <div class="btnrow">
+    <button class="btn" data-act="sheet-close">Cancel</button>
+    <button class="btn hero" data-act="qa-add">Add</button>
+  </div>`;
+}
+function bindQuickadd(){
+  const inp = document.getElementById("qaInput");
+  if (!inp) return;
+  const mirror = document.getElementById("qaMirror");
+  const read = document.getElementById("qaRead");
+  const upd = () => {
+    const p = parseQA(inp.value);
+    mirror.innerHTML = p.html;
+    read.innerHTML = p.toks.map(t=>`<span class="pill ${t.cls}">${t.lbl} ✕</span>`).join("")
+      || `<span class="cap">no date word → lands today, bottom of ${cp().side}</span>`;
+  };
+  inp.addEventListener("input", upd);
+  setTimeout(()=>{ inp.focus(); upd(); }, 260);
+}
+function qaAdd(){
+  const inp = document.getElementById("qaInput");
+  const p = parseQA(inp?.value || "");
+  if (!p.title){ toast("Give it a name first"); return; }
+  const tier = p.isMain ? "main" : p.isBonus ? "bonus" : "side";
+  S.tasks.push({id:nextId++, title:p.title, tier, push:0, done:false});
+  S.sheet = null;
+  toast(`<b>${p.title}</b> → ${cp()[tier]}`, true);
+  render();
+}
+
+/* =========================================================
+   SCREEN: task detail
+   ========================================================= */
+function vDetail(){
+  const t = S.tasks.find(x=>x.id===1);
+  return `<div class="screen">
+    <div class="topbar">
+      <button class="back" data-act="nav" data-v="today">${icon("arrow_back")}</button>
+      <span class="spacer"></span>
+      <button class="back" data-act="toast" data-v="Duplicate, share, delete live here">${icon("more_vert")}</button>
+    </div>
+    <div class="pad">
+      <div class="tierhead main" style="margin-top:6px"><span class="dot"></span>${cp().main}</div>
+      <div class="h-display" style="font-size:28px">${t.title}</div>
+      <div class="rmeta" style="margin-top:10px">${pushPill(t)}<span class="pill overdue">Overdue</span></div>
+
+      <div class="setgrp"><span class="cap">DETAILS</span>
+        <button class="setrow">${icon("event")}<span class="st">Scheduled</span><span class="sv">Today</span></button>
+        <button class="setrow">${icon("flag")}<span class="st">Due date</span><span class="sv">Fri 24 Oct</span></button>
+        <button class="setrow">${icon("notifications")}<span class="st">Reminder</span><span class="sv">None</span></button>
+        <button class="setrow">${icon("timer")}<span class="st">Estimate</span><span class="sv">30m</span></button>
+        <button class="setrow">${icon("repeat")}<span class="st">Repeat</span><span class="sv">Off</span></button>
+      </div>
+
+      <div class="setgrp"><span class="cap">NOTES</span>
+        <div class="setrow" style="border-radius:var(--r-row)"><span class="st" style="color:var(--muted);font-size:14px">Passport no + photo already in Drive folder "US trip". Need 20 min, do before Friday.</span></div>
+      </div>
+
+      <div class="setgrp"><span class="cap">PUSH HISTORY</span>
+        <div class="setrow">${icon("east")}<span class="st" style="font-size:14px">Pushed — Mon 20 Oct</span><span class="sv">↻1</span></div>
+        <div class="setrow">${icon("east")}<span class="st" style="font-size:14px">Pushed — Thu 23 Oct · auto-promoted to ${cp().main}</span><span class="sv">↻2</span></div>
+      </div>
+
+      <div class="btnrow" style="margin:22px 0 28px">
+        <button class="btn" data-act="push" data-v="1">${icon("east")} Push</button>
+        <button class="btn hero" data-act="toggle" data-v="1">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SHEETS: push confirm + final boss
+   ========================================================= */
+function vPushconfirm(){ S.sheet = {kind:"pushconfirm", id:1}; return vToday(); }
+function vFinalboss(){ S.sheet = {kind:"finalboss", id:1}; return vToday(); }
+
+function pushconfirmSheet(id){
+  const t = S.tasks.find(x=>x.id===id);
+  return `<div class="grab"></div>
+    <h2>This was a ${cp().main}.</h2>
+    <p class="sub">"${t.title}" ${S.wording==="genz"?"moves to the top of tomorrow and gets an Overdue tag.":"will move to the top of tomorrow's list with an Overdue tag."}</p>
+    <div class="btnrow">
+      <button class="btn" data-act="sheet-close">Keep it today</button>
+      <button class="btn hero" data-act="push-go" data-v="${id}">Push</button>
+    </div>`;
+}
+
+function finalbossSheet(id){
+  const t = S.tasks.find(x=>x.id===id);
+  return `
+    <div style="text-align:center;font-size:44px;margin:8px 0 4px">⚔️</div>
+    <h2 style="text-align:center">${cp().fb_title}</h2>
+    <p class="sub" style="text-align:center">"${t.title}" — pushed 3 times since Mon.<br>${S.wording==="genz"?"No more dodging. Pick one:":"Choose what happens to it:"}</p>
+    <button class="choice hero" data-act="fb" data-v="today">${icon("bolt")} Do it today</button>
+    <button class="choice" data-act="fb" data-v="date">${icon("event")} Pick a date</button>
+    <button class="choice" data-act="fb" data-v="vault">${icon("inventory_2")} Send to ${cp().vault}</button>
+    <button class="choice quiet" data-act="fb" data-v="drop">${cp().drop}</button>
+    <p class="cap" style="text-align:center;margin-top:10px">this sheet stays until you decide — back does nothing</p>`;
+}
+
+/* =========================================================
+   SCREEN: Lock in
+   ========================================================= */
+function vLockin(){
+  const carry = S.tasks.filter(t=>!t.done && t.push>0);
+  return `<div class="screen">
+    <div class="ritual-head">
+      <div class="label">Monday 27 Oct · 7:12 am</div>
+      <div class="h-display">${cp().am}</div>
+      <div class="label" style="margin-top:6px">${S.wording==="genz"?"60 seconds. Sort the carry-overs, confirm the quests, go.":"Review yesterday's leftovers and confirm today's plan."}</div>
+    </div>
+    <div class="pad">
+      <div class="tierhead side" style="margin-top:20px"><span class="dot"></span>Carried over <span class="cnt">${carry.length}</span></div>
+      ${carry.map(t=>`<div class="row"><div class="row-top" style="cursor:default">
+        <span class="rtitle"><span class="t">${t.title}</span><span class="rmeta">${pushPill(t)}</span></span></div>
+        <div class="rowx carrychips" style="border-top:1px solid var(--line)">
+          <button class="on">Keep today</button><button>${cp().side}</button><button>${cp().vault}</button>
+        </div></div>`).join("")}
+
+      ${tierList("main", S.tasks, "lockin")}
+      <div class="cap" style="margin:2px 2px 0">drag to reorder — top = first</div>
+
+      <div class="tierhead side" style="margin-top:22px"><span class="dot"></span>Meetings</div>
+      <div class="meetstrip">
+        <div class="meet"><div class="mt">Standup</div><div class="mtime">10:00 · 15m</div></div>
+        <div class="meet"><div class="mt">Design review</div><div class="mtime">2:00 · 45m</div></div>
+        <div class="meet focus"><div class="mt">Focus block</div><div class="mtime">4:00 · 90m</div></div>
+      </div>
+
+      <div class="estline">${icon("av_timer")} 4h 10m free &nbsp;·&nbsp; quests add up to ~2h 30m — fits.</div>
+      <button class="btn hero" style="width:100%;margin-bottom:26px" data-act="nav" data-v="today">Let's go ${icon("east")}</button>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: Wrap-up
+   ========================================================= */
+function vWrapup(){
+  const done = S.tasks.filter(t=>t.done);
+  const left = S.tasks.filter(t=>!t.done);
+  return `<div class="screen">
+    <div class="ritual-head">
+      <div class="label">Sunday 26 Oct · 10:30 pm</div>
+      <div class="h-display">${cp().pm}</div>
+    </div>
+    <div class="pad">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:18px">
+        <span style="font-size:48px;font-weight:700;color:var(--green);letter-spacing:-.03em">${done.length}</span>
+        <span class="h-title" style="color:var(--green)">${S.wording==="genz"?"W's today":"done today"}</span>
+      </div>
+      ${done.map(t=>`<div class="row done"><div class="row-top" style="cursor:default">
+        <span class="chk">${icon("check")}</span>
+        <span class="rtitle"><span class="t">${t.title}</span>
+        <span class="rmeta"><span class="pill time" style="color:var(--green)">${cp()[t.outcome||"done_ontime"]}</span></span></span>
+      </div></div>`).join("")}
+
+      <div class="tierhead side" style="margin-top:22px"><span class="dot"></span>Still open <span class="cnt">${left.length}</span></div>
+      ${left.map(t=>`<div class="row ${t.tier==="main"?"main-t":""}"><div class="row-top" style="cursor:default">
+        <span class="rtitle"><span class="t">${t.title}</span><span class="rmeta">${pushPill(t)}</span></span></div>
+        <div class="rowx carrychips" style="border-top:1px solid var(--line)">
+          <button class="on">Push</button><button>${cp().main} tomorrow</button><button>${cp().vault}</button>
+        </div></div>`).join("")}
+
+      <div class="tierhead side" style="margin-top:22px"><span class="dot"></span>Tomorrow, so far</div>
+      <div class="estline" style="margin-top:6px">${icon("event")} 2 meetings · 1 carried quest · Diwali shopping (scheduled)</div>
+      <button class="btn hero" style="width:100%;margin-bottom:26px" data-act="nav" data-v="today">Done for today</button>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: Catch-up
+   ========================================================= */
+function vCatchup(){
+  return `<div class="screen">
+    <div class="ritual-head">
+      <div class="h-display">${S.wording==="genz"?"Welcome back"+".":"Catch up"}</div>
+      <div class="label" style="margin-top:6px">${S.wording==="genz"?"You were out 3 days. No stress — sort these once and you're current. Escalations only count once.":"3 days missed. Decide once per task; escalation applied once, not per day."}</div>
+    </div>
+    <div class="pad">
+      <div class="daygrp">FROM THU 23 OCT</div>
+      <div class="row"><div class="row-top" style="cursor:default"><span class="rtitle"><span class="t">Renew bike insurance</span><span class="rmeta"><span class="pill push">↻1 ${cp().push1}</span></span></span></div></div>
+      <div class="row"><div class="row-top" style="cursor:default"><span class="rtitle"><span class="t">Call plumber re: geyser</span></span></div></div>
+      <div class="daygrp">FROM FRI 24 OCT</div>
+      <div class="row main-t"><div class="row-top" style="cursor:default"><span class="rtitle"><span class="t">Submit visa form</span><span class="rmeta"><span class="pill push">↻2 ${cp().push2}</span><span class="pill overdue">Overdue</span></span></span></div></div>
+      <div class="daygrp">FROM SAT 25 OCT</div>
+      <div class="row"><div class="row-top" style="cursor:default"><span class="rtitle"><span class="t">Diwali gift for parents</span></span></div></div>
+
+      <div class="btnrow" style="margin:22px 0 10px">
+        <button class="btn" data-act="toast" data-v="All 4 sent to ${cp().vault}">${icon("inventory_2")} All → ${cp().vault}</button>
+        <button class="btn hero" data-act="nav" data-v="today">Move all to today</button>
+      </div>
+      <p class="cap" style="text-align:center;margin-bottom:24px">or decide per task above</p>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: Vault
+   ========================================================= */
+function vVault(){
+  const items = ["Learn Kannada basics","Research NPS vs index funds","Try that Naru Noodle Bar","Backup old laptop photos","Read 'Designing Interfaces'"];
+  return `<div class="screen">
+    <div class="pad" style="padding-top:26px">
+      <div class="h-display">${cp().vault}</div>
+      <div class="label" style="margin-top:4px">${S.wording==="genz"?"Captured, not planned. Swipe one out when it's time.":"Tasks with no date. Move them to Today when ready."}</div>
+      <div class="search">${icon("search")} Search ${cp().vault.toLowerCase()}</div>
+      <div style="margin-top:14px">
+      ${items.map(t=>`<div class="row"><button class="row-top" data-act="toast" data-v="<b>${t}</b> → Today, bottom of ${cp().side}">
+        <span class="rtitle"><span class="t">${t}</span></span>
+        <span class="pill time">${icon("east")} Today</span>
+      </button></div>`).join("")}
+      </div>
+      <p class="cap" style="margin-top:14px">newest first · swipe right in the real app</p>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: Upcoming
+   ========================================================= */
+function vUpcoming(){
+  const days = [
+    ["Tomorrow","Mon 27 Oct", [["ev","Standup","10:00"],["ev","Design review","2:00 pm"],["task","Submit visa form ↻2",""],["task","Diwali shopping","" ]]],
+    ["Tuesday","28 Oct", [["ev","1:1 with manager","11:30"],["task","Prep Q4 doc review",""]]],
+    ["Wednesday","29 Oct", [["task","Renew bike insurance",""]]],
+    ["Thursday","30 Oct", []],
+  ];
+  return `<div class="screen"><div class="pad" style="padding-top:26px">
+    <div class="h-display">${cp().upcoming}</div>
+    <div class="label" style="margin-top:4px">Next 7 days · drag a task to another day</div>
+    ${days.map(([dn,dd,items])=>`<div class="upday">
+      <div class="dh"><span class="dn">${dn}</span><span class="dd">${dd}</span></div>
+      ${items.length? items.map(([k,t,time])=> k==="ev"
+        ? `<div class="evrow">${icon("event")}<span class="et">${t}</span><span class="etime">${time}</span></div>`
+        : `<div class="row"><div class="row-top" style="cursor:grab"><span class="msr" style="color:var(--faint)">drag_indicator</span><span class="rtitle"><span class="t">${t}</span></span></div></div>`
+      ).join("") : `<div class="cap" style="padding:4px 2px 8px">free day</div>`}
+    </div>`).join("")}
+    <div style="height:30px"></div>
+  </div></div>`;
+}
+
+/* =========================================================
+   SCREEN: Onboarding (6 steps)
+   ========================================================= */
+function vOnboarding(){
+  const step = S.onbStep;
+  const dots = `<div class="dots">${[0,1,2,3,4,5].map(i=>`<i class="${i===step?"on":""}"></i>`).join("")}</div>`;
+  const foot = (nextLbl="Next") => `<div class="foot">
+    ${step>0?`<button class="skip" data-act="onb" data-v="${step-1}">Back</button>`:`<span></span>`}
+    <button class="next" data-act="onb" data-v="${step+1>5?"done":step+1}">${nextLbl} ${icon("east")}</button>
+  </div>`;
+  const bodies = [
+    // 0 splash + sign in
+    `<div class="art" style="background:radial-gradient(120% 120% at 50% 0%, #1B2742, var(--surface))">
+       <span style="font-size:52px;font-weight:700;letter-spacing:-.04em;color:var(--accent)">Q</span></div>
+     <h2>Questline</h2>
+     <p>Your day, one swipe away. A ranked list of what actually matters today — living on the edge of every screen.</p>
+     <div class="foot"><button class="next" style="margin:0 auto;width:100%;justify-content:center" data-act="onb" data-v="1">${icon("account_circle")} Continue with Google</button></div>`,
+    // 1 intro cards
+    `${dots}<div class="art">${icon("swords", 'style="font-size:64px;color:var(--accent)"')}</div>
+     <h2>${cp().main} · ${cp().side} · ${cp().bonus}</h2>
+     <p>Three tiers, ranked by you. ${cp().main}: has to happen today (soft cap 5). ${cp().side}: wanted today, can move. ${cp().bonus}: zero guilt if untouched. No high/medium/low — position is priority.</p>${foot()}`,
+    `${dots}<div class="art"><div style="position:absolute;right:0;top:20%;bottom:20%;width:5px;border-radius:5px 0 0 5px;background:var(--accent)"></div>${icon("swipe_left", 'style="font-size:64px;color:var(--accent)"')}</div>
+     <h2>One swipe away</h2>
+     <p>A thin handle sits on your screen edge — any app, any launcher, any phone. Swipe in, check the plan, knock one off, swipe out.</p>${foot()}`,
+    `${dots}<div class="art">${icon("skull", 'style="font-size:64px;color:var(--amber)"')}</div>
+     <h2>No ghosting</h2>
+     <p>Push a task to tomorrow and it remembers. Third push summons the ${cp().push3.replace(" ⚔️","")} — you decide: do it, date it, vault it, or let it go.</p>${foot()}`,
+    // 4 setup
+    `${dots}<h2>Your rhythm</h2>
+     <p style="margin-bottom:14px">Sets your free-time math and when the day actually rolls over.</p>
+     <div class="timegrid">
+       <div class="cell"><span class="cap">WAKE</span><span class="v">07:00</span></div>
+       <div class="cell"><span class="cap">SLEEP</span><span class="v">23:30</span></div>
+       <div class="cell"><span class="cap">DAY ROLLS OVER</span><span class="v">04:00</span></div>
+       <div class="cell"><span class="cap">${cp().main.toUpperCase()} CAP</span><span class="v">5</span></div>
+     </div>
+     <div class="wordpick">
+       <button class="${S.wording==="genz"?"on":""}" data-act="wording" data-v="genz"><div class="t">Gen Z mode</div><div class="ex">Main Quest · W · Clean sweep · Final Boss</div></button>
+       <button class="${S.wording==="classic"?"on":""}" data-act="wording" data-v="classic"><div class="t">Classic mode</div><div class="ex">Must do · Done · All musts done · Decide now</div></button>
+     </div>${foot()}`,
+    // 5 permissions + calendar
+    `${dots}<h2>Make the panel possible</h2>
+     <p style="margin-bottom:14px">Each one has a job. Skip any — you can fix them later in Panel health.</p>
+     <div class="permrow">${icon("layers")}<span class="pt"><span class="t">Display over other apps</span><span class="why">the panel itself — without this, no handle</span></span><span class="statuspill ok">On</span></div>
+     <div class="permrow">${icon("notifications")}<span class="pt"><span class="t">Notifications</span><span class="why">reminders + the two daily nudges</span></span><span class="statuspill ok">On</span></div>
+     <div class="permrow">${icon("alarm")}<span class="pt"><span class="t">Exact alarms</span><span class="why">reminders fire on time, not "eventually"</span></span><span class="statuspill off">Fix</span></div>
+     <div class="permrow">${icon("battery_horiz_075")}<span class="pt"><span class="t">Battery unrestricted</span><span class="why">stops your phone killing the panel</span></span><span class="statuspill off">Fix</span></div>
+     <div class="permrow" style="border:1px solid var(--line);background:none">${icon("event")}<span class="pt"><span class="t">Connect Google Calendar</span><span class="why">read-only · meetings + free time next to your quests</span></span><span class="statuspill ok">Connect</span></div>
+     ${foot("Finish")}`,
+  ];
+  return `<div class="screen"><div class="onb">${bodies[step]}</div></div>`;
+}
+
+/* =========================================================
+   SCREEN: Settings + Panel health
+   ========================================================= */
+function vSettings(){
+  const g = (cap, rows) => `<div class="setgrp"><span class="cap">${cap}</span>${rows}</div>`;
+  const r = (ic,t,v,sw) => `<button class="setrow">${icon(ic)}<span class="st">${t}</span>${
+    sw!==undefined?`<span class="switch ${sw?"on":""}"></span>`:`<span class="sv">${v}</span>`}</button>`;
+  return `<div class="screen"><div class="pad" style="padding-top:26px">
+    <div class="h-display">Settings</div>
+    ${g("DAY", r("schedule","Day boundary","04:00")+r("wb_sunny","Wake / sleep","07:00 – 23:30")+r("tag","Main Quest cap","5"))}
+    ${g("BEHAVIOUR", r("east","Push escalation","",true)+r("history","Auto-rollover","",true))}
+    ${g("PANEL", r("vertical_split","Handle & panel","Right · 40% · 120dp")+`<button class="setrow" data-act="nav" data-v="panelhealth">${icon("monitor_heart")}<span class="st">Panel health</span><span class="statuspill off">1 issue</span></button>`)}
+    ${g("NOTIFICATIONS", r("notifications","Per-type toggles","6/day max"))}
+    ${g("CALENDAR", r("event","Google Calendar","md.gufran@…")+r("checklist","Calendars shown","Primary only"))}
+    ${g("APPEARANCE", r("dark_mode","Theme","Dark")+r("palette","Material You","",true)+`<button class="setrow" data-act="wording" data-v="${S.wording==="genz"?"classic":"genz"}">${icon("translate")}<span class="st">Wording</span><span class="sv">${S.wording==="genz"?"Gen Z":"Classic"} — tap to swap</span></button>`)}
+    ${g("DATA", r("cloud_done","Backup","Synced · just now")+r("download","Export","JSON / CSV")+r("analytics","Share anonymous analytics","",true)+`<button class="setrow">${icon("delete_forever")}<span class="st" style="color:var(--red)">Delete account</span></button>`)}
+    <p class="cap" style="text-align:center;margin:18px 0 26px">Questline 1.0 · made in Bengaluru</p>
+  </div></div>`;
+}
+
+function vPanelhealth(){
+  return `<div class="screen">
+    <div class="topbar"><button class="back" data-act="nav" data-v="settings">${icon("arrow_back")}</button><span class="tt">Panel health</span></div>
+    <div class="pad">
+      <div class="healthcard">
+        <div class="hh">${icon("layers")} Overlay permission <span class="spacer"></span><span class="statuspill ok">On</span></div>
+        <div class="hh" style="margin:0">${icon("notifications")} Notifications <span class="spacer"></span><span class="statuspill ok">On</span></div>
+      </div>
+      <div class="healthcard" style="border:1px solid var(--amber)">
+        <div class="hh" style="color:var(--amber)">${icon("battery_alert")} Battery restricted</div>
+        <p class="label" style="margin:0 0 10px">Your phone switched the panel off to save battery. It'll keep doing it until you tell it not to.</p>
+        <div class="fixstep"><span class="n">1</span><span>Open <b>Settings → Apps → Questline</b></span></div>
+        <div class="fixstep"><span class="n">2</span><span>Tap <b>Battery</b></span></div>
+        <div class="fixstep"><span class="n">3</span><span>Choose <b>Unrestricted</b></span></div>
+        <div class="fixstep"><span class="n">4</span><span>On Xiaomi/Poco also enable <b>Autostart</b></span></div>
+        <button class="btn hero" style="width:100%;margin-top:12px" data-act="toast" data-v="Deep links to the exact system screen">Fix it</button>
+      </div>
+      <div class="healthcard">
+        <div class="hh">${icon("verified")} Panel uptime</div>
+        <p class="label" style="margin:0">Alive 6 of the last 7 days. Killed once by the system on Thu — brand: Xiaomi.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   SCREEN: iOS surfaces (V1.5) — no overlays on iOS; the panel
+   maps to lock-screen widget + Today View + Live Activity
+   ========================================================= */
+function vIos(){
+  return `<div class="screen">
+    <div class="homemock" style="background:radial-gradient(130% 90% at 50% -10%, #241F38 0%, #0C0F14 65%), var(--bg)">
+
+      <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000;border-radius:999px;padding:9px 16px;display:flex;align-items:center;gap:12px;min-width:176px;z-index:2" aria-label="Dynamic Island">
+        <span class="msr" style="color:var(--accent);font-size:15px">swords</span>
+        <span style="font-size:12px">2 quests left</span>
+        <span style="flex:1"></span>
+        <span style="font-size:12px;color:var(--amber);font-weight:600">38m</span>
+      </div>
+
+      <div style="position:absolute;top:60px;left:0;right:0;text-align:center">
+        <div style="font-size:15px;color:var(--muted)">Sunday 26 October</div>
+        <div style="font-size:68px;font-weight:300;letter-spacing:-.02em;line-height:1.05">2:47</div>
+      </div>
+
+      <div style="position:absolute;top:214px;left:26px;right:26px;background:rgba(23,28,36,.78);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:13px 14px" aria-label="Lock-screen widget">
+        <div style="display:flex;align-items:center;gap:12px">
+          ${ring(1,3,36)}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:11px;color:var(--accent);font-weight:600;letter-spacing:.04em">${cp().main.toUpperCase()}</div>
+            <div style="font-size:14px;margin-top:2px">Submit visa form <span class="pill push" style="font-size:10px">↻2</span></div>
+          </div>
+          <span class="msr" style="color:var(--faint);font-size:18px">add_circle</span>
+        </div>
+        <div class="cap" style="margin-top:8px">widget · tap + to quick-add</div>
+      </div>
+
+      <div style="position:absolute;bottom:118px;left:14px;right:14px;background:rgba(23,28,36,.85);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:12px" aria-label="Live Activity">
+        <span class="msr" style="color:var(--accent)">event_upcoming</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:500">Design review — Priya</div>
+          <div style="font-size:12px;color:var(--muted)">after: Finish Q4 planning doc</div>
+        </div>
+        <span style="font-size:15px;color:var(--amber);font-weight:600">38m</span>
+      </div>
+      <div style="position:absolute;bottom:96px;left:0;right:0;text-align:center" class="cap">Live Activity ↑ · Dynamic Island ↑↑</div>
+
+      <div style="position:absolute;left:12px;right:12px;bottom:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;z-index:3">
+        <div class="cap" style="margin-bottom:5px">NO OVERLAYS ON iOS — THE PANEL MAPS TO:</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.65">
+          Edge panel → lock-screen widget + Today View (one swipe right) ·
+          Up Next → Live Activity / Dynamic Island ·
+          Quick-add → widget button + Action Button ·
+          Share-to-app → Share Extension
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   engine
+   ========================================================= */
+const VIEWS = { panel:vPanel, today:vToday, quickadd:vQuickadd, detail:vDetail,
+  pushconfirm:vPushconfirm, finalboss:vFinalboss, lockin:vLockin, wrapup:vWrapup,
+  catchup:vCatchup, vault:vVault, upcoming:vUpcoming, onboarding:vOnboarding,
+  settings:vSettings, panelhealth:vPanelhealth, ios:vIos };
+
+function sheetHTML(){
+  if (!S.sheet) return "";
+  const k = S.sheet.kind;
+  const inner = k==="quickadd" ? quickaddSheet()
+    : k==="pushconfirm" ? pushconfirmSheet(S.sheet.id)
+    : k==="finalboss" ? finalbossSheet(S.sheet.id) : "";
+  const dismissable = k!=="finalboss";
+  return `<button class="scrim show" ${dismissable?`data-act="sheet-close"`:""} aria-label="Close"></button>
+    <div class="sheet show" role="dialog">${inner}</div>`;
+}
+
+let toastTimer=null, undoFn=null;
+function toast(msg, withUndo=false, onUndo=null){
+  document.querySelector(".toast")?.remove();
+  clearTimeout(toastTimer);
+  undoFn = onUndo;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<span>${msg}</span>${withUndo?`<button class="undo" data-act="undo">Undo</button>`:""}`;
+  document.querySelector(".phone").appendChild(el);
+  toastTimer = setTimeout(()=>el.remove(), 5000);
+}
+
+function confetti(){
+  const box = document.createElement("div");
+  box.className = "confetti";
+  const colors = ["#A2B2FF","#79DC9A","#F2B64E","#EDF0F7"];
+  for (let i=0;i<26;i++){
+    const p = document.createElement("i");
+    p.style.left = Math.random()*100+"%";
+    p.style.background = colors[i%4];
+    p.style.animationDelay = Math.random()*0.3+"s";
+    p.style.animationDuration = 0.8+Math.random()*0.5+"s";
+    box.appendChild(p);
+  }
+  document.querySelector(".phone").appendChild(box);
+  setTimeout(()=>box.remove(), 1600);
+}
+
+function checkSweep(){
+  const mains = S.tasks.filter(t=>t.tier==="main");
+  if (mains.length && mains.every(t=>t.done) && !S.sweepShown){
+    S.sweepShown = true;
+    const el = document.createElement("div");
+    el.className = "sweep";
+    el.innerHTML = `<div style="font-size:56px">🧹</div>
+      <div class="big">${cp().clear}</div>
+      <div class="body" style="color:var(--muted)">${S.wording==="genz"?"Every main quest. Gone. Absolute cinema.":"Every must-do, done. Good day."}</div>
+      <div class="pill push" style="margin-top:10px">${icon("local_fire_department")} ${cp().streak}: 4 days</div>
+      <div class="cap">tap anywhere to continue</div>`;
+    el.addEventListener("click", ()=>{ el.remove(); });
+    document.querySelector(".phone").appendChild(el);
+    confetti();
+  }
+}
+
+function render(){
+  renderRail();
+  $app.innerHTML = `${(VIEWS[S.screen]||vToday)()}${sheetHTML()}`;
+  if (S.sheet?.kind==="quickadd") bindQuickadd();
+}
+
+/* ---------------- actions ---------------- */
+document.addEventListener("click", e => {
+  if (dragJustEnded){ dragJustEnded = false; return; }
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act, v = b.dataset.v;
+  const task = id => S.tasks.find(t=>t.id==id);
+
+  switch(act){
+    case "nav": S.screen=v; S.sheet=null; S.expanded=null; if(v!=="panel")S.panelOpen=false; render(); break;
+    case "wording": S.wording=v; render(); break;
+    case "panel-open": S.panelOpen=true; render(); break;
+    case "panel-close": S.panelOpen=false; render(); break;
+    case "panelstate": S.panelState=v; S.panelOpen=true; render(); break;
+    case "expand": S.expanded = S.expanded==v ? null : +v; render(); break;
+    case "fold": S.folds[v]=!S.folds[v]; render(); break;
+    case "sheet": S.sheet={kind:v}; render(); break;
+    case "sheet-close": S.sheet=null; if(S.screen==="quickadd"||S.screen==="pushconfirm"||S.screen==="finalboss")S.screen="today"; render(); break;
+    case "qa-add": qaAdd(); break;
+    case "toggle": {
+      e.stopPropagation();
+      const t = task(v); if(!t) break;
+      t.done = !t.done;
+      if (t.done){ t.outcome = t.push>0 ? "done_late" : "done_ontime";
+        S.expanded=null; render();
+        toast(`<b>${cp()[t.outcome]}</b> · ${t.title}`, true, ()=>{t.done=false;render();});
+        if (t.outcome==="done_ontime" && Math.random()<0.4) {}
+        checkSweep();
+      } else { t.outcome=null; S.sweepShown=false; render(); }
+      break;
+    }
+    case "push": {
+      const t = task(v); if(!t) break;
+      if (t.tier==="main" && t.push<2){ S.sheet={kind:"pushconfirm", id:t.id}; render(); break; }
+      doPush(t); break;
+    }
+    case "push-go": { const t = task(v); S.sheet=null; doPush(t); break; }
+    case "fb": {
+      const t = task(S.sheet?.id); S.sheet=null;
+      if (v==="today"){ toast(`<b>${t.title}</b> stays — top of ${cp().main}`); }
+      if (v==="date"){ t.push=0; removeTask(t); toast(`Scheduled · badge reset — a decision, not a dodge`, true, ()=>restore(t)); }
+      if (v==="vault"){ t.push=0; removeTask(t); toast(`→ ${cp().vault} · badge reset`, true, ()=>restore(t)); }
+      if (v==="drop"){ removeTask(t); toast(`<b>${cp().drop}</b> · ${t.title}`, true, ()=>restore(t)); }
+      if (S.screen==="finalboss") S.screen="today";
+      render(); break;
+    }
+    case "vault": { const t=task(v); removeTask(t); S.expanded=null; render();
+      toast(`→ ${cp().vault}`, true, ()=>restore(t)); break; }
+    case "drop": { const t=task(v); removeTask(t); S.expanded=null; render();
+      toast(`<b>${cp().drop}</b> · ${t.title}`, true, ()=>restore(t)); break; }
+    case "toast": toast(v); break;
+    case "undo": undoFn?.(); document.querySelector(".toast")?.remove(); break;
+    case "onb": if(v==="done"){S.screen="today";} else S.onbStep=+v; render(); break;
+    case "open-screenpicker": {
+      S.sheet=null;
+      const list = SCREENS.flatMap(([g,items])=>items);
+      const el = document.createElement("div");
+      el.innerHTML = `<button class="scrim show" data-act="sheet-close"></button>
+        <div class="sheet show"><div class="grab"></div><h2>Screens</h2>
+        ${list.map(([id,n])=>`<button class="choice" data-act="nav" data-v="${id}">${n}</button>`).join("")}
+        <div class="wtoggle" style="display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px">
+          <button data-act="wording" data-v="genz" style="flex:1;text-align:center;padding:9px;${S.wording==="genz"?"background:var(--accent);color:var(--accent-ink);font-weight:600":"color:var(--muted)"}">Gen Z</button>
+          <button data-act="wording" data-v="classic" style="flex:1;text-align:center;padding:9px;${S.wording==="classic"?"background:var(--accent);color:var(--accent-ink);font-weight:600":"color:var(--muted)"}">Classic</button>
+        </div></div>`;
+      $app.appendChild(el.children[0]); $app.appendChild(el.children[0]);
+      break;
+    }
+  }
+});
+
+let parked = [];
+function removeTask(t){ S.tasks = S.tasks.filter(x=>x.id!==t.id); parked.push(t); }
+function restore(t){ if(!S.tasks.includes(t)) S.tasks.push(t); render(); }
+
+function doPush(t){
+  if (t.tier === "bonus"){
+    S.expanded = null; render();
+    toast(`${cp().bonus} — rolls to tomorrow quietly, no ↻`);
+    return;
+  }
+  t.push++;
+  if (t.push>=3){ t.push=3; S.sheet={kind:"finalboss", id:t.id}; S.expanded=null; render(); return; }
+  S.expanded=null;
+  if (t.push===2){ t.tier="main"; }
+  render();
+  toast(`↻${t.push} ${t.push===1?cp().push1:cp().push2}${t.push===2?" · auto-promoted to "+cp().main+" tomorrow":""}`, true,
+    ()=>{ t.push--; render(); });
+}
+
+/* ---------------- drag to re-rank (long-press 300ms, divider cross = tier change) ---------------- */
+let drag = null, lpTimer = null, lpStart = null, dragJustEnded = false;
+const canDrag = () => (S.screen==="today" || S.screen==="panel" || S.screen==="quickadd") && !S.sheet;
+
+function tierOf(row, container){
+  const after = h => h && (h.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (after(container.querySelector(".tierhead.bonus"))) return "bonus";
+  if (after(container.querySelector(".tierhead.side")))  return "side";
+  return "main";
+}
+function cancelLP(){ clearTimeout(lpTimer); lpTimer = null; lpStart = null; }
+
+$app.addEventListener("pointerdown", e => {
+  if (!canDrag()) return;
+  const rowTop = e.target.closest(".row-top");
+  if (!rowTop || e.target.closest(".chk")) return;
+  const row = rowTop.closest(".row");
+  if (!row || row.classList.contains("done") || !row.dataset.tid) return;
+  lpStart = {x:e.clientX, y:e.clientY};
+  lpTimer = setTimeout(() => {
+    const container = row.closest(".plist") || row.closest(".pad");
+    if (!container || !container.querySelector(".tierhead.side")) return;
+    drag = {row, container, tier: tierOf(row, container)};
+    row.classList.add("dragging");
+    navigator.vibrate?.(10);
+  }, 300);
+});
+
+$app.addEventListener("pointermove", e => {
+  if (drag){
+    const heads = [...drag.container.querySelectorAll(".tierhead.side, .tierhead.bonus")];
+    const els = document.elementsFromPoint(e.clientX, e.clientY);
+    const target = els.find(el => el !== drag.row && el.classList?.contains("row")
+        && el.dataset.tid && !el.classList.contains("done") && drag.container.contains(el))
+      || els.find(el => heads.includes(el));
+    if (target){
+      const r = target.getBoundingClientRect();
+      const before = e.clientY < r.top + r.height/2;
+      target.parentNode.insertBefore(drag.row, before ? target : target.nextSibling);
+      const nt = tierOf(drag.row, drag.container);
+      if (nt !== drag.tier){
+        drag.tier = nt;
+        drag.row.classList.toggle("main-t", nt === "main");
+        drag.row.classList.toggle("bonus-t", nt === "bonus");
+        navigator.vibrate?.(8);
+        const flashH = heads.find(h => h.classList.contains(nt === "bonus" ? "bonus" : "side")) || heads[0];
+        flashH.classList.add("cross");
+        setTimeout(() => flashH.classList.remove("cross"), 350);
+      }
+    }
+    return;
+  }
+  if (lpStart && (Math.abs(e.clientX - lpStart.x) > 8 || Math.abs(e.clientY - lpStart.y) > 8)) cancelLP();
+});
+
+["pointerup","pointercancel"].forEach(ev => $app.addEventListener(ev, () => {
+  cancelLP();
+  if (!drag) return;
+  const {row, container} = drag;
+  row.classList.remove("dragging");
+  const order = [];
+  container.querySelectorAll(".row[data-tid]").forEach(r => {
+    if (r.classList.contains("done")) return;
+    const t = S.tasks.find(x => x.id == r.dataset.tid);
+    if (!t) return;
+    t.tier = tierOf(r, container);
+    order.push(t);
+  });
+  S.tasks = [...order, ...S.tasks.filter(t => !order.includes(t))];
+  drag = null;
+  dragJustEnded = true;
+  setTimeout(() => dragJustEnded = false, 150);
+  render();
+}));
+
+$app.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, {passive:false});
+
+render();
+</script>
+</body>
+</html>
