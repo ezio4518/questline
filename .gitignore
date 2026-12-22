@@ -1,1 +1,11 @@
 .DS_Store
+*.iml
+.idea/
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+# Holds this machine's SDK path (sdk.dir), and Android Studio writes it again on open.
+local.properties
