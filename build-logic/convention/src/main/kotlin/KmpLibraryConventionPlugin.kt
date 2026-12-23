@@ -23,6 +23,16 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 compilerOptions {
                     jvmTarget.set(JvmTarget.JVM_11)
                 }
+                withHostTest {}
+            }
+
+            sourceSets.commonTest.dependencies {
+                implementation(kotlin("test"))
+            }
+            sourceSets.matching { it.name == "androidHostTest" }.configureEach {
+                dependencies {
+                    implementation(kotlin("test-junit"))
+                }
             }
         }
     }

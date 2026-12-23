@@ -67,6 +67,7 @@ questline/
 │   ├── data       # Room DB, DAOs, repositories, DataStore
 │   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
 │   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
+│   ├── logging    # Logger interface; androidApp binds the implementation
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
 ├── feature/       # shared Compose UI (screens + components)
 │   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
