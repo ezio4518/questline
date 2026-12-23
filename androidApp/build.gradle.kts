@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":core:rules"))
     implementation(project(":core:words"))
     implementation(project(":core:data"))
+    implementation(project(":core:logging"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
