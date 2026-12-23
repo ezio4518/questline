@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.questline.kmp.feature)
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:model"))
+            implementation(project(":core:rules"))
+            implementation(project(":core:words"))
+            implementation(project(":core:data"))
+        }
+    }
+}

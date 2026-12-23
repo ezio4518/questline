@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -23,4 +24,9 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Questline"
-include(":app")
+include(":androidApp")
+include(":core:model")
+include(":core:rules")
+include(":core:words")
+include(":core:data")
+include(":feature:today")
