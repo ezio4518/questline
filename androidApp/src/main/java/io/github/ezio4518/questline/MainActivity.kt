@@ -45,7 +45,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true)
 @Composable
-fun GreetingPreview() {
+private fun GreetingPreview() {
     QuestlineTheme {
         Greeting(stringResource(R.string.app_name))
     }

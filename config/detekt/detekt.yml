@@ -1,0 +1,8 @@
+# Changes to detekt's default rules. Compose functions are named like classes, and nothing calls a preview.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']
