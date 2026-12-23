@@ -1,18 +1,12 @@
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.questline.android.application)
 }
 
 android {
     namespace = "io.github.ezio4518.questline"
-    compileSdk {
-        version = release(37)
-    }
 
     defaultConfig {
         applicationId = "io.github.ezio4518.questline"
-        minSdk = 26
-        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -27,16 +21,15 @@ android {
             }
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-    buildFeatures {
-        compose = true
-    }
 }
 
 dependencies {
+    implementation(project(":feature:today"))
+    implementation(project(":core:model"))
+    implementation(project(":core:rules"))
+    implementation(project(":core:words"))
+    implementation(project(":core:data"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
