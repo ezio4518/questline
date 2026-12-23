@@ -8,6 +8,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        pluginManager.apply("questline.code.quality")
 
         extensions.configure<ApplicationExtension> {
             compileSdk = libs.intVersion("compileSdk")
@@ -22,6 +23,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             }
             buildFeatures {
                 compose = true
+            }
+            lint {
+                // One lint run on the app also covers every module it uses.
+                checkDependencies = true
             }
         }
     }

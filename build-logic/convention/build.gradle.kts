@@ -20,10 +20,15 @@ dependencies {
     // compileOnly: at run time these come from the root build.gradle.kts, so they load only once.
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.detekt.gradlePlugin)
 }
 
 gradlePlugin {
     plugins {
+        register("codeQuality") {
+            id = libs.plugins.questline.code.quality.get().pluginId
+            implementationClass = "CodeQualityConventionPlugin"
+        }
         register("androidApplication") {
             id = libs.plugins.questline.android.application.get().pluginId
             implementationClass = "AndroidApplicationConventionPlugin"
