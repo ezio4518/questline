@@ -26,7 +26,7 @@ jobs:
           cache: gradle
 
       - name: Check style and lint
-        run: ./gradlew ktlintCheck detekt :androidApp:lintDebug --continue --stacktrace
+        run: ./gradlew ktlintCheck detekt lint --continue --stacktrace
 
       - name: Build the debug app and run unit tests
         run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest testAndroidHostTest --stacktrace

@@ -24,10 +24,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             buildFeatures {
                 compose = true
             }
-            lint {
-                // One lint run on the app also covers every module it uses.
-                checkDependencies = true
-            }
         }
     }
 }
