@@ -1,11 +1,11 @@
 package io.github.ezio4518.questline.feature.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.cash.paparazzi.DeviceConfig
@@ -38,14 +38,13 @@ class ComponentsScreenshotTest {
         content: @Composable () -> Unit
     ) = paparazzi.snapshot {
         QuestlineTheme(dark = dark, words = words) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
-                    .padding(vertical = Spacing.l),
-                verticalArrangement = Arrangement.spacedBy(Spacing.s)
-            ) {
-                content()
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.l),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s)
+                ) {
+                    content()
+                }
             }
         }
     }
@@ -89,7 +88,9 @@ class ComponentsScreenshotTest {
 
     @Test
     fun rowsLargestFont() {
-        paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6A.copy(fontScale = 2f))
+        // The page is long, because the last rows would be cut off at the phone's own height.
+        val page = DeviceConfig.PIXEL_6A.copy(screenHeight = 3200, fontScale = 2f)
+        paparazzi.unsafeUpdateConfig(page)
         shoot { Rows() }
     }
 
