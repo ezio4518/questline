@@ -1,6 +1,8 @@
 name: Build
 
-on: push
+on:
+  push:
+  pull_request:
 
 permissions:
   contents: read
@@ -11,6 +13,8 @@ concurrency:
 
 jobs:
   build:
+    # A push already builds the branches of this repository. Only a fork needs the second trigger.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -30,6 +34,10 @@ jobs:
 
       - name: Build the debug app and run unit tests
         run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest testAndroidHostTest --stacktrace
+
+      # Only the release build runs R8, so a broken R8 setting can't show up in the debug app.
+      - name: Build the release app
+        run: ./gradlew :androidApp:assembleRelease --stacktrace
 
       # Linux can compile for iOS but not run it. Running these tests needs a Mac.
       - name: Compile the shared code and its tests for iOS
