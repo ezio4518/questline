@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.ChecklistItem
 import io.github.ezio4518.questline.core.model.DayRecord
 import io.github.ezio4518.questline.core.model.DayState
 import io.github.ezio4518.questline.core.model.PushEvent
@@ -10,6 +11,7 @@ import io.github.ezio4518.questline.core.model.Task
 data class State(
     val tasks: List<Task> = emptyList(),
     val pushes: List<PushEvent> = emptyList(),
+    val checklist: List<ChecklistItem> = emptyList(),
     val day: DayState = DayState(),
     val records: List<DayRecord> = emptyList(),
     val settings: Settings = Settings()

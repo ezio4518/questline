@@ -1,5 +1,7 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.ChecklistItem
+import io.github.ezio4518.questline.core.model.ChecklistItemId
 import io.github.ezio4518.questline.core.model.DayRecord
 import io.github.ezio4518.questline.core.model.DayState
 import io.github.ezio4518.questline.core.model.Outcome
@@ -27,6 +29,10 @@ data class AddPush(val push: PushEvent) : Effect.Change
 /** Only Undo uses it. */
 data class RemovePush(val id: PushEventId) : Effect.Change
 
+data class SaveItem(val item: ChecklistItem) : Effect.Change
+
+data class DeleteItem(val id: ChecklistItemId) : Effect.Change
+
 data class SaveDay(val day: DayState) : Effect.Change
 
 data class CloseDay(val record: DayRecord) : Effect.Change
@@ -46,7 +52,13 @@ data class ShowCatchUp(val tasksByDay: Map<LocalDate, List<TaskId>>) : Effect.Sh
 
 data class Refuse(val reason: Refusal) : Effect.Show
 
-enum class Refusal { TITLE_BLANK, TITLE_TOO_LONG, ESTIMATE_OUT_OF_RANGE, DATE_IN_PAST }
+enum class Refusal {
+    TITLE_BLANK,
+    TITLE_TOO_LONG,
+    ESTIMATE_OUT_OF_RANGE,
+    DATE_IN_PAST,
+    CHECKLIST_FULL
+}
 
 /** The state after [effects]. */
 fun State.after(effects: List<Effect>): State = effects.filterIsInstance<Effect.Change>()
@@ -57,6 +69,8 @@ private fun State.after(change: Effect.Change): State = when (change) {
     is DeleteTask -> copy(tasks = tasks.filterNot { it.id == change.id })
     is AddPush -> copy(pushes = pushes + change.push)
     is RemovePush -> copy(pushes = pushes.filterNot { it.id == change.id })
+    is SaveItem -> copy(checklist = checklist.filterNot { it.id == change.item.id } + change.item)
+    is DeleteItem -> copy(checklist = checklist.filterNot { it.id == change.id })
     is SaveDay -> copy(day = change.day)
     is CloseDay ->
         copy(records = records.filterNot { it.date == change.record.date } + change.record)

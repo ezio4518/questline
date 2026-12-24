@@ -18,7 +18,9 @@ internal fun complete(task: Task, state: State, context: RuleContext): List<Effe
     val today = context.now.today
     val outcome = outcome(task.dueDate, today)
     val done = SaveTask(task.closed(TaskStatus.Done(context.now.instant, outcome)))
-    val repeated = listOfNotNull(nextRepeat(task, state, context)?.let(::SaveTask))
+    val repeated = nextRepeat(task, state, context)?.let {
+        listOf(SaveTask(it)) + state.freshChecklist(task.id, it.id, context)
+    }.orEmpty()
     val changes = listOf(done) + repeated
 
     val score = state.after(changes).tasks.dayRecord(today)
@@ -64,7 +66,7 @@ internal fun reopen(task: Task, state: State, context: RuleContext): List<Effect
     } else {
         open
     }
-    return listOf(SaveTask(back)) + unused.map { DeleteTask(it.id) }
+    return listOf(SaveTask(back)) + unused.flatMap { state.deleted(it.id) }
 }
 
 /**
@@ -144,23 +146,20 @@ internal fun add(new: NewTask, state: State, context: RuleContext): List<Effect>
 }
 
 /** A copy is a new task: open, with no count, and not on a day that is over. */
-internal fun duplicate(task: Task, state: State, context: RuleContext): List<Effect> = add(
-    NewTask(
-        details = TaskDetails(
-            title = task.title,
-            notes = task.notes,
-            dueDate = task.dueDate,
-            reminderTime = task.reminderTime,
-            estimateMin = task.estimateMin,
-            repeatRule = task.repeatRule
-        ),
-        plannedDate = task.plannedDate?.let { maxOf(it, context.now.today) },
-        tier = task.tier,
-        linkedEventId = task.linkedEventId
-    ),
-    state,
-    context
-)
+internal fun duplicate(task: Task, state: State, context: RuleContext): List<Effect> {
+    val details = TaskDetails(
+        title = task.title,
+        notes = task.notes,
+        dueDate = task.dueDate,
+        reminderTime = task.reminderTime,
+        estimateMin = task.estimateMin,
+        repeatRule = task.repeatRule
+    )
+    val date = task.plannedDate?.let { maxOf(it, context.now.today) }
+    val added = add(NewTask(details, date, task.tier, task.linkedEventId), state, context)
+    return added + added.filterIsInstance<SaveTask>()
+        .flatMap { state.freshChecklist(task.id, it.task.id, context) }
+}
 
 private fun Task.with(details: TaskDetails): Task = copy(
     title = details.title,

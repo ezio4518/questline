@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.ChecklistItemId
 import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.RepeatRule
 import io.github.ezio4518.questline.core.model.Task
@@ -48,6 +49,17 @@ sealed interface Command {
     data class Move(override val id: TaskId, val tier: Tier, val below: TaskId?) : OnOpenTask
 
     data class Edit(override val id: TaskId, val details: TaskDetails) : OnOpenTask
+
+    data class AddItem(override val id: TaskId, val title: String) : OnOpenTask
+
+    /** A change to one checklist item of an open task. */
+    sealed interface OnItem : ByUser {
+        val id: ChecklistItemId
+    }
+
+    data class TickItem(override val id: ChecklistItemId, val done: Boolean) : OnItem
+
+    data class RemoveItem(override val id: ChecklistItemId) : OnItem
 
     /** Takes back a completion. */
     data class Reopen(val id: TaskId) : ByUser

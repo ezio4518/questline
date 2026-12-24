@@ -91,9 +91,10 @@ erDiagram
 | A rollover runs once for each day | `openDay` |
 | A gap of any length pushes a task once | `openDay` |
 | Bonus and repeating tasks never count pushes | `climbed` |
+| A checklist has at most 20 items | `addItem` |
 | Two open tasks of one list never share a rank | `placedOnTop`, `placedAtBottom` |
 
-A checklist has at most 20 items. Nothing checks this yet, and the command that adds an item has to.
+Two phones that add items before they sync can still end up with more than 20. The rule then only stops new ones.
 
 ## Indexes to add in Stage 5
 

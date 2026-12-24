@@ -28,22 +28,22 @@ private fun userIsHere(state: State, today: LocalDate): List<Effect> {
     return if (isOpen && day != state.day) listOf(SaveDay(day)) else emptyList()
 }
 
-private fun decideFor(
-    command: Command.ByUser,
-    state: State,
-    context: RuleContext
-): List<Effect> = when (command) {
-    is Command.Add -> add(command.task, state, context)
-    is Command.SendAllToVault ->
-        command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }
+private fun decideFor(command: Command.ByUser, state: State, context: RuleContext): List<Effect> =
+    when (command) {
+        is Command.Add -> add(command.task, state, context)
+        is Command.SendAllToVault ->
+            command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }
 
-    is Command.OnOpenTask ->
-        state.openTask(command.id)?.let { decideFor(it, command, state, context) }.orEmpty()
+        is Command.OnOpenTask ->
+            state.openTask(command.id)?.let { decideFor(it, command, state, context) }.orEmpty()
 
-    is Command.Reopen -> state.find(command.id)?.let { reopen(it, state, context) }.orEmpty()
-    is Command.Duplicate -> state.find(command.id)?.let { duplicate(it, state, context) }.orEmpty()
-    is Command.Delete -> listOfNotNull(state.find(command.id)?.let { DeleteTask(it.id) })
-}
+        is Command.OnItem -> decideForItem(command, state)
+        is Command.Reopen -> state.find(command.id)?.let { reopen(it, state, context) }.orEmpty()
+        is Command.Duplicate ->
+            state.find(command.id)?.let { duplicate(it, state, context) }.orEmpty()
+
+        is Command.Delete -> state.find(command.id)?.let { state.deleted(it.id) }.orEmpty()
+    }
 
 private fun decideFor(
     task: Task,
@@ -59,6 +59,7 @@ private fun decideFor(
     is Command.LetGo -> listOf(SaveTask(task.closed(TaskStatus.Dropped(context.now.instant))))
     is Command.Move -> move(task, command.tier, command.below, state)
     is Command.Edit -> edit(task, command.details)
+    is Command.AddItem -> addItem(task, command.title, state, context)
 }
 
 /**
@@ -72,6 +73,11 @@ fun undo(before: State, effects: List<Effect>): List<Effect.Change> =
             is DeleteTask -> before.find(change.id)?.let(::SaveTask)
             is AddPush -> RemovePush(change.push.id)
             is RemovePush -> before.pushes.find { it.id == change.id }?.let(::AddPush)
+            is SaveItem -> change.item.id.let { id ->
+                before.checklist.find { it.id == id }?.let(::SaveItem) ?: DeleteItem(id)
+            }
+
+            is DeleteItem -> before.checklist.find { it.id == change.id }?.let(::SaveItem)
             is SaveDay -> SaveDay(before.day)
             // A closed day stays closed. Closing it again gives the same record.
             is CloseDay -> null
@@ -80,6 +86,6 @@ fun undo(before: State, effects: List<Effect>): List<Effect.Change> =
 
 internal fun State.find(id: TaskId): Task? = tasks.find { it.id == id }
 
-private fun State.openTask(id: TaskId): Task? = find(id)?.takeIf { it.status == TaskStatus.Open }
+internal fun State.openTask(id: TaskId): Task? = find(id)?.takeIf { it.status == TaskStatus.Open }
 
 internal fun Task.closed(status: TaskStatus): Task = copy(status = status, needsDecision = false)

@@ -1,5 +1,7 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.ChecklistItem
+import io.github.ezio4518.questline.core.model.ChecklistItemId
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.model.Tier
 import kotlin.random.Random
@@ -32,6 +34,7 @@ class AnyDayTest {
                 checkRanks(next, label)
                 checkCounts(state, next, label)
                 checkSeries(next, label)
+                checkChecklists(next, label)
                 checkUndo(state, command, effects, label)
                 checkDay(next, command, context, label)
                 state = next
@@ -43,6 +46,7 @@ class AnyDayTest {
         val id = state.tasks.randomOrNull(random)?.id
         val new = Command.Add(parseQuickAdd(texts.random(random), day(offset)).toNewTask())
         if (id == null) return new
+        val item = state.checklist.randomOrNull(random)?.id ?: ChecklistItemId("none")
         return listOf(
             new,
             Command.StartDay,
@@ -56,6 +60,9 @@ class AnyDayTest {
             Command.LetGo(id),
             Command.Move(id, Tier.entries.random(random), state.tasks.random(random).id),
             Command.Edit(id, TaskDetails("b", estimateMin = 30)),
+            Command.AddItem(id, "c"),
+            Command.TickItem(item, done = random.nextBoolean()),
+            Command.RemoveItem(item),
             Command.Duplicate(id),
             Command.Delete(id)
         ).random(random)
@@ -88,12 +95,20 @@ class AnyDayTest {
         }
     }
 
+    private fun checkChecklists(state: State, label: String) {
+        for ((id, items) in state.checklist.groupBy { it.taskId }) {
+            assertTrue(state.find(id) != null, "$label, items without a task")
+            assertTrue(items.size <= ChecklistItem.MAX_PER_TASK, "$label, too many items")
+        }
+    }
+
     private fun checkUndo(before: State, command: Command, effects: List<Effect>, label: String) {
         if (command == Command.StartDay || command == Command.OpenApp) return
         val undone = before.after(effects).after(undo(before, effects))
         assertEquals(before.tasks.toSet(), undone.tasks.toSet(), label)
         assertEquals(before.pushes, undone.pushes, label)
         assertEquals(before.day, undone.day, label)
+        assertEquals(before.checklist.toSet(), undone.checklist.toSet(), label)
     }
 
     private fun checkDay(state: State, command: Command, context: RuleContext, label: String) {
