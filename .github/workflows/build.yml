@@ -31,6 +31,10 @@ jobs:
       - name: Build the debug app and run unit tests
         run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest testAndroidHostTest --stacktrace
 
+      # Linux can compile for iOS but not run it. Running these tests needs a Mac.
+      - name: Compile the shared code and its tests for iOS
+        run: ./gradlew compileKotlinIosArm64 compileTestKotlinIosArm64 --stacktrace
+
       - name: Report how much of the rules the tests cover
         run: ./gradlew :core:rules:koverLog :core:rules:koverHtmlReport --stacktrace
 

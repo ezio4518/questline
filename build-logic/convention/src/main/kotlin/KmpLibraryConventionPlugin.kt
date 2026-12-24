@@ -18,6 +18,9 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("questline.code.quality")
 
         extensions.configure<KotlinMultiplatformExtension> {
+            iosArm64()
+            iosSimulatorArm64()
+
             targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
                 // ":core:model" becomes "io.github.ezio4518.questline.core.model"
                 namespace = BASE_NAMESPACE + path.replace(':', '.')
