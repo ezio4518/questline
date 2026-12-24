@@ -27,6 +27,11 @@ data class QuickAdd(
     data class Token(val range: IntRange, val kind: Kind)
 
     enum class Kind { DATE, TIME, TIER, REPEAT, ESTIMATE }
+
+    companion object {
+        /** The tier that [marks] ask for, such as `!` or `??`. */
+        fun tierOf(marks: String): Tier = if ('!' in marks) Tier.MAIN else Tier.BONUS
+    }
 }
 
 /**
@@ -66,7 +71,12 @@ fun parseQuickAdd(text: String, today: LocalDate, ignored: Set<IntRange> = empty
     )
 }
 
-private data class Word(val range: IntRange, val text: String)
+private data class Word(
+    val range: IntRange,
+    val text: String,
+    val hasMarkBefore: Boolean,
+    val hasMarkAfter: Boolean
+)
 
 private data class Match(
     val range: IntRange,
@@ -86,20 +96,26 @@ private fun splitMarks(range: IntRange, text: String): Pair<List<Match>, Word?> 
     val last = range.last { !isMark(it) }
 
     val ends = listOf(range.first until first, last + 1..range.last).filterNot { it.isEmpty() }
-    val core = first..last
-    return ends.map { tierMatch(it, text) } to Word(core, text.substring(core).lowercase())
+    val word = Word(
+        range = first..last,
+        text = text.substring(first..last).lowercase(),
+        hasMarkBefore = first > range.first,
+        hasMarkAfter = last < range.last
+    )
+    return ends.map { tierMatch(it, text) } to word
 }
 
-private fun tierMatch(range: IntRange, text: String): Match {
-    val tier = if ('!' in text.substring(range)) Tier.MAIN else Tier.BONUS
-    return Match(range, QuickAdd.Kind.TIER, tier)
-}
+private fun tierMatch(range: IntRange, text: String): Match =
+    Match(range, QuickAdd.Kind.TIER, QuickAdd.tierOf(text.substring(range)))
 
 /** What starts at this word. Two words come first, so `every fri` isn't a date. */
 private fun matchAt(words: List<Word>, index: Int, today: LocalDate): Match? {
     val word = words[index]
     val one = word.text.trimEnd(',', '.')
-    val pair = words.getOrNull(index + 1)?.let { next ->
+    // A mark between two words, as in `every! day`, keeps them apart.
+    val next = words.getOrNull(index + 1)
+        ?.takeIf { !word.hasMarkAfter && !it.hasMarkBefore }
+    val pair = next?.let {
         val second = next.text.trimEnd(',', '.')
         val range = word.range.first..next.range.last
         repeatOf(one, second)?.let { Match(range, QuickAdd.Kind.REPEAT, it, wordCount = 2) }
