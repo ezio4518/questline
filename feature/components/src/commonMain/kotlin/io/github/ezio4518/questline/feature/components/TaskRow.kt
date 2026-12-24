@@ -1,0 +1,157 @@
+package io.github.ezio4518.questline.feature.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.words.minutesText
+import io.github.ezio4518.questline.core.words.text
+import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
+import io.github.ezio4518.questline.feature.components.theme.Spacing
+import io.github.ezio4518.questline.feature.components.theme.mainRow
+
+/** One task. The app and the edge panel show the same row. */
+@Composable
+fun TaskRow(task: TaskRowState, onDoneChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val isMain = task.tier == Tier.MAIN && !task.isDone
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.small,
+        color = if (isMain) colors.mainRow else colors.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 56.dp).padding(end = Spacing.m),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DoneCheckbox(
+                done = task.isDone,
+                label = task.title,
+                outline = if (isMain) colors.primary else colors.outline,
+                onDoneChange = onDoneChange
+            )
+            Column(
+                modifier = Modifier.weight(1f).padding(vertical = Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                Text(
+                    text = task.title,
+                    color = if (task.isDone) colors.onSurfaceVariant else colors.onSurface,
+                    textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                if (task.hasBadges) TaskBadges(task)
+            }
+        }
+    }
+}
+
+/** A circle of 26 dp that answers to a finger on 48 dp. */
+@Composable
+private fun DoneCheckbox(
+    done: Boolean,
+    label: String,
+    outline: Color,
+    onDoneChange: (Boolean) -> Unit
+) {
+    val signals = QuestlineTheme.signals
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .toggleable(value = done, role = Role.Checkbox, onValueChange = onDoneChange)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        val circle = Modifier.size(26.dp)
+        if (done) {
+            Icon(
+                imageVector = QuestlineIcons.Check,
+                contentDescription = null,
+                modifier = circle.background(signals.done, CircleShape).padding(Spacing.xs),
+                tint = signals.onDone
+            )
+        } else {
+            Box(circle.border(2.dp, outline, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun TaskBadges(task: TaskRowState) {
+    val words = QuestlineTheme.words
+    val signals = QuestlineTheme.signals
+    if (task.outcome != null) {
+        Badge(
+            text = words.outcome(task.outcome),
+            color = signals.done,
+            background = signals.doneContainer
+        )
+    } else {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            if (task.pushCount > 0) {
+                val spoken = words.pushedTimes(task.pushCount)
+                Badge(
+                    text = "↻${task.pushCount} ${words.pushBadge(task.pushCount)}",
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+                    color = signals.push,
+                    background = signals.pushContainer
+                )
+            }
+            if (task.overdue) OverdueTag()
+            task.reminderTime?.let { Badge(it.text(), icon = QuestlineIcons.Schedule) }
+            task.estimateMin?.let { Badge(minutesText(it)) }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun TaskRowPreview() {
+    QuestlineTheme {
+        TaskRow(
+            task = TaskRowState(
+                id = TaskId("preview"),
+                title = "Submit visa form",
+                tier = Tier.MAIN,
+                pushCount = 2,
+                overdue = true
+            ),
+            onDoneChange = {}
+        )
+    }
+}
