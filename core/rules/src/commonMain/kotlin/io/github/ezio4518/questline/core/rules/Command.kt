@@ -16,13 +16,16 @@ sealed interface Command {
     /** The user opened the app or the panel. */
     data object OpenApp : Command
 
-    data class Add(val task: NewTask) : Command
+    /** Everything the user does to tasks. */
+    sealed interface ByUser : Command
+
+    data class Add(val task: NewTask) : ByUser
 
     /** Catch-up's "Send all to Vault". */
-    data class SendAllToVault(val ids: List<TaskId>) : Command
+    data class SendAllToVault(val ids: List<TaskId>) : ByUser
 
     /** A change to one open task. If it is gone or closed by now, nothing happens. */
-    sealed interface OnOpenTask : Command {
+    sealed interface OnOpenTask : ByUser {
         val id: TaskId
     }
 
@@ -47,11 +50,11 @@ sealed interface Command {
     data class Edit(override val id: TaskId, val details: TaskDetails) : OnOpenTask
 
     /** Takes back a completion. */
-    data class Reopen(val id: TaskId) : Command
+    data class Reopen(val id: TaskId) : ByUser
 
-    data class Duplicate(val id: TaskId) : Command
+    data class Duplicate(val id: TaskId) : ByUser
 
-    data class Delete(val id: TaskId) : Command
+    data class Delete(val id: TaskId) : ByUser
 }
 
 /** The fields of a task that the user can type. */

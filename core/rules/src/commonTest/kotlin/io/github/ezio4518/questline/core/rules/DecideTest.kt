@@ -314,6 +314,24 @@ class DecideTest {
     }
 
     @Test
+    fun aTapOnANotificationCountsAsBeingHere() {
+        // The app stays closed on the second day, and the user only pushes a reminder.
+        val state = state(task("a"), task("b")).run(Command.StartDay, 1)
+            .run(Command.Push(a, confirmed = true), 1)
+        assertEquals(day(1), state.day.lastActiveDate)
+
+        assertEquals(day(2), state.run(Command.StartDay, 2).task("b").plannedDate)
+    }
+
+    @Test
+    fun aTapBeforeTheDayIsOpenKeepsTheGap() {
+        val state = state(task("a"), task("b")).run(Command.Push(a), 3)
+
+        assertEquals(TODAY, state.day.lastActiveDate)
+        assertTrue(decide(state, Command.OpenApp, context(3)).any { it is ShowCatchUp })
+    }
+
+    @Test
     fun theDayCommandsReachTheRollover() {
         val state = state(task("a"))
 

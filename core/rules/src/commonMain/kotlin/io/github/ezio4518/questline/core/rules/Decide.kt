@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.rules
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
+import kotlinx.datetime.LocalDate
 
 /**
  * The one door for every change. It reads the state and the command and answers with effects. It
@@ -11,6 +12,27 @@ import io.github.ezio4518.questline.core.model.TaskStatus
 fun decide(state: State, command: Command, context: RuleContext): List<Effect> = when (command) {
     Command.StartDay -> openDay(userIsHere = false, state, context)
     Command.OpenApp -> openDay(userIsHere = true, state, context)
+    is Command.ByUser -> {
+        val seen = userIsHere(state, context.now.today)
+        seen + decideFor(command, state.after(seen), context)
+    }
+}
+
+/**
+ * A tap on a notification counts as being here too. Before today is opened it doesn't, because the
+ * rollover still needs to know how long the user was away.
+ */
+private fun userIsHere(state: State, today: LocalDate): List<Effect> {
+    val day = state.day.seenOn(today)
+    val isOpen = state.day.lastRolloverDate?.let { it >= today } ?: false
+    return if (isOpen && day != state.day) listOf(SaveDay(day)) else emptyList()
+}
+
+private fun decideFor(
+    command: Command.ByUser,
+    state: State,
+    context: RuleContext
+): List<Effect> = when (command) {
     is Command.Add -> add(command.task, state, context)
     is Command.SendAllToVault ->
         command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }

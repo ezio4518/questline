@@ -35,7 +35,7 @@ internal fun openDay(userIsHere: Boolean, state: State, context: RuleContext): L
     }
 }
 
-private fun DayState.seenOn(today: LocalDate): DayState {
+internal fun DayState.seenOn(today: LocalDate): DayState {
     val last = lastActiveDate
     return if (last != null && last >= today) this else copy(lastActiveDate = today)
 }
