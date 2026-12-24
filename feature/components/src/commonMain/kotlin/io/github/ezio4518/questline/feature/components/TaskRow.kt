@@ -25,7 +25,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,12 +53,22 @@ fun TaskRow(task: TaskRowState, onDoneChange: (Boolean) -> Unit, modifier: Modif
         color = if (isMain) colors.mainRow else colors.surfaceContainer
     ) {
         Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(end = Spacing.m),
+            // One stop for TalkBack: the title, the badges and the checkbox together.
+            modifier = Modifier
+                .semantics(mergeDescendants = true) {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState(task.isDone)
+                    onClick {
+                        onDoneChange(!task.isDone)
+                        true
+                    }
+                }
+                .heightIn(min = 56.dp)
+                .padding(end = Spacing.m),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DoneCheckbox(
                 done = task.isDone,
-                label = task.title,
                 outline = if (isMain) colors.primary else colors.outline,
                 onDoneChange = onDoneChange
             )
@@ -76,21 +90,16 @@ fun TaskRow(task: TaskRowState, onDoneChange: (Boolean) -> Unit, modifier: Modif
     }
 }
 
-/** A circle of 26 dp that answers to a finger on 48 dp. */
+/** A circle of 26 dp that answers to a finger on 48 dp. The row around it speaks for it. */
 @Composable
-private fun DoneCheckbox(
-    done: Boolean,
-    label: String,
-    outline: Color,
-    onDoneChange: (Boolean) -> Unit
-) {
+private fun DoneCheckbox(done: Boolean, outline: Color, onDoneChange: (Boolean) -> Unit) {
     val signals = QuestlineTheme.signals
     Box(
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .toggleable(value = done, role = Role.Checkbox, onValueChange = onDoneChange)
-            .semantics { contentDescription = label },
+            .clearAndSetSemantics {}
+            .toggleable(value = done, role = Role.Checkbox, onValueChange = onDoneChange),
         contentAlignment = Alignment.Center
     ) {
         val circle = Modifier.size(26.dp)
