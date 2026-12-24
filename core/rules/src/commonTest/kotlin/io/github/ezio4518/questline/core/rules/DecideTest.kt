@@ -189,6 +189,21 @@ class DecideTest {
     }
 
     @Test
+    fun reopeningAnOldRepeatDoesNotStartASecondSeries() {
+        val daily = task("a").copy(repeatRule = RepeatRule(DayOfWeek.entries.toSet()))
+        val twoDone = state(daily).run(Command.Complete(a))
+            .run(Command.Complete(TaskId("new-0-1")), 1)
+
+        val reopened = twoDone.run(Command.Reopen(a), 1)
+
+        assertEquals(TaskStatus.Open, reopened.task("a").status)
+        val series = reopened.tasks.filter {
+            it.status == TaskStatus.Open && it.repeatRule != null
+        }
+        assertEquals(listOf("new-1-1"), series.map { it.id.value })
+    }
+
+    @Test
     fun aDragChangesTierAndPlace() {
         val state = state(
             task("a").copy(rank = Rank("a")),

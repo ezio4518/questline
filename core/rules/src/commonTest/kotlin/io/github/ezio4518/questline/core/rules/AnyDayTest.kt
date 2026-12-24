@@ -31,6 +31,7 @@ class AnyDayTest {
                 val label = "seed $seed, step $step, $command"
                 checkRanks(next, label)
                 checkCounts(state, next, label)
+                checkSeries(next, label)
                 checkUndo(state, command, effects, label)
                 checkDay(next, command, context, label)
                 state = next
@@ -54,6 +55,7 @@ class AnyDayTest {
             Command.DoItToday(id),
             Command.LetGo(id),
             Command.Move(id, Tier.entries.random(random), state.tasks.random(random).id),
+            Command.Edit(id, TaskDetails("b", estimateMin = 30)),
             Command.Duplicate(id),
             Command.Delete(id)
         ).random(random)
@@ -73,6 +75,16 @@ class AnyDayTest {
             val old = before.find(task.id)?.pushCount ?: 0
             assertTrue(task.pushCount <= old + 1, "$label, $task climbed twice")
             assertTrue(task.repeatRule == null || task.pushCount == 0, "$label, $task repeats")
+        }
+    }
+
+    private fun checkSeries(state: State, label: String) {
+        val open = state.tasks.filter { it.status == TaskStatus.Open && it.repeatRule != null }
+        val series = open.groupBy { task ->
+            generateSequence(task) { it.repeatOf?.let(state::find) }.last().id
+        }
+        for ((first, tasks) in series) {
+            assertEquals(1, tasks.size, "$label, series of $first")
         }
     }
 

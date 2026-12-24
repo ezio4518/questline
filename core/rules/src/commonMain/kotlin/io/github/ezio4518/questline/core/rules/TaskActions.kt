@@ -45,19 +45,26 @@ private fun nextRepeat(task: Task, state: State, context: RuleContext): Task? {
     return listOf(next).placedAtBottom(date, state).single()
 }
 
-/** Takes back a completion, and the next repeat that came with it. */
+/**
+ * Takes back a completion, and the next repeat that came with it. When that one is closed already,
+ * the series has moved on, so this task comes back as a single one.
+ */
 internal fun reopen(task: Task, state: State, context: RuleContext): List<Effect> {
     if (task.status !is TaskStatus.Done) return emptyList()
     val today = context.now.today
-    val open = task.copy(status = TaskStatus.Open)
+    val (unused, closed) = state.tasks.filter { it.repeatOf == task.id }
+        .partition { it.status == TaskStatus.Open }
+    val open = task.copy(
+        status = TaskStatus.Open,
+        repeatRule = task.repeatRule.takeIf { closed.isEmpty() }
+    )
     val planned = task.plannedDate
     val back = if (planned != null && planned < today) {
         listOf(open).placedAtBottom(today, state).single()
     } else {
         open
     }
-    val repeats = state.tasks.filter { it.repeatOf == task.id && it.status == TaskStatus.Open }
-    return listOf(SaveTask(back)) + repeats.map { DeleteTask(it.id) }
+    return listOf(SaveTask(back)) + unused.map { DeleteTask(it.id) }
 }
 
 /**
