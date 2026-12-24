@@ -29,6 +29,23 @@ class TodayListTest {
     }
 
     @Test
+    fun todayStartsWithWhatEarlierDaysLeft() {
+        val tasks = listOf(
+            task("today").copy(rank = Rank("a")),
+            task("yesterday", planned = day(-1)),
+            task("older", planned = day(-2)).copy(rank = Rank("z")),
+            task("done", planned = day(-1)).copy(status = done),
+            task("tomorrow", planned = day(1)),
+            task("vault", planned = null)
+        )
+
+        assertEquals(
+            listOf("older", "yesterday", "today"),
+            tasks.openToday(Tier.SIDE, TODAY).map { it.id.value }
+        )
+    }
+
+    @Test
     fun mainQuestIsStackedAboveTheCap() {
         val six = (1..6).map { task("$it", Tier.MAIN) }
 

@@ -9,9 +9,12 @@ private const val MINUTES_PER_HOUR = 60
 /** `7:00 pm`. */
 fun LocalTime.text(): String = "${clock()} ${half()}"
 
-/** `2:00 – 2:45 pm`, and `11:30 am – 12:15 pm` when the halves of the day differ. */
+/**
+ * `2:00 – 2:45 pm`, and `11:30 am – 12:15 pm` when the halves of the day differ. An [end] before
+ * [start] is on the next day, so it names both halves too.
+ */
 fun timeRangeText(start: LocalTime, end: LocalTime): String {
-    val from = if (start.half() == end.half()) start.clock() else start.text()
+    val from = if (start.half() == end.half() && start <= end) start.clock() else start.text()
     return "$from – ${end.text()}"
 }
 

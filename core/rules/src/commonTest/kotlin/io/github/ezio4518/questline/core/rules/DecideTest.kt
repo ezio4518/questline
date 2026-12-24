@@ -157,6 +157,18 @@ class DecideTest {
     }
 
     @Test
+    fun aTaskDoneAheadDoesNotSweepItsDay() {
+        val ahead = state(task("a", Tier.MAIN, day(1))).run(Command.Complete(a))
+            .run(Command.OpenApp, 1)
+        assertEquals(DayRecord(day(1), 0, 0), ahead.tasks.dayRecord(day(1), context(1).now))
+        assertEquals(emptyList(), ahead.run(Command.OpenApp, 2).records)
+
+        val onItsDay = state(task("a", Tier.MAIN, day(1))).run(Command.OpenApp, 1)
+            .run(Command.Complete(a), 1)
+        assertEquals(DayRecord(day(1), 1, 1), onItsDay.tasks.dayRecord(day(1), context(1).now))
+    }
+
+    @Test
     fun aSideQuestDoesNotSweep() {
         val shown = state(task("a")).shownBy(Command.Complete(a))
 

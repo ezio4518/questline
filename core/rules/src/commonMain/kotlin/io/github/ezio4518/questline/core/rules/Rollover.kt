@@ -27,7 +27,7 @@ internal fun openDay(userIsHere: Boolean, state: State, context: RuleContext): L
         !userIsHere && (missedDays == null || missedDays > 0) -> emptyList()
         else -> {
             val left = state.tasks.filter { it.isLeftFromBefore(today) }.sortedWith(LIST_ORDER)
-            closeDays(state, today) +
+            closeDays(state, context.now) +
                 (if (state.settings.autoRollover) rollOver(left, state, context) else emptyList()) +
                 SaveDay(day.copy(lastRolloverDate = today)) +
                 catchUp(left, missedDays, context.thresholds)
@@ -75,22 +75,29 @@ internal fun Task.inVault(): Task = copy(
     untouchedDays = 0
 )
 
-private fun closeDays(state: State, today: LocalDate): List<Effect> {
+private fun closeDays(state: State, now: Now): List<Effect> {
     val firstOpenDay = state.day.lastRolloverDate ?: return emptyList()
     return state.tasks.mapNotNull { it.plannedDate }
-        .filter { it >= firstOpenDay && it < today }
+        .filter { it >= firstOpenDay && it < now.today }
         .distinct().sorted()
-        .map { state.tasks.dayRecord(it) }
+        .map { state.tasks.dayRecord(it, now) }
         .filter { it.mainTotal > 0 }
         .map(::CloseDay)
 }
 
-/** How the Main Quest of [date] stands now. A task that was let go doesn't count. */
-fun List<Task>.dayRecord(date: LocalDate): DayRecord {
-    val main = filter {
-        it.tier == Tier.MAIN && it.plannedDate == date && it.status !is TaskStatus.Dropped
-    }
+/**
+ * How the Main Quest of [date] stands now. A task that was let go doesn't count. Neither does one
+ * that was done on an earlier day, or [date] could start as a Clean sweep.
+ */
+fun List<Task>.dayRecord(date: LocalDate, now: Now): DayRecord {
+    val main = filter { it.tier == Tier.MAIN && it.plannedDate == date }
+        .filter { it.status !is TaskStatus.Dropped && !it.wasDoneBefore(date, now) }
     return DayRecord(date, main.size, main.count { it.status is TaskStatus.Done })
+}
+
+private fun Task.wasDoneBefore(date: LocalDate, now: Now): Boolean {
+    val done = status as? TaskStatus.Done ?: return false
+    return now.copy(instant = done.at).today < date
 }
 
 /** [missedDays] is null when nothing tells how long the user was away, as after a restore. */

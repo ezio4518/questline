@@ -4,6 +4,7 @@ import io.github.ezio4518.questline.core.model.RepeatRule
 import io.github.ezio4518.questline.core.model.Tier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -117,7 +118,10 @@ class QuickAddTest {
             Row("call mom tmrw!", "call mom", day(1), Tier.MAIN),
             Row("sort photos?", "sort photos", tier = Tier.BONUS),
             Row("! or ? wins", "or wins", tier = Tier.MAIN),
-            Row("read x.com/a?b=1", "read x.com/a?b=1")
+            Row("read x.com/a?b=1", "read x.com/a?b=1"),
+            Row("a every! mon", "a every", day(4), Tier.MAIN),
+            Row("a 9! am", "a 9 am", tier = Tier.MAIN),
+            Row("a !every mon!", "a", day(4), Tier.MAIN, repeat = mondays)
         )
     )
 
@@ -151,6 +155,17 @@ class QuickAddTest {
             ),
             tokens.map { text.substring(it.range) to it.kind }
         )
+    }
+
+    @Test
+    fun highlightsNeverOverlap() {
+        val words = listOf("a", "every", "!every", "every!", "mon", "mon!", "?mon", "9", "9!", "am")
+        val pairs = words.flatMap { first -> words.map { second -> "$first $second" } }
+        for (text in pairs.flatMap { pair -> words.map { third -> "$pair $third" } }) {
+            val ranges = parseQuickAdd(text, TODAY).tokens.map { it.range }
+
+            assertTrue(ranges.zipWithNext().all { (a, b) -> a.last < b.first }, "$text: $ranges")
+        }
     }
 
     @Test

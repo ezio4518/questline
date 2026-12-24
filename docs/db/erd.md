@@ -67,6 +67,11 @@ erDiagram
         int mainTotal
         int mainDone
     }
+    SYNC_STATE {
+        text source PK "a calendar id, or a Supabase table"
+        text cursor "where the next sync goes on"
+        instant syncedAt
+    }
 ```
 
 ## What always holds
@@ -116,5 +121,6 @@ Postgres must sort `rank` with `COLLATE "C"`, as SQLite does by default.
 | `status`, `outcome?`, `completedAt?` | one sealed `TaskStatus` | The three can't disagree |
 | `start`, `end`, `allDay` | one sealed `EventTime` | All-day events hold dates, and the others hold instants |
 | none | `needsDecision`, `overdue`, `untouchedDays`, `repeatOf` | Final Boss, the red tag, Bonus to Vault, and Undo of a repeat need them |
+| none | `SyncState` | A sync that knows its place asks only for what changed. It has no class in `core/model`, because no rule reads it. Google's cursor is its `syncToken`, and it comes in Stage 7. The cursor for Supabase comes in Stage 8 |
 | none | `DayState`, `DayRecord` | Rollover once a day, Catch-up and the streak need them |
 | `updatedAt`, `deletedAt` | not in the model | They belong to storage and sync, so the Room entity gets them in Stage 5 |

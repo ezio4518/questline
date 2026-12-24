@@ -20,7 +20,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 class RolloverTest {
-    private val done = TaskStatus.Done(Instant.fromEpochSeconds(0), Outcome.ON_TIME)
+    private val done = TaskStatus.Done(context().now.instant, Outcome.ON_TIME)
 
     /** The user was here on [TODAY], and that day is still open. */
     private fun usedToday(vararg tasks: Task) =
