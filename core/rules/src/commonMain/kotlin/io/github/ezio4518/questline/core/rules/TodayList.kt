@@ -11,9 +11,14 @@ fun List<Task>.openIn(tier: Tier, date: LocalDate): List<Task> =
     filter { it.status == TaskStatus.Open && it.tier == tier && it.plannedDate == date }
         .sortedBy { it.rank }
 
+/** The open tasks that Today shows in one tier: what earlier days left behind, then [today]'s. */
+fun List<Task>.openToday(tier: Tier, today: LocalDate): List<Task> =
+    filter { it.tier == tier && it.isLeftFromBefore(today) }
+        .sortedWith(compareBy({ it.plannedDate }, { it.rank })) + openIn(tier, today)
+
 /** Shows "Main Quest is stacked. Cut one?". It never blocks anything. */
 fun mainQuestIsStacked(tasks: List<Task>, today: LocalDate, settings: Settings): Boolean =
-    tasks.openIn(Tier.MAIN, today).size > settings.mainQuestCap
+    tasks.openToday(Tier.MAIN, today).size > settings.mainQuestCap
 
 /** Whether the row gets the red tag. */
 fun Task.showsOverdue(today: LocalDate): Boolean =

@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.feature.today
 
+import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.Command
@@ -14,6 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
 
 class TodayStateTest {
     private val now = sampleNow()
@@ -99,6 +102,22 @@ class TodayStateTest {
         assertNull(fake.today.stackedCap)
         add("one more !")
         assertEquals(5, fake.today.stackedCap)
+    }
+
+    @Test
+    fun aTaskLeftByAnEarlierDayIsNeverHidden() {
+        val yesterday = now.today.minus(1, DateTimeUnit.DAY)
+        val old = fakeState(now).tasks.first().copy(plannedDate = yesterday)
+        val withoutRollover = Settings(autoRollover = false)
+
+        val onlyOld = today(State(listOf(old), settings = withoutRollover))
+        assertEquals(listOf(old.title), onlyOld.titles(Tier.MAIN))
+        assertFalse(onlyOld.isEmpty)
+
+        val doneToday = fakeState(now).tasks.first { it.status is TaskStatus.Done }
+        val restIsDone = today(State(listOf(old, doneToday), settings = withoutRollover))
+        assertEquals(restIsDone.mainTotal, restIsDone.mainDone)
+        assertFalse(restIsDone.isSwept)
     }
 
     @Test

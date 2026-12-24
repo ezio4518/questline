@@ -12,7 +12,7 @@ import io.github.ezio4518.questline.core.rules.allDayEvents
 import io.github.ezio4518.questline.core.rules.dayRecord
 import io.github.ezio4518.questline.core.rules.freeTime
 import io.github.ezio4518.questline.core.rules.mainQuestIsStacked
-import io.github.ezio4518.questline.core.rules.openIn
+import io.github.ezio4518.questline.core.rules.openToday
 import io.github.ezio4518.questline.core.rules.streak
 import io.github.ezio4518.questline.core.rules.upNext
 import io.github.ezio4518.questline.core.rules.visibleStreak
@@ -56,7 +56,11 @@ data class TodayState(
     val tiers: List<TierListState>,
     val done: List<TaskRowState>
 ) {
-    val isSwept: Boolean get() = mainTotal > 0 && mainDone == mainTotal
+    val isSwept: Boolean
+        get() {
+            val nothingLeft = tiers.none { it.tier == Tier.MAIN && it.tasks.isNotEmpty() }
+            return nothingLeft && mainTotal > 0 && mainDone == mainTotal
+        }
 
     val isEmpty: Boolean get() = done.isEmpty() && tiers.all { it.tasks.isEmpty() }
 }
@@ -64,7 +68,7 @@ data class TodayState(
 /** Turns the stored data into what the screen shows. */
 fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?): TodayState {
     val today = now.today
-    val record = state.tasks.dayRecord(today)
+    val record = state.tasks.dayRecord(today, now)
     val events = (calendar as? CalendarSnapshot.Connected)?.events
     val isStacked = mainQuestIsStacked(state.tasks, today, state.settings)
     return TodayState(
@@ -79,7 +83,7 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
         mainTotal = record.mainTotal,
         stackedCap = state.settings.mainQuestCap.takeIf { isStacked },
         tiers = Tier.entries.map { tier ->
-            TierListState(tier, state.tasks.openIn(tier, today).map { it.toRowState(today) })
+            TierListState(tier, state.tasks.openToday(tier, today).map { it.toRowState(today) })
         },
         done = state.tasks.doneToday(now).map { it.toRowState(today) }
     )
