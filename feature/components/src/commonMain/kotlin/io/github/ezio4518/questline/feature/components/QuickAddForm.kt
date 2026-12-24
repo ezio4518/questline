@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
@@ -22,16 +24,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,7 +60,8 @@ import kotlinx.datetime.LocalDate
 /**
  * The quick-add line, with everything it understood shown live.
  *
- * It holds no state. The caller keeps [input] and passes the new one back after [onInputChange].
+ * The caller keeps [input] and passes the new one back after [onInputChange]. Only the place of the
+ * cursor lives here.
  *
  * @param fieldModifier for the text field alone, such as a request for the keyboard.
  */
@@ -66,7 +78,8 @@ fun QuickAddForm(
     val words = QuestlineTheme.words
     val read = remember(input, today) { input.read(today) }
     Column(
-        modifier = modifier.padding(horizontal = Spacing.xl),
+        // On a phone held sideways the keyboard leaves less height than the form needs.
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.m)
     ) {
         Text(words.newTask, style = MaterialTheme.typography.titleLarge)
@@ -82,7 +95,7 @@ fun QuickAddForm(
             onAdd = onAdd,
             modifier = fieldModifier
         )
-        Understood(read, today, onTokenRemove = { onInputChange(input.without(it)) })
+        Understood(input.text, read, today, onTokenRemove = { onInputChange(input.without(it)) })
         Row(
             modifier = Modifier.align(Alignment.End),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s)
@@ -103,10 +116,22 @@ private fun QuickAddField(
 ) {
     val words = QuestlineTheme.words
     val colors = MaterialTheme.colorScheme
+    val addIfPossible = { if (read.canBeAdded) onAdd(read) }
+    // With a plain String the cursor jumps to the start of the text when the phone is turned.
+    var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(input.text.withCursorAtEnd())
+    }
     OutlinedTextField(
-        value = input.text,
-        onValueChange = { onInputChange(input.edited(it)) },
-        modifier = modifier.fillMaxWidth(),
+        value = typed.takeIf { it.text == input.text } ?: input.text.withCursorAtEnd(),
+        onValueChange = {
+            typed = it
+            if (it.text != input.text) onInputChange(input.edited(it.text))
+        },
+        // A real keyboard doesn't send ImeAction.Done. Its Enter would only start a new line.
+        modifier = modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+            if (event.isEnter && event.type == KeyEventType.KeyDown) addIfPossible()
+            event.isEnter
+        },
         placeholder = { Text(words.quickAddExample) },
         supportingText = if (read.isTooLong) {
             { Text(words.titleTooLong) }
@@ -120,15 +145,24 @@ private fun QuickAddField(
         ),
         // Autocorrect would turn `tmrw` into another word.
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { if (read.canBeAdded) onAdd(read) }),
+        keyboardActions = KeyboardActions(onDone = { addIfPossible() }),
         maxLines = 3,
         shape = MaterialTheme.shapes.small
     )
 }
 
+private fun String.withCursorAtEnd() = TextFieldValue(this, TextRange(length))
+
+private val KeyEvent.isEnter: Boolean get() = key == Key.Enter || key == Key.NumPadEnter
+
 /** A chip for each part that was understood. A tap puts the part back into the title. */
 @Composable
-private fun Understood(read: QuickAdd, today: LocalDate, onTokenRemove: (QuickAdd.Token) -> Unit) {
+private fun Understood(
+    text: String,
+    read: QuickAdd,
+    today: LocalDate,
+    onTokenRemove: (QuickAdd.Token) -> Unit
+) {
     val words = QuestlineTheme.words
     val colors = MaterialTheme.colorScheme
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -140,7 +174,7 @@ private fun Understood(read: QuickAdd, today: LocalDate, onTokenRemove: (QuickAd
             )
         }
         for (token in read.tokens) {
-            val label = read.label(token.kind, words, today)
+            val label = read.label(token, text, words, today)
             InputChip(
                 selected = false,
                 onClick = { onTokenRemove(token) },
@@ -164,14 +198,18 @@ private fun Understood(read: QuickAdd, today: LocalDate, onTokenRemove: (QuickAd
     }
 }
 
-private fun QuickAdd.label(kind: QuickAdd.Kind, words: Words, today: LocalDate): String =
-    when (kind) {
-        QuickAdd.Kind.DATE -> plannedDate.textSeenFrom(today)
-        QuickAdd.Kind.TIME -> reminderTime?.text()
-        QuickAdd.Kind.TIER -> words.tier(tier)
-        QuickAdd.Kind.REPEAT -> repeatRule?.text()
-        QuickAdd.Kind.ESTIMATE -> estimateMin?.let(::minutesText)
-    }.orEmpty()
+private fun QuickAdd.label(
+    token: QuickAdd.Token,
+    typed: String,
+    words: Words,
+    today: LocalDate
+): String = when (token.kind) {
+    QuickAdd.Kind.DATE -> plannedDate.textSeenFrom(today)
+    QuickAdd.Kind.TIME -> reminderTime?.text()
+    QuickAdd.Kind.TIER -> words.tier(QuickAdd.tierOf(typed.substring(token.range)))
+    QuickAdd.Kind.REPEAT -> repeatRule?.text()
+    QuickAdd.Kind.ESTIMATE -> estimateMin?.let(::minutesText)
+}.orEmpty()
 
 /** Colours the understood parts inside the text field, and leaves the text itself alone. */
 private data class TokenHighlight(val ranges: List<IntRange>, val style: SpanStyle) :
