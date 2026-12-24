@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Questline" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Shows while the app starts, until Compose draws. A light one would flash. -->
+    <style name="Theme.Questline" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

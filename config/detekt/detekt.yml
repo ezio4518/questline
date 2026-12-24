@@ -1,4 +1,21 @@
-# Changes to detekt's default rules. Compose functions are named like classes, and nothing calls a preview.
+# Changes to the default rules of detekt and Compose Rules. Compose functions are named like classes,
+# and nothing calls a preview.
+complexity:
+  # A composable takes its data and every event as parameters.
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  # The default list of test folders, plus androidHostTest.
+  TooManyFunctions:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/androidHostTest/**']
+
+Compose:
+  # The theme and the wording mode, which every component below the root needs.
+  CompositionLocalAllowlist:
+    allowedCompositionLocals: LocalSignalColors,LocalWords
+  # Asking for the keyboard has to wait until the text field is on the screen.
+  UnnecessaryLaunchedEffect:
+    allowedCallReceiverTypes: ['androidx.compose.ui.focus.FocusRequester']
+
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
@@ -11,5 +28,9 @@ style:
     forbiddenImports:
       - value: 'android.util.Log'
         reason: 'Use Logger from core:logging.'
+  # The default list of test folders, plus androidHostTest. A preview shows sample values.
+  MagicNumber:
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/androidHostTest/**', '**/*.kts']
+    ignoreAnnotated: ['Preview']
   UnusedPrivateFunction:
     ignoreAnnotated: ['Preview']

@@ -24,6 +24,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":feature:components"))
     implementation(project(":feature:today"))
     implementation(project(":core:model"))
     implementation(project(":core:rules"))
