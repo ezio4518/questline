@@ -1,19 +1,19 @@
 package io.github.ezio4518.questline
 
+import android.content.Context
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
 import io.github.ezio4518.questline.core.logging.debug
-import io.github.ezio4518.questline.ui.theme.QuestlineTheme
+import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
+import io.github.ezio4518.questline.feature.components.theme.brandColorScheme
+import io.github.ezio4518.questline.feature.today.FakeTodayScreen
 
 private enum class Event { ACTIVITY_CREATED }
 
@@ -25,32 +25,21 @@ class MainActivity : ComponentActivity() {
         (application as QuestlineApp).logger.debug(Event.ACTIVITY_CREATED) {
             put(Field.RESTORED, savedInstanceState != null)
         }
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is set to, so the system's icons have to be light.
+        val lightIcons = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = lightIcons, navigationBarStyle = lightIcons)
         setContent {
-            QuestlineTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = stringResource(R.string.app_name),
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            QuestlineTheme(dark = true, colorScheme = darkColors(this)) {
+                FakeTodayScreen()
             }
         }
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.greeting, name),
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun GreetingPreview() {
-    QuestlineTheme {
-        Greeting(stringResource(R.string.app_name))
+/** The colours of the wallpaper on Android 12 and later, and Questline's own before that. */
+private fun darkColors(context: Context): ColorScheme =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicDarkColorScheme(context)
+    } else {
+        brandColorScheme(dark = true)
     }
-}
