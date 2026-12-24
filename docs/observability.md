@@ -1,0 +1,17 @@
+# Events and metrics
+
+Each success metric of the product spec (section 3) as a formula over the events in section 10. Every formula counts people (`user`) or tasks inside one time window. No event ever holds a title, a note or calendar content.
+
+| Metric | Formula | Target |
+|---|---|---|
+| Activation | users with 3 or more `task_created` and 1 or more `task_completed` in their first 24 hours ÷ new users | 60% |
+| Panel adoption | `task_completed` with `surface = panel` ÷ all `task_completed` | 50% |
+| D30 retention | users with any event on day 30 after their first ÷ users whose first event was 30 days ago | 25% |
+| Ghost rate | tasks with a `task_pushed` where `push_count_after = 3` ÷ `task_created` | under 10% |
+| Main Quest clear rate | `day_closed` with `main_done = main_total` ÷ all `day_closed` | 40% |
+| Lock-in ritual | users with `ritual_completed` where `ritual = lock_in` on 4 or more days of a week ÷ users with any event that week | 30% |
+
+## What the events still need
+
+- **`day_closed` (`main_total`, `main_done`)** is not in section 10. `clean_sweep` only counts the good days, so the clear rate has nothing to divide by. The rules already produce it as the `CloseDay` effect, and only for days that had a Main Quest.
+- **Ghost rate** counts tasks, and events hold no task id. A task that reaches a third push again after "Pick a date" counts twice. Rollover pushes must send `task_pushed` too, with `surface = rollover`, or most third pushes are missed.
