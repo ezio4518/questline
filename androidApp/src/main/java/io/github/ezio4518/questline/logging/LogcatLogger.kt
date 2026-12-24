@@ -5,13 +5,18 @@ import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.LogLevel
 import io.github.ezio4518.questline.core.logging.Logger
 
+private const val TAG = "Questline"
+
+/** The only place that may use Android's own Log. Detekt refuses the import anywhere else. */
 class LogcatLogger : Logger {
     override fun log(entry: LogEntry) {
-        when (entry.level) {
-            LogLevel.DEBUG -> Log.d(entry.tag, entry.text, entry.cause)
-            LogLevel.INFO -> Log.i(entry.tag, entry.text, entry.cause)
-            LogLevel.WARN -> Log.w(entry.tag, entry.text, entry.cause)
-            LogLevel.ERROR -> Log.e(entry.tag, entry.text, entry.cause)
+        val stack = entry.cause?.stackWithoutMessages()
+        val priority = when (entry.level) {
+            LogLevel.DEBUG -> Log.DEBUG
+            LogLevel.INFO -> Log.INFO
+            LogLevel.WARN -> Log.WARN
+            LogLevel.ERROR -> Log.ERROR
         }
+        Log.println(priority, TAG, listOfNotNull(entry.text, stack).joinToString("\n"))
     }
 }

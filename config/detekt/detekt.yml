@@ -4,5 +4,12 @@ naming:
     ignoreAnnotated: ['Composable']
 
 style:
+  # Logging goes through core:logging, whose types keep task titles out.
+  ForbiddenImport:
+    active: true
+    excludes: ['**/LogcatLogger.kt']
+    forbiddenImports:
+      - value: 'android.util.Log'
+        reason: 'Use Logger from core:logging.'
   UnusedPrivateFunction:
     ignoreAnnotated: ['Preview']

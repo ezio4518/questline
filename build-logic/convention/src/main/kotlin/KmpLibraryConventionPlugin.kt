@@ -12,9 +12,15 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("org.jetbrains.kotlin.multiplatform")
         pluginManager.apply("com.android.kotlin.multiplatform.library")
+        // Without it, `lint` checks only the tests of a shared module and skips androidMain. It never
+        // reads commonMain, where the iOS targets below already keep Android and Java APIs out.
+        pluginManager.apply("com.android.lint")
         pluginManager.apply("questline.code.quality")
 
         extensions.configure<KotlinMultiplatformExtension> {
+            iosArm64()
+            iosSimulatorArm64()
+
             targets.withType<KotlinMultiplatformAndroidLibraryTarget>().configureEach {
                 // ":core:model" becomes "io.github.ezio4518.questline.core.model"
                 namespace = BASE_NAMESPACE + path.replace(':', '.')

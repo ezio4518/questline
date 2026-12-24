@@ -10,47 +10,43 @@ enum class LogLevel { DEBUG, INFO, WARN, ERROR }
 /**
  * One log line. Only [debug], [info], [warn] and [error] can make one, so the limits of [LogFields]
  * always apply.
+ *
+ * @property cause its message can hold user text, as when a database repeats the row it refused. An
+ * implementation must leave the message out and keep only the type and the stack.
  */
 class LogEntry internal constructor(
     val level: LogLevel,
-    val tag: String,
-    val message: String,
+    val event: String,
     val fields: Map<String, String>,
     val cause: Throwable?
 ) {
-    /** The message and its fields, such as `Task pushed pushCount=2`. */
+    /** The event and its fields, such as `TASK_PUSHED PUSH_COUNT=2`. */
     val text: String
-        get() = (listOf(message) + fields.map { (name, value) -> "$name=$value" }).joinToString(" ")
+        get() = (listOf(event) + fields.map { (name, value) -> "$name=$value" }).joinToString(" ")
 }
 
-/** [message] is fixed wording. Anything that varies goes in [fields], never into the message. */
-fun Logger.debug(tag: String, message: String, fields: LogFields.() -> Unit = {}) =
-    write(LogLevel.DEBUG, tag, message, null, fields)
+/**
+ * Logs [event], which is an enum and not text, so a task title can't be written into it. Each
+ * module lists its own events. Anything that varies goes in [fields].
+ */
+fun Logger.debug(event: Enum<*>, fields: LogFields.() -> Unit = {}) =
+    write(LogLevel.DEBUG, event, null, fields)
 
 /** @see debug */
-fun Logger.info(tag: String, message: String, fields: LogFields.() -> Unit = {}) =
-    write(LogLevel.INFO, tag, message, null, fields)
+fun Logger.info(event: Enum<*>, fields: LogFields.() -> Unit = {}) =
+    write(LogLevel.INFO, event, null, fields)
 
 /** @see debug */
-fun Logger.warn(
-    tag: String,
-    message: String,
-    cause: Throwable? = null,
-    fields: LogFields.() -> Unit = {}
-) = write(LogLevel.WARN, tag, message, cause, fields)
+fun Logger.warn(event: Enum<*>, cause: Throwable? = null, fields: LogFields.() -> Unit = {}) =
+    write(LogLevel.WARN, event, cause, fields)
 
 /** @see debug */
-fun Logger.error(
-    tag: String,
-    message: String,
-    cause: Throwable? = null,
-    fields: LogFields.() -> Unit = {}
-) = write(LogLevel.ERROR, tag, message, cause, fields)
+fun Logger.error(event: Enum<*>, cause: Throwable? = null, fields: LogFields.() -> Unit = {}) =
+    write(LogLevel.ERROR, event, cause, fields)
 
 private fun Logger.write(
     level: LogLevel,
-    tag: String,
-    message: String,
+    event: Enum<*>,
     cause: Throwable?,
     fields: LogFields.() -> Unit
-) = log(LogEntry(level, tag, message, LogFields().apply(fields).toMap(), cause))
+) = log(LogEntry(level, event.name, LogFields().apply(fields).toMap(), cause))

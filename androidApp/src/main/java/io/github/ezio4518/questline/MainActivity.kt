@@ -15,13 +15,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import io.github.ezio4518.questline.core.logging.debug
 import io.github.ezio4518.questline.ui.theme.QuestlineTheme
 
-private const val TAG = "MainActivity"
+private enum class Event { ACTIVITY_CREATED }
+
+private enum class Field { RESTORED }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        (application as QuestlineApp).logger.debug(TAG, "onCreate") {
-            put("restored", savedInstanceState != null)
+        (application as QuestlineApp).logger.debug(Event.ACTIVITY_CREATED) {
+            put(Field.RESTORED, savedInstanceState != null)
         }
         enableEdgeToEdge()
         setContent {
