@@ -1,0 +1,61 @@
+package io.github.ezio4518.questline.core.words
+
+import io.github.ezio4518.questline.core.model.Outcome
+import io.github.ezio4518.questline.core.model.Task
+import io.github.ezio4518.questline.core.model.Tier
+
+/**
+ * Every text of the app. A wording mode is one object that fills all of this in, so a new mode or
+ * language is one new file, and the compiler finds a text that it forgot.
+ *
+ * Slang is only for labels and celebrations. Texts about errors, accounts and data are plain, so
+ * they stand here once and both modes share them.
+ */
+interface Words {
+    fun tier(tier: Tier): String
+
+    /** The badge of a task that was pushed [count] times. */
+    fun pushBadge(count: Int): String
+
+    fun outcome(outcome: Outcome): String
+
+    fun greeting(name: String?): String
+
+    fun mainDone(done: Int, total: Int): String
+
+    /** Shown when more than [cap] tasks are in the first tier. */
+    fun stacked(cap: Int): String
+
+    fun streak(days: Int): String
+
+    val doneToday: String
+    val cleanSweep: String
+    val cleanSweepDetail: String
+    val emptyToday: String
+    val emptyMain: String
+    val addTask: String
+    val newTask: String
+
+    val emptyTier: String get() = "Nothing here"
+    val overdue: String get() = "Overdue"
+    val calendarExpired: String get() = "Calendar needs reconnecting"
+    val quickAddExample: String get() = "pay rent tmrw 9am !"
+    val quickAddDefault: String get() = "No date word? It lands today, in ${tier(Tier.SIDE)}."
+    val quickAddHelp: String
+        get() = "Type ! for ${tier(Tier.MAIN)}, ? for ${tier(Tier.BONUS)}"
+    val titleTooLong: String
+        get() = "A title can have ${Task.MAX_TITLE_LENGTH} characters at most"
+    val add: String get() = "Add"
+    val cancel: String get() = "Cancel"
+
+    /** What TalkBack says for the badge, which shows only an arrow and a number. */
+    fun pushedTimes(count: Int): String = if (count == 1) "Pushed once" else "Pushed $count times"
+
+    fun removeToken(token: String): String = "Remove $token"
+}
+
+/** The user's choice in Settings. */
+enum class WordingMode(val words: Words) {
+    GEN_Z(GenZWords),
+    CLASSIC(ClassicWords)
+}
