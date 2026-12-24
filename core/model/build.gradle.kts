@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.questline.kmp.library)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
