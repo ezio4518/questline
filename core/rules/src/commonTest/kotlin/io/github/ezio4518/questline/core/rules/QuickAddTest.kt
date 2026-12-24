@@ -130,6 +130,7 @@ class QuickAddTest {
             Row("run 500m 2m 9h", "run 500m 2m 9h"),
             Row("call every client", "call every client"),
             Row("move fri call to mon", "move call to mon", day(1)),
+            Row("gym every mon every fri", "gym every fri", day(4), repeat = mondays),
             Row("todayish  monkey", "todayish monkey"),
             Row("tmrw 7am", "", day(1), time = LocalTime(7, 0)),
             Row("", "")
@@ -165,5 +166,17 @@ class QuickAddTest {
         assertEquals(Tier.MAIN, withoutDate.tier)
         assertEquals("buy sun cream !", withoutBoth.title)
         assertEquals(Tier.SIDE, withoutBoth.tier)
+    }
+
+    @Test
+    fun noPartOfATappedAwayHighlightComesBack() {
+        val text = "write every mon 9 am"
+        val ranges = parseQuickAdd(text, TODAY).tokens.map { it.range }
+
+        val parsed = parseQuickAdd(text, TODAY, ignored = ranges.toSet())
+
+        assertEquals(text, parsed.title)
+        assertEquals(emptyList(), parsed.tokens)
+        assertEquals(TODAY, parsed.plannedDate)
     }
 }

@@ -47,9 +47,10 @@ fun parseQuickAdd(text: String, today: LocalDate, ignored: Set<IntRange> = empty
 
     var index = 0
     while (index < words.size) {
-        val match = matchersAt(words, index, today)
-            .firstOrNull { it.range !in ignored && found.none { old -> old.kind == it.kind } }
-        if (match != null) found += match
+        val match = matchAt(words, index, today)
+        // Words that don't count are skipped as a whole, or `every mon` would still give a `mon`.
+        found += listOfNotNull(match)
+            .filter { it.range !in ignored && found.none { old -> old.kind == it.kind } }
         index += match?.wordCount ?: 1
     }
 
@@ -94,29 +95,25 @@ private fun tierMatch(range: IntRange, text: String): Match {
     return Match(range, QuickAdd.Kind.TIER, tier)
 }
 
-/** Everything that could start at this word. Two words come first, so `every fri` isn't a date. */
-private fun matchersAt(words: List<Word>, index: Int, today: LocalDate): List<Match> {
+/** What starts at this word. Two words come first, so `every fri` isn't a date. */
+private fun matchAt(words: List<Word>, index: Int, today: LocalDate): Match? {
     val word = words[index]
     val one = word.text.trimEnd(',', '.')
     val pair = words.getOrNull(index + 1)?.let { next ->
         val second = next.text.trimEnd(',', '.')
         val range = word.range.first..next.range.last
-        listOfNotNull(
-            repeatOf(one, second)?.let { Match(range, QuickAdd.Kind.REPEAT, it, wordCount = 2) },
-            if (second in HALVES) {
-                timeOf(one + second)?.let { Match(range, QuickAdd.Kind.TIME, it, wordCount = 2) }
-            } else {
-                null
-            }
-        )
+        repeatOf(one, second)?.let { Match(range, QuickAdd.Kind.REPEAT, it, wordCount = 2) }
+            ?: timeOf(one + second).takeIf { second in HALVES }
+                ?.let { Match(range, QuickAdd.Kind.TIME, it, wordCount = 2) }
     }
-    return pair.orEmpty() + listOfNotNull(
-        WEEKDAYS.takeIf { one == "weekdays" }?.let { Match(word.range, QuickAdd.Kind.REPEAT, it) },
-        dateOf(one, today)?.let { Match(word.range, QuickAdd.Kind.DATE, it) },
-        timeOf(one)?.let { Match(word.range, QuickAdd.Kind.TIME, it) },
-        estimateOf(one)?.let { Match(word.range, QuickAdd.Kind.ESTIMATE, it) }
-    )
+    return pair ?: matchOf(one, word.range, today)
 }
+
+private fun matchOf(word: String, range: IntRange, today: LocalDate): Match? =
+    WEEKDAYS.takeIf { word == "weekdays" }?.let { Match(range, QuickAdd.Kind.REPEAT, it) }
+        ?: dateOf(word, today)?.let { Match(range, QuickAdd.Kind.DATE, it) }
+        ?: timeOf(word)?.let { Match(range, QuickAdd.Kind.TIME, it) }
+        ?: estimateOf(word)?.let { Match(range, QuickAdd.Kind.ESTIMATE, it) }
 
 private val WEEKDAYS =
     RepeatRule(DayOfWeek.entries.toSet() - setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
