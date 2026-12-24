@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.ezio4518.questline.core.model.CalendarId
@@ -43,10 +43,13 @@ import kotlinx.datetime.toInstant
 // Made-up data, so that the screen can be used before there is a database and a calendar. The
 // changes go through the real rules. All of this file goes away once the database is there.
 
-/** [TodayScreen] with the fake data of the current day. A restart brings the first state back. */
+/**
+ * [TodayScreen] with the fake data of the current day. Turning the phone keeps the changes, and a
+ * restart brings the first state back.
+ */
 @Composable
 fun FakeTodayScreen(modifier: Modifier = Modifier) {
-    val fake = remember {
+    val fake = retain {
         val now = Now(Clock.System.now(), TimeZone.currentSystemDefault(), Settings().dayBoundary)
         FakeToday(now)
     }
@@ -103,12 +106,12 @@ internal fun fakeState(now: Now): State {
             task('b', "Finish Q4 planning doc", Tier.MAIN).copy(estimateMin = 60),
             task('c', "Gym, legs day", Tier.MAIN).copy(reminderTime = LocalTime.parse("19:00")),
             task('d', "Pay electricity bill", Tier.MAIN)
-                .copy(status = TaskStatus.Done(now.instant - 2.hours, Outcome.ON_TIME)),
+                .copy(status = TaskStatus.Done(now.instant - 1.minutes, Outcome.ON_TIME)),
             task('e', "Reply to CA about taxes", Tier.SIDE).copy(pushCount = 1),
             task('f', "Book cab for airport run", Tier.SIDE)
                 .copy(reminderTime = LocalTime.parse("17:30")),
             task('g', "Morning run 5k", Tier.SIDE)
-                .copy(status = TaskStatus.Done(now.instant - 5.hours, Outcome.EARLY)),
+                .copy(status = TaskStatus.Done(now.instant - 2.minutes, Outcome.EARLY)),
             task('h', "Order protein and creatine", Tier.BONUS),
             task('i', "Watch the Compose layouts talk", Tier.BONUS)
         ),
