@@ -1,0 +1,94 @@
+package io.github.ezio4518.questline.core.rules
+
+import io.github.ezio4518.questline.core.model.EventId
+import io.github.ezio4518.questline.core.model.RepeatRule
+import io.github.ezio4518.questline.core.model.Task
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.Tier
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/** Everything that can change the tasks. The app, the panel and notifications all send these. */
+sealed interface Command {
+    /** The alarm at the day boundary. */
+    data object StartDay : Command
+
+    /** The user opened the app or the panel. */
+    data object OpenApp : Command
+
+    data class Add(val task: NewTask) : Command
+
+    /** Catch-up's "Send all to Vault". */
+    data class SendAllToVault(val ids: List<TaskId>) : Command
+
+    /** A change to one open task. If it is gone or closed by now, nothing happens. */
+    sealed interface OnOpenTask : Command {
+        val id: TaskId
+    }
+
+    data class Complete(override val id: TaskId) : OnOpenTask
+
+    /** @property confirmed the user said yes to pushing a Main Quest task. */
+    data class Push(override val id: TaskId, val confirmed: Boolean = false) : OnOpenTask
+
+    data class PickDate(override val id: TaskId, val date: LocalDate) : OnOpenTask
+
+    data class SendToVault(override val id: TaskId) : OnOpenTask
+
+    /** Final Boss: "Do it today". */
+    data class DoItToday(override val id: TaskId) : OnOpenTask
+
+    /** Final Boss: "Let it go". */
+    data class LetGo(override val id: TaskId) : OnOpenTask
+
+    /** A drag inside one day. The task lands below [below], or on top when that is null. */
+    data class Move(override val id: TaskId, val tier: Tier, val below: TaskId?) : OnOpenTask
+
+    data class Edit(override val id: TaskId, val details: TaskDetails) : OnOpenTask
+
+    /** Takes back a completion. */
+    data class Reopen(val id: TaskId) : Command
+
+    data class Duplicate(val id: TaskId) : Command
+
+    data class Delete(val id: TaskId) : Command
+}
+
+/** The fields of a task that the user can type. */
+data class TaskDetails(
+    val title: String,
+    val notes: String? = null,
+    val dueDate: LocalDate? = null,
+    val reminderTime: LocalTime? = null,
+    val estimateMin: Int? = null,
+    val repeatRule: RepeatRule? = null
+) {
+    /** Checked before a task is made, so a typing mistake is an answer and not a crash. */
+    internal fun problem(): Refusal? = when {
+        title.isBlank() -> Refusal.TITLE_BLANK
+        title.length > Task.MAX_TITLE_LENGTH -> Refusal.TITLE_TOO_LONG
+        estimateMin != null && estimateMin !in Task.MIN_ESTIMATE_MIN..Task.MAX_ESTIMATE_MIN ->
+            Refusal.ESTIMATE_OUT_OF_RANGE
+
+        else -> null
+    }
+}
+
+/** @property plannedDate null adds it to the Vault. */
+data class NewTask(
+    val details: TaskDetails,
+    val plannedDate: LocalDate?,
+    val tier: Tier = Tier.SIDE,
+    val linkedEventId: EventId? = null
+)
+
+fun QuickAdd.toNewTask(): NewTask = NewTask(
+    details = TaskDetails(
+        title = title,
+        reminderTime = reminderTime,
+        estimateMin = estimateMin,
+        repeatRule = repeatRule
+    ),
+    plannedDate = plannedDate,
+    tier = tier
+)

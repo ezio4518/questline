@@ -1,0 +1,63 @@
+package io.github.ezio4518.questline.core.rules
+
+import io.github.ezio4518.questline.core.model.Task
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.TaskStatus
+
+/**
+ * The one door for every change. It reads the state and the command and answers with effects. It
+ * saves nothing and shows nothing itself, so the same input always gives the same answer.
+ */
+fun decide(state: State, command: Command, context: RuleContext): List<Effect> = when (command) {
+    Command.StartDay -> openDay(userIsHere = false, state, context)
+    Command.OpenApp -> openDay(userIsHere = true, state, context)
+    is Command.Add -> add(command.task, state, context)
+    is Command.SendAllToVault ->
+        command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }
+
+    is Command.OnOpenTask ->
+        state.openTask(command.id)?.let { decideFor(it, command, state, context) }.orEmpty()
+
+    is Command.Reopen -> state.find(command.id)?.let { reopen(it, state, context) }.orEmpty()
+    is Command.Duplicate -> state.find(command.id)?.let { duplicate(it, state, context) }.orEmpty()
+    is Command.Delete -> listOfNotNull(state.find(command.id)?.let { DeleteTask(it.id) })
+}
+
+private fun decideFor(
+    task: Task,
+    command: Command.OnOpenTask,
+    state: State,
+    context: RuleContext
+): List<Effect> = when (command) {
+    is Command.Complete -> complete(task, state, context)
+    is Command.Push -> push(task, command.confirmed, state, context)
+    is Command.PickDate -> pickDate(task, command.date, state, context)
+    is Command.SendToVault -> listOf(SaveTask(task.inVault()))
+    is Command.DoItToday -> doItToday(task, state, context)
+    is Command.LetGo -> listOf(SaveTask(task.closed(TaskStatus.Dropped(context.now.instant))))
+    is Command.Move -> move(task, command.tier, command.below, state)
+    is Command.Edit -> edit(task, command.details)
+}
+
+/**
+ * The effects that take [effects] back. [before] is the state they were decided on, so this only
+ * fits right after the decision, as the 5 second Undo is.
+ */
+fun undo(before: State, effects: List<Effect>): List<Effect.Change> =
+    effects.filterIsInstance<Effect.Change>().mapNotNull { change ->
+        when (change) {
+            is SaveTask -> change.task.id.let { before.find(it)?.let(::SaveTask) ?: DeleteTask(it) }
+            is DeleteTask -> before.find(change.id)?.let(::SaveTask)
+            is AddPush -> RemovePush(change.push.id)
+            is RemovePush -> before.pushes.find { it.id == change.id }?.let(::AddPush)
+            is SaveDay -> SaveDay(before.day)
+            // A closed day stays closed. Closing it again gives the same record.
+            is CloseDay -> null
+        }
+    }
+
+internal fun State.find(id: TaskId): Task? = tasks.find { it.id == id }
+
+private fun State.openTask(id: TaskId): Task? = find(id)?.takeIf { it.status == TaskStatus.Open }
+
+internal fun Task.closed(status: TaskStatus): Task = copy(status = status, needsDecision = false)
