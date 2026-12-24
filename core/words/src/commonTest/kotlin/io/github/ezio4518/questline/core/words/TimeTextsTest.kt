@@ -23,6 +23,7 @@ class TimeTextsTest {
     fun aRangeSaysAmOrPmOnce() {
         assertEquals("2:00 – 2:45 pm", timeRangeText(LocalTime(14, 0), LocalTime(14, 45)))
         assertEquals("11:30 am – 12:15 pm", timeRangeText(LocalTime(11, 30), LocalTime(12, 15)))
+        assertEquals("2:00 pm – 1:00 pm", timeRangeText(LocalTime(14, 0), LocalTime(13, 0)))
     }
 
     @Test
