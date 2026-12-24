@@ -51,3 +51,22 @@ jobs:
           path: androidApp/build/outputs/apk/debug/*.apk
           retention-days: 7
           if-no-files-found: error
+
+      # The saved pictures are in src/androidHostTest/snapshots of each feature module. This comes
+      # last, so a changed picture doesn't hold back the app above.
+      - name: Compare every screen with its saved picture
+        id: screens
+        run: ./gradlew verifyPaparazzi --continue --stacktrace
+
+      - name: Draw the new pictures
+        if: failure() && steps.screens.outcome == 'failure'
+        run: ./gradlew recordPaparazzi --continue --stacktrace
+
+      # To accept a new look, look at these pictures and commit them over the saved ones.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.screens.outcome == 'failure'
+        with:
+          name: new-screenshots
+          path: feature/*/src/androidHostTest/snapshots
+          retention-days: 7
+          if-no-files-found: error
