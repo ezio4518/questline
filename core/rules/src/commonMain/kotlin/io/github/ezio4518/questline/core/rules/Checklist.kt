@@ -48,6 +48,12 @@ internal fun State.freshChecklist(from: TaskId, to: TaskId, context: RuleContext
         SaveItem(it.copy(id = ChecklistItemId(context.newId()), taskId = to, done = false))
     }
 
-/** A deleted task takes its checklist along. Its push history stays, because that is a log. */
-internal fun State.deleted(id: TaskId): List<Effect> =
-    checklist.of(id).map { DeleteItem(it.id) } + DeleteTask(id)
+/**
+ * A deleted task takes its checklist along. Its push history stays, because that is a log. In a
+ * series, the next repeat is tied to the one before, so the series stays in one piece.
+ */
+internal fun State.deleted(id: TaskId): List<Effect> {
+    val before = find(id)?.repeatOf
+    val next = tasks.filter { it.repeatOf == id }.map { SaveTask(it.copy(repeatOf = before)) }
+    return checklist.of(id).map { DeleteItem(it.id) } + next + DeleteTask(id)
+}

@@ -204,6 +204,17 @@ class DecideTest {
     }
 
     @Test
+    fun deletingAFinishedRepeatDoesNotCutTheSeries() {
+        val daily = task("a").copy(repeatRule = RepeatRule(DayOfWeek.entries.toSet()))
+        val twoDone = state(daily).run(Command.Complete(a))
+            .run(Command.Complete(TaskId("new-0-1")), 1)
+
+        val state = twoDone.run(Command.Delete(TaskId("new-0-1")), 1).run(Command.Reopen(a), 1)
+
+        assertEquals(1, state.tasks.count { it.status == TaskStatus.Open })
+    }
+
+    @Test
     fun aDragChangesTierAndPlace() {
         val state = state(
             task("a").copy(rank = Rank("a")),
