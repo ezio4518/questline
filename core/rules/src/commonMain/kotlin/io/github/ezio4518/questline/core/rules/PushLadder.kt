@@ -19,7 +19,9 @@ import kotlinx.datetime.LocalDate
  */
 internal fun Task.climbed(state: State, thresholds: Thresholds): Task = when {
     !canClimb -> this
-    !state.settings.escalation -> copy(overdue = overdue || tier == Tier.MAIN)
+    !state.settings.escalation ->
+        copy(overdue = overdue || tier == Tier.MAIN, needsDecision = false)
+
     else -> {
         val count = (pushCount + 1).coerceAtMost(thresholds.finalBossAtPush)
         copy(

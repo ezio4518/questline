@@ -248,5 +248,18 @@ class RolloverTest {
         assertNull(openDay(false, state, context(1)).firstOrNull())
     }
 
+    @Test
+    fun finalBossStopsAskingOnceEscalationIsOff() {
+        val waiting = task("a", Tier.MAIN).copy(pushCount = 3, needsDecision = true)
+        val state = usedToday(waiting).copy(settings = Settings(escalation = false))
+
+        val effects = openDay(userIsHere = false, state, context(1))
+
+        assertEquals(emptyList(), effects.shown())
+        assertFalse(state.after(effects).task("a").needsDecision)
+        val pushed = state.after(push(waiting, confirmed = true, state, context()))
+        assertEquals(day(1), pushed.task("a").plannedDate)
+    }
+
     private fun List<Effect>.shown() = filterIsInstance<Effect.Show>()
 }
