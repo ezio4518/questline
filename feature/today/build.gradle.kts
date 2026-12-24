@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":core:rules"))
             implementation(project(":core:words"))
             implementation(project(":core:data"))
+            implementation(project(":feature:components"))
         }
     }
 }
