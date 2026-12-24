@@ -17,6 +17,9 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.lint")
         pluginManager.apply("questline.code.quality")
 
+        // This can only be set where withHostTest is called, so not in KmpFeatureConventionPlugin.
+        val hasScreens = path.startsWith(":feature:")
+
         extensions.configure<KotlinMultiplatformExtension> {
             iosArm64()
             iosSimulatorArm64()
@@ -29,7 +32,10 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 compilerOptions {
                     jvmTarget.set(JvmTarget.JVM_11)
                 }
-                withHostTest {}
+                withHostTest {
+                    // Paparazzi looks up the font and the other resources through the R classes.
+                    isIncludeAndroidResources = hasScreens
+                }
             }
 
             sourceSets.commonTest.dependencies {
