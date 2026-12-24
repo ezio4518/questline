@@ -6,6 +6,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class LoggerTest {
+    private enum class Event { DAY_ROLLED_OVER, PANEL_OPENED, PULL_FAILED }
+
+    private enum class Field { MOVED, TOOK_MS, CATCH_UP, LEVEL }
+
     private val entries = mutableListOf<LogEntry>()
     private val logger = object : Logger {
         override fun log(entry: LogEntry) {
@@ -14,34 +18,34 @@ class LoggerTest {
     }
 
     @Test
-    fun textHoldsTheMessageThenItsFieldsInOrder() {
-        logger.info("Rollover", "Day rolled over") {
-            put("moved", 3)
-            put("tookMs", 12L)
-            put("catchUp", false)
-            put("level", LogLevel.INFO)
+    fun textHoldsTheEventThenItsFieldsInOrder() {
+        logger.info(Event.DAY_ROLLED_OVER) {
+            put(Field.MOVED, 3)
+            put(Field.TOOK_MS, 12L)
+            put(Field.CATCH_UP, false)
+            put(Field.LEVEL, LogLevel.INFO)
         }
 
         assertEquals(
-            "Day rolled over moved=3 tookMs=12 catchUp=false level=INFO",
+            "DAY_ROLLED_OVER MOVED=3 TOOK_MS=12 CATCH_UP=false LEVEL=INFO",
             entries.single().text
         )
     }
 
     @Test
-    fun textIsJustTheMessageWithoutFields() {
-        logger.debug("Panel", "Opened")
+    fun textIsJustTheEventWithoutFields() {
+        logger.debug(Event.PANEL_OPENED)
 
-        assertEquals("Opened", entries.single().text)
+        assertEquals("PANEL_OPENED", entries.single().text)
         assertNull(entries.single().cause)
     }
 
     @Test
     fun eachFunctionLogsAtItsOwnLevel() {
-        logger.debug("Tag", "a")
-        logger.info("Tag", "b")
-        logger.warn("Tag", "c")
-        logger.error("Tag", "d")
+        logger.debug(Event.PANEL_OPENED)
+        logger.info(Event.PANEL_OPENED)
+        logger.warn(Event.PANEL_OPENED)
+        logger.error(Event.PANEL_OPENED)
 
         assertEquals(LogLevel.entries.toList(), entries.map { it.level })
     }
@@ -50,7 +54,7 @@ class LoggerTest {
     fun errorKeepsItsCause() {
         val cause = IllegalStateException()
 
-        logger.error("Sync", "Pull failed", cause)
+        logger.error(Event.PULL_FAILED, cause)
 
         assertSame(cause, entries.single().cause)
     }
