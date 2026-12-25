@@ -11,6 +11,8 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":feature:components"))
             implementation(project(":feature:today"))
+            implementation(project(":feature:upcoming"))
+            implementation(project(":feature:vault"))
             implementation(project(":feature:settings"))
             api(libs.lifecycle.viewmodel)
             implementation(libs.lifecycle.viewmodel.savedstate)

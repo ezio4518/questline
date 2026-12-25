@@ -4,7 +4,9 @@ import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.model.Tier
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** The open tasks of one tier, from top to bottom. */
 fun List<Task>.openIn(tier: Tier, date: LocalDate): List<Task> =
@@ -31,4 +33,24 @@ fun Task.showsOverdue(today: LocalDate): Boolean =
 fun Task.isLeftFromBefore(today: LocalDate): Boolean {
     val planned = plannedDate
     return status == TaskStatus.Open && planned != null && planned < today
+}
+
+/** The tasks without a day, the newest first. */
+fun List<Task>.inVault(): List<Task> =
+    filter { it.status == TaskStatus.Open && it.plannedDate == null }
+        .sortedByDescending { it.createdAt }
+
+const val UPCOMING_DAYS = 7
+
+/**
+ * The [UPCOMING_DAYS] days after [today], also the free ones, and each later day that has a task.
+ * Without those, a task planned further ahead would be nowhere to be found.
+ */
+fun List<Task>.upcoming(today: LocalDate): Map<LocalDate, List<Task>> {
+    val planned = filter { it.status == TaskStatus.Open }
+        .sortedWith(compareBy({ it.tier }, { it.rank }))
+        .groupBy { it.plannedDate }
+    val soon = (1..UPCOMING_DAYS).map { today.plus(it, DateTimeUnit.DAY) }
+    val later = planned.keys.filterNotNull().filter { it > soon.last() }.sorted()
+    return (soon + later).associateWith { planned[it].orEmpty() }
 }

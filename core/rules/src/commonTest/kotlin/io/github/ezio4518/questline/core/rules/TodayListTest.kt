@@ -80,4 +80,51 @@ class TodayListTest {
             assertEquals(left, task.isLeftFromBefore(TODAY), "$task")
         }
     }
+
+    @Test
+    fun theVaultHoldsOpenTasksWithoutADayNewestFirst() {
+        val tasks = listOf(
+            task("old", planned = null),
+            task("new", planned = null).copy(createdAt = Instant.fromEpochSeconds(9)),
+            task("done", planned = null).copy(status = done),
+            task("today")
+        )
+
+        assertEquals(listOf("new", "old"), tasks.inVault().map { it.id.value })
+    }
+
+    @Test
+    fun upcomingShowsSevenDaysAndEachLaterOneWithATask() {
+        val tasks = listOf(
+            task("side", planned = day(1)).copy(rank = Rank("a")),
+            task("main", Tier.MAIN, planned = day(1)).copy(rank = Rank("z")),
+            task("done", planned = day(2)).copy(status = done),
+            task("last", planned = day(7)),
+            task("far", planned = day(40)),
+            task("near", planned = day(9)),
+            task("today"),
+            task("vault", planned = null)
+        )
+
+        val upcoming = tasks.upcoming(TODAY)
+
+        assertEquals((1..7).map(::day) + day(9) + day(40), upcoming.keys.toList())
+        assertEquals(listOf("main", "side"), upcoming.getValue(day(1)).map { it.id.value })
+        assertEquals(emptyList(), upcoming.getValue(day(2)))
+        assertEquals(listOf("last"), upcoming.getValue(day(7)).map { it.id.value })
+    }
+
+    @Test
+    fun aLineTypedInTheVaultHasADayOnlyWhenItNeedsOne() {
+        val table = listOf(
+            "learn Kannada" to null,
+            "learn Kannada 30m !" to null,
+            "learn Kannada tmrw" to day(1),
+            "learn Kannada 9am" to TODAY
+        )
+        for ((typed, planned) in table) {
+            val task = parseQuickAdd(typed, TODAY).toNewTaskForVault()
+            assertEquals(planned, task.plannedDate, typed)
+        }
+    }
 }

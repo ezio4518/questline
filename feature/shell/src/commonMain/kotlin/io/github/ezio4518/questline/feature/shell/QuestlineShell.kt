@@ -13,6 +13,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
+import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
+import io.github.ezio4518.questline.feature.vault.VaultRoute
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The whole app below the theme: the screens, the questions above them and the message bar. */
@@ -28,6 +30,8 @@ fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = ko
         entriesOf(each) {
             when (it) {
                 Tab.TODAY -> TodayRoute(koinViewModel(), prompts::act, messageBar)
+                Tab.UPCOMING -> UpcomingRoute(koinViewModel(), prompts::act, messageBar)
+                Tab.VAULT -> VaultRoute(koinViewModel(), prompts::act, messageBar)
                 Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)
             }
         }

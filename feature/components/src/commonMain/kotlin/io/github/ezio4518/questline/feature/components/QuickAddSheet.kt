@@ -1,16 +1,21 @@
 package io.github.ezio4518.questline.feature.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -32,9 +37,44 @@ import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import kotlinx.datetime.LocalDate
 
-/** The button at the bottom of a list that opens [QuickAddSheet]. */
+/**
+ * The bar at the bottom of a screen, and the sheet that it opens.
+ *
+ * @param hint says where a task goes when no day is typed.
+ */
 @Composable
-fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun QuickAdder(
+    today: LocalDate,
+    onAdd: (QuickAdd) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String = QuestlineTheme.words.quickAddDefault
+) {
+    var isAdding by rememberSaveable { mutableStateOf(false) }
+    QuickAddBar(
+        onClick = { isAdding = true },
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(
+                ScaffoldDefaults.contentWindowInsets
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            )
+            .padding(horizontal = Spacing.l, vertical = Spacing.m)
+    )
+    if (isAdding) {
+        QuickAddSheet(
+            today = today,
+            hint = hint,
+            onAdd = {
+                isAdding = false
+                onAdd(it)
+            },
+            onDismiss = { isAdding = false }
+        )
+    }
+}
+
+@Composable
+private fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -61,8 +101,9 @@ fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 /** Keeps what the user types, also when the phone is turned, and opens the keyboard at once. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuickAddSheet(
+private fun QuickAddSheet(
     today: LocalDate,
+    hint: String,
     onAdd: (QuickAdd) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -83,6 +124,7 @@ fun QuickAddSheet(
             onInputChange = { input = it },
             onAdd = onAdd,
             onCancel = onDismiss,
+            hint = hint,
             modifier = Modifier.padding(bottom = Spacing.l),
             fieldModifier = Modifier.focusRequester(focus)
         )

@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:shell"))
     implementation(project(":feature:today"))
+    implementation(project(":feature:upcoming"))
+    implementation(project(":feature:vault"))
     implementation(project(":core:model"))
     implementation(project(":core:rules"))
     implementation(project(":core:words"))

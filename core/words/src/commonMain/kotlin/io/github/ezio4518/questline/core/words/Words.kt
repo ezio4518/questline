@@ -39,6 +39,8 @@ interface Words {
 
     /** The place for tasks without a date. */
     val vault: String
+    val vaultDetail: String
+    val emptyVault: String
 
     /** The button that closes a task for good, and [wasLetGo] is what the app says after it. */
     val letGo: String
@@ -47,11 +49,17 @@ interface Words {
     val finalBossHint: String
 
     val today: String get() = "Today"
+    val upcoming: String get() = "Upcoming"
+    val upcomingDetail: String get() = "The next 7 days, and what is planned after them"
+    val freeDay: String get() = "Free day"
+    val search: String get() = "Search"
+    val clearSearch: String get() = "Clear the search"
     val emptyTier: String get() = "Nothing here"
     val overdue: String get() = "Overdue"
     val calendarExpired: String get() = "Calendar needs reconnecting"
     val quickAddExample: String get() = "pay rent tmrw 9am !"
     val quickAddDefault: String get() = "No date word? It lands today, in ${tier(Tier.SIDE)}."
+    val quickAddDefaultInVault: String get() = "No date word? It waits in $vault."
     val quickAddHelp: String
         get() = "Type ! for ${tier(Tier.MAIN)}, ? for ${tier(Tier.BONUS)}"
     val titleTooLong: String
@@ -74,6 +82,8 @@ interface Words {
 
     /** What TalkBack says for the badge, which shows only an arrow and a number. */
     fun pushedTimes(count: Int): String = if (count == 1) "Pushed once" else "Pushed $count times"
+
+    fun nothingFound(query: String): String = "Nothing found for “$query”"
 
     fun removeToken(token: String): String = "Remove $token"
 }

@@ -40,6 +40,8 @@ object ClassicWords : Words {
     override val addTask = "Add a task…"
     override val newTask = "New task"
     override val vault = "Later"
+    override val vaultDetail = "Tasks with no date. Swipe one right to move it to today."
+    override val emptyVault = "Nothing for later. Add a task that has no date yet."
     override val letGo = "Remove it"
     override val wasLetGo = "Removed"
     override val finalBossTitle = "Pushed 3 times. Decide what to do"

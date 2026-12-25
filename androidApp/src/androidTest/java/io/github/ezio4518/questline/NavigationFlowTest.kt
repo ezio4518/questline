@@ -7,12 +7,18 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso
 import io.github.ezio4518.questline.core.model.Tier
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Rule
@@ -101,5 +107,30 @@ class NavigationFlowTest {
         app.onNodeWithText("Done").performClick()
 
         app.waitForText("4:00 pm")
+    }
+
+    @Test
+    fun aVaultTaskIsFoundAndSwipedIntoToday() {
+        data.changeTo("Order protein") { copy(plannedDate = null) }
+        data.changeTo("Gym") { copy(plannedDate = null) }
+        open("The Vault")
+        app.waitForText("Order protein")
+
+        app.onNodeWithText("Search").performTextInput("PROT")
+        app.waitUntil(5_000) { app.onAllNodesWithText("Gym").fetchSemanticsNodes().isEmpty() }
+        app.onNodeWithText("Order protein").performTouchInput { swipeRight() }
+        app.waitForText("Nothing found for “PROT”")
+
+        open("Today")
+        app.waitForText("Order protein")
+    }
+
+    @Test
+    fun aTaskForTomorrowIsInUpcoming() {
+        open("Upcoming")
+        app.waitForText("Tomorrow")
+        data.changeTo("Gym") { copy(plannedDate = plannedDate?.plus(1, DateTimeUnit.DAY)) }
+
+        app.waitForText("Gym")
     }
 }
