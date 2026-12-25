@@ -12,6 +12,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
+import android.view.WindowManager
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
@@ -33,13 +34,17 @@ internal class HandleView(
     context: Context,
     private val panel: PanelState,
     private val panelWidth: () -> Float,
-    private val onHiddenChange: () -> Unit
+    private val onWindowChange: () -> Unit
 ) : View(context) {
     private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var settings = PanelSettings()
-    private var isTyping = false
     private var isFullScreen = false
+    private val keyboard =
+        KeyboardWatch(this, context.getSystemService(WindowManager::class.java)) {
+            hideOrShow()
+            onWindowChange()
+        }
     private var pull: HandlePull? = null
     private var speed: VelocityTracker? = null
     private var downX = 0f
@@ -53,6 +58,9 @@ internal class HandleView(
     /** The window has to stay, because only a window hears that the keyboard is gone again. */
     var isHidden = false
         private set
+
+    /** Whether the window has to ask Android for the insets of the keyboard. */
+    val needsKeyboardInsets: Boolean get() = settings.hideWithKeyboard && keyboard.needsInsets
 
     fun show(settings: PanelSettings, accent: Int) {
         this.settings = settings
@@ -68,7 +76,7 @@ internal class HandleView(
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            isTyping = insets.isVisible(WindowInsets.Type.ime())
+            keyboard.onInsets(insets)
             isFullScreen = !insets.isVisible(WindowInsets.Type.statusBars())
             hideOrShow()
         }
@@ -77,12 +85,17 @@ internal class HandleView(
 
     private fun hideOrShow() {
         val hides = settings.hideWithKeyboard &&
-            isTyping ||
+            keyboard.isOpen ||
             settings.hideInFullScreen &&
             isFullScreen
         if (hides == isHidden) return
         isHidden = hides
-        onHiddenChange()
+        onWindowChange()
+    }
+
+    override fun onDetachedFromWindow() {
+        keyboard.stop()
+        super.onDetachedFromWindow()
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {

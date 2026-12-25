@@ -145,7 +145,7 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - Panel health in Settings shows the battery limit and the steps for the brand (`PhoneBrand`, `PanelTexts.batterySteps`), and opens the app's page. The steps still need a look on real phones.
 
 ### 4.5 Hide-in rules — honest limits without Accessibility (E5)
-- Keyboard open: the handle's window reads `ime()` visibility (API 30+). Android only sends it to a window with `FLAG_ALT_FOCUSABLE_IM`. S1 passed on Android 17; Xiaomi and Samsung still to be tried.
+- Keyboard open: the handle's window reads `ime()` visibility (API 30+). Android only sends it to a window with `FLAG_ALT_FOCUSABLE_IM`, and that flag also puts the keyboard above the popups of the app in use (spelling, cursor handle). So the flag is only there while the keyboard is closed. While it is open, `KeyboardWatch` asks `currentWindowMetrics` every 300 ms until it is gone. Tried on Android 17; Xiaomi and Samsung still to be tried.
 - Full-screen app: the same insets say whether the status bar is there (API 30+). Below Android 11 the handle always stays. Chosen apps would need the UsageStats permission, so they are not in V1 so far.
 
 ### 4.6 Share-to-app
