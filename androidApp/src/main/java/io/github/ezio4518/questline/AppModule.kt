@@ -54,5 +54,6 @@ private fun analytics(context: Context): Analytics =
 
 private fun aboutApp(context: Context) = AboutApp(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
-    hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+    handleCanHide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 )

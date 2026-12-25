@@ -14,20 +14,27 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.feature.components.theme.Spacing
+import kotlin.math.roundToInt
 
 /** Rows that belong together, below a heading. */
 @Composable
@@ -108,6 +115,32 @@ fun NumberRow(
         IconButton(onClick = { onValueChange(value + 1) }, enabled = value < range.last) {
             Icon(QuestlineIcons.Add, contentDescription = more)
         }
+    }
+}
+
+/** The change is reported when the finger lets go. Until then only the number follows it. */
+@Composable
+fun SliderRow(
+    title: String,
+    value: Int,
+    range: IntRange,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    text: (Int) -> String = Int::toString
+) {
+    var moving by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(text(moving.roundToInt()), style = MaterialTheme.typography.titleMedium)
+        }
+        Slider(
+            value = moving,
+            onValueChange = { moving = it },
+            modifier = Modifier.semantics { contentDescription = title },
+            onValueChangeFinished = { onValueChange(moving.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat()
+        )
     }
 }
 

@@ -3,8 +3,10 @@ package io.github.ezio4518.questline.feature.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,7 +36,7 @@ internal fun PanelSheet(
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM))
             // Also keeps the touches away from the rows below.
             .pointerInput(Unit) { detectTapGestures { close() } }
-            .windowInsetsPadding(panelInsets),
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(

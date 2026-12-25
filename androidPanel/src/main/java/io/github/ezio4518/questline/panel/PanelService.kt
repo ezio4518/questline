@@ -48,6 +48,7 @@ class PanelService : Service() {
     private val links: PanelLinks by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var windows: PanelWindows? = null
+    private var shown: AppSettings? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,7 +69,8 @@ class PanelService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        windows?.placeHandle()
+        // The size of the screen and the colours can both be new.
+        shown?.let { windows?.show(it) }
     }
 
     override fun onDestroy() {
@@ -93,6 +95,7 @@ class PanelService : Service() {
                 QuestlineTheme(it) {
                     PanelRoute(
                         state = windows.state,
+                        side = it.panel.handle.side,
                         todayViewModel = models[TodayViewModel::class],
                         promptsViewModel = prompts,
                         onAppOpen = ::openApp
@@ -101,7 +104,10 @@ class PanelService : Service() {
             }
         }
         scope.launch {
-            settings.settings.collect { if (it.panel.isOn) windows.recolor(it) else stopSelf() }
+            settings.settings.collect {
+                shown = it
+                if (it.panel.isOn) windows.show(it) else stopSelf()
+            }
         }
     }
 
@@ -116,10 +122,10 @@ class PanelService : Service() {
         }
     }
 
-    private fun PanelWindows.recolor(settings: AppSettings) {
+    private fun PanelWindows.show(settings: AppSettings) {
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val dark = settings.isDark(isSystemDark = night == Configuration.UI_MODE_NIGHT_YES)
-        setHandleColor(colorScheme(settings, dark).primary.toArgb())
+        showHandle(settings.panel, accent = colorScheme(settings, dark).primary.toArgb())
     }
 
     private fun openApp(task: TaskId?) {

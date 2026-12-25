@@ -13,9 +13,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** What the app knows about itself and the phone. */
+/**
+ * What the app knows about itself and the phone.
+ *
+ * @property handleCanHide Android tells the handle about other apps only from Android 11 on.
+ */
 @Immutable
-data class AboutApp(val version: String, val hasWallpaperColors: Boolean)
+data class AboutApp(
+    val version: String,
+    val hasWallpaperColors: Boolean,
+    val handleCanHide: Boolean = true
+)
 
 /** @property notSaved the last change got lost, for example because the phone's storage is full. */
 @Immutable

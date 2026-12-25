@@ -12,9 +12,6 @@ data class AppSettings(
     val panel: PanelSettings = PanelSettings()
 )
 
-/** @property isOn off until the user asks for it, because it needs a permission first. */
-data class PanelSettings(val isOn: Boolean = false)
-
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 
 enum class WordingMode { GEN_Z, CLASSIC }

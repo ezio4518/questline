@@ -1,5 +1,8 @@
 package io.github.ezio4518.questline.core.words
 
+import io.github.ezio4518.questline.core.model.HandleColor
+import io.github.ezio4518.questline.core.model.PanelSide
+
 /** The texts around the edge panel. They are plain in every wording mode. */
 object PanelTexts {
     const val TITLE = "Edge panel"
@@ -9,4 +12,28 @@ object PanelTexts {
     const val CLOSE_PANEL = "Close the panel"
     const val OPEN_APP = "Open Questline"
     const val IS_ON = "The edge panel is on"
+
+    const val HANDLE = "Handle"
+    const val SIDE = "Side"
+    const val POSITION = "Position"
+    const val LENGTH = "Length"
+    const val TOUCH_WIDTH = "Touch width"
+    const val VISIBLE_WIDTH = "Visible width"
+    const val OPACITY = "Opacity"
+    const val COLOR = "Colour"
+    const val HIDE_WITH_KEYBOARD = "Hide while typing"
+    const val HIDE_IN_FULL_SCREEN = "Hide in full-screen apps"
+
+    fun side(side: PanelSide): String = when (side) {
+        PanelSide.LEFT -> "Left"
+        PanelSide.RIGHT -> "Right"
+    }
+
+    fun color(color: HandleColor): String = when (color) {
+        HandleColor.ACCENT -> "Accent"
+        HandleColor.WHITE -> "White"
+        HandleColor.GREY -> "Grey"
+    }
+
+    fun percent(number: Int): String = "$number%"
 }

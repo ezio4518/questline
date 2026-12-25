@@ -15,17 +15,20 @@ class SettingsScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = TALL)
 
-    private fun shoot(settings: AppSettings = AppSettings(), notSaved: Boolean = false) =
-        paparazzi.snapshot {
-            QuestlineTheme(
-                dark = settings.theme != ThemeMode.LIGHT,
-                words = settings.wording.words
-            ) {
-                val about = AboutApp("1.0", hasWallpaperColors = true)
-                val state = SettingsState(settings, about, notSaved, panelIsAllowed = false)
-                SettingsScreen(state, onChange = {}, onPanelAsk = {})
-            }
+    private fun shoot(
+        settings: AppSettings = AppSettings(),
+        notSaved: Boolean = false,
+        panelIsAllowed: Boolean = false
+    ) = paparazzi.snapshot {
+        QuestlineTheme(
+            dark = settings.theme != ThemeMode.LIGHT,
+            words = settings.wording.words
+        ) {
+            val about = AboutApp("1.0", hasWallpaperColors = true)
+            val state = SettingsState(settings, about, notSaved, panelIsAllowed)
+            SettingsScreen(state, onChange = {}, onPanelAsk = {})
         }
+    }
 
     @Test
     fun defaults() = shoot()
@@ -39,6 +42,12 @@ class SettingsScreenshotTest {
         ),
         notSaved = true
     )
+
+    @Test
+    fun withTheHandle() {
+        paparazzi.unsafeUpdateConfig(TALL.copy(screenHeight = 5000))
+        shoot(AppSettings(panel = PanelSettings(isOn = true)), panelIsAllowed = true)
+    }
 
     @Test
     fun largestFont() {

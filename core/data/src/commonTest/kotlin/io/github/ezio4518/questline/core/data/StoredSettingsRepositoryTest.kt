@@ -10,7 +10,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.HandleColor
+import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.PanelSettings
+import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -47,7 +50,12 @@ private val CHANGED = AppSettings(
     wallpaperColors = false,
     wording = WordingMode.CLASSIC,
     shareUsage = false,
-    panel = PanelSettings(isOn = true)
+    panel = PanelSettings(
+        isOn = true,
+        handle = HandleSettings(PanelSide.LEFT, 60, 80, 30, 6, 90, HandleColor.GREY),
+        hideWithKeyboard = false,
+        hideInFullScreen = false
+    )
 )
 
 class StoredSettingsRepositoryTest {
@@ -108,10 +116,15 @@ class StoredSettingsRepositoryTest {
                 it[stringPreferencesKey("day_boundary")] = "4 o'clock"
                 it[intPreferencesKey("main_quest_cap")] = 99
                 it[stringPreferencesKey("theme")] = "SEPIA"
+                it[intPreferencesKey("handle_position")] = 0
+                it[stringPreferencesKey("handle_side")] = "TOP"
             }
 
             assertEquals(
-                AppSettings(rules = Settings(mainQuestCap = Settings.MAX_MAIN_QUEST_CAP)),
+                AppSettings(
+                    rules = Settings(mainQuestCap = Settings.MAX_MAIN_QUEST_CAP),
+                    panel = PanelSettings(handle = HandleSettings(position = 15))
+                ),
                 repository(store).settings.first()
             )
         }
