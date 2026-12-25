@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +45,10 @@ import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.ProgressRing
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.QuickAdder
+import io.github.ezio4518.questline.feature.components.SectionDrag
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.UpNextChip
+import io.github.ezio4518.questline.feature.components.rememberSectionDrag
 import io.github.ezio4518.questline.feature.components.taskRows
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
@@ -63,6 +66,11 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
 ) {
+    val listState = rememberLazyListState()
+    val drag = rememberSectionDrag(today.tiers, listState) { task, tier, below ->
+        onAction(TaskAction.Move(task.id, tier, below?.id))
+        true
+    }
     var showDone by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -72,10 +80,11 @@ fun TodayScreen(
     ) { insets ->
         LazyColumn(
             modifier = Modifier.padding(insets),
+            state = listState,
             contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.l)
         ) {
             item(key = "header", contentType = "header") { TodayHeader(today) }
-            tasks(today, onAction)
+            tasks(today, drag, onAction)
             if (today.done.isNotEmpty()) {
                 item(key = "done", contentType = "fold") {
                     DoneFold(
@@ -91,18 +100,22 @@ fun TodayScreen(
     }
 }
 
-private fun LazyListScope.tasks(today: TodayState, onAction: (TaskAction) -> Unit) {
+private fun LazyListScope.tasks(
+    today: TodayState,
+    drag: SectionDrag<Tier>,
+    onAction: (TaskAction) -> Unit
+) {
     if (today.isEmpty) {
         item(key = "empty", contentType = "empty") { EmptyDay(Modifier.animateItem()) }
         return
     }
-    for (list in today.tiers) {
-        if (list.tier == Tier.MAIN && today.isSwept) {
+    for (tier in Tier.entries) {
+        if (tier == Tier.MAIN && today.isSwept) {
             item(key = "swept", contentType = "swept") {
                 CleanSweepCard(Modifier.animateItem().padding(top = Spacing.l))
             }
         } else {
-            tierList(list, onAction)
+            tierList(tier, drag, onAction)
         }
     }
 }

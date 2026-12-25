@@ -6,6 +6,7 @@ import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.words.Words
 import io.github.ezio4518.questline.core.words.moveTo
 import io.github.ezio4518.questline.core.words.sendToVault
+import kotlinx.datetime.LocalDate
 
 /** What the user can do to a task in a list. One place carries all of them out, for every screen. */
 @Immutable
@@ -21,18 +22,29 @@ sealed interface TaskAction {
 
     data class PlanToday(override val id: TaskId) : TaskAction
 
-    /** Opens the calendar to pick from. */
-    data class PickDate(override val id: TaskId) : TaskAction
+    /** Without a [date] it opens the calendar to pick from. */
+    data class PickDate(override val id: TaskId, val date: LocalDate? = null) : TaskAction
 
     data class SendToVault(override val id: TaskId) : TaskAction
 
-    /** The task lands below [below], or on top when that is null. */
-    data class Move(override val id: TaskId, val tier: Tier, val below: TaskId? = null) : TaskAction
+    /**
+     * The task lands below [below], or on top when that is null.
+     *
+     * @property step set for one step inside the same tier.
+     */
+    data class Move(
+        override val id: TaskId,
+        val tier: Tier,
+        val below: TaskId? = null,
+        val step: Direction? = null
+    ) : TaskAction
 
     data class Duplicate(override val id: TaskId) : TaskAction
 
     data class Delete(override val id: TaskId) : TaskAction
 }
+
+enum class Direction { UP, DOWN }
 
 /** Where a task is, which decides what can be done to it. */
 enum class Place { TODAY, UPCOMING, VAULT, DONE }
@@ -68,7 +80,12 @@ internal fun Words.label(action: TaskAction): String = when (action) {
     is TaskAction.PlanToday -> doItToday
     is TaskAction.PickDate -> pickDate
     is TaskAction.SendToVault -> sendToVault()
-    is TaskAction.Move -> moveTo(action.tier)
+    is TaskAction.Move -> when (action.step) {
+        null -> moveTo(action.tier)
+        Direction.UP -> moveUp
+        Direction.DOWN -> moveDown
+    }
+
     is TaskAction.Duplicate -> duplicate
     is TaskAction.Delete -> delete
 }

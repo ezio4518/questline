@@ -8,6 +8,7 @@ import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
 import io.github.ezio4518.questline.core.words.Words
 import io.github.ezio4518.questline.feature.components.Place
+import io.github.ezio4518.questline.feature.components.Section
 import io.github.ezio4518.questline.feature.components.TaskRowState
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import kotlinx.datetime.LocalDate
@@ -22,15 +23,15 @@ class UpcomingScreenshotTest {
     private val upcoming = UpcomingState(
         today = LocalDate(2026, 12, 24),
         days = listOf(
-            DayState(
+            Section(
                 LocalDate(2026, 12, 25),
                 listOf(
                     row("a", "Renew bike insurance", Tier.MAIN),
                     row("b", "Gym", Tier.SIDE).copy(pushCount = 1, estimateMin = 60)
                 )
             ),
-            DayState(LocalDate(2026, 12, 26), emptyList()),
-            DayState(LocalDate(2026, 12, 27), listOf(row("c", "Order protein", Tier.BONUS)))
+            Section(LocalDate(2026, 12, 26), emptyList()),
+            Section(LocalDate(2026, 12, 27), listOf(row("c", "Order protein", Tier.BONUS)))
         )
     )
 

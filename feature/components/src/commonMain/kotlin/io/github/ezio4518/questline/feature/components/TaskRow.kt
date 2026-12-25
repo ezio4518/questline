@@ -48,9 +48,18 @@ import io.github.ezio4518.questline.feature.components.theme.mainRow
 /**
  * One task. The app and the edge panel show the same row. A pull to the side, the menu and TalkBack
  * offer the same actions.
+ *
+ * @param drag for a row that can be dragged to another place.
+ * @param moves the steps that TalkBack offers in place of that drag.
  */
 @Composable
-fun TaskRow(task: TaskRowState, onAction: (TaskAction) -> Unit, modifier: Modifier = Modifier) {
+fun TaskRow(
+    task: TaskRowState,
+    onAction: (TaskAction) -> Unit,
+    modifier: Modifier = Modifier,
+    drag: RowDrag? = null,
+    moves: List<TaskAction.Move> = emptyList()
+) {
     val signals = QuestlineTheme.signals
     val right = task.swipeRight
     val left = task.swipeLeft
@@ -65,12 +74,17 @@ fun TaskRow(task: TaskRowState, onAction: (TaskAction) -> Unit, modifier: Modifi
         },
         modifier = modifier
     ) {
-        RowSurface(task, onAction)
+        RowSurface(task, onAction, drag, moves)
     }
 }
 
 @Composable
-private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
+private fun RowSurface(
+    task: TaskRowState,
+    onAction: (TaskAction) -> Unit,
+    drag: RowDrag?,
+    moves: List<TaskAction.Move>
+) {
     val colors = MaterialTheme.colorScheme
     val words = QuestlineTheme.words
     val isMain = task.tier == Tier.MAIN && !task.isDone
@@ -79,7 +93,8 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
-        color = if (isMain) colors.mainRow else colors.surfaceContainer
+        color = if (isMain) colors.mainRow else colors.surfaceContainer,
+        shadowElevation = if (drag?.isLifted == true) 8.dp else 0.dp
     ) {
         Row(
             // One stop for TalkBack: the title, the badges, the checkbox and the menu together.
@@ -91,7 +106,7 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
                         changeDone()
                         true
                     }
-                    customActions = (listOf(open) + task.menu).map { action ->
+                    customActions = (listOf(open) + moves + task.menu).map { action ->
                         CustomAccessibilityAction(words.label(action)) {
                             onAction(action)
                             true
@@ -100,6 +115,7 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
                 }
                 // For TalkBack the tap stays the checkbox, because the semantics above win.
                 .clickable { onAction(open) }
+                .then(drag?.handle ?: Modifier)
                 .heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

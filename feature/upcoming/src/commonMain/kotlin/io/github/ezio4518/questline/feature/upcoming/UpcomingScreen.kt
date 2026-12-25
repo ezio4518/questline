@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -19,9 +20,11 @@ import io.github.ezio4518.questline.core.words.dayNameSeenFrom
 import io.github.ezio4518.questline.core.words.shortText
 import io.github.ezio4518.questline.feature.components.Place
 import io.github.ezio4518.questline.feature.components.ScreenHeader
+import io.github.ezio4518.questline.feature.components.Section
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.TaskRowState
-import io.github.ezio4518.questline.feature.components.taskRows
+import io.github.ezio4518.questline.feature.components.rememberSectionDrag
+import io.github.ezio4518.questline.feature.components.section
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import kotlinx.datetime.LocalDate
@@ -35,32 +38,43 @@ fun UpcomingScreen(
     messageBar: @Composable () -> Unit = {}
 ) {
     val words = QuestlineTheme.words
+    val listState = rememberLazyListState()
+    // Inside a day the order comes from the tiers, so only another day counts.
+    val drag = rememberSectionDrag(upcoming.days, listState) { task, date, _ ->
+        val isOther = upcoming.days.none { it.key == date && task in it.tasks }
+        if (isOther) onAction(TaskAction.PickDate(task.id, date))
+        isOther
+    }
     Scaffold(modifier = modifier, snackbarHost = messageBar) { insets ->
         LazyColumn(
             modifier = Modifier.padding(insets),
+            state = listState,
             contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.l)
         ) {
             item(key = "header", contentType = "header") {
                 ScreenHeader(words.upcoming, detail = words.upcomingDetail)
             }
             for (day in upcoming.days) {
-                item(key = day.date.toString(), contentType = "heading") {
-                    DayHeading(day.date, upcoming.today, Modifier.animateItem())
-                }
-                if (day.tasks.isEmpty()) {
-                    item(key = "${day.date} free", contentType = "free") {
-                        Text(
-                            text = words.freeDay,
-                            modifier = Modifier.animateItem(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-                taskRows(day.tasks, onAction)
+                section(
+                    key = day.key,
+                    drag = drag,
+                    onAction = onAction,
+                    heading = { (date), modifier -> DayHeading(date, upcoming.today, modifier) },
+                    empty = { FreeDay(it) }
+                )
             }
         }
     }
+}
+
+@Composable
+private fun FreeDay(modifier: Modifier = Modifier) {
+    Text(
+        text = QuestlineTheme.words.freeDay,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall
+    )
 }
 
 @Composable
@@ -91,8 +105,8 @@ private fun UpcomingPreview() {
     val task =
         TaskRowState(TaskId("a"), "Renew bike insurance", Tier.SIDE, place = Place.UPCOMING)
     val days = listOf(
-        DayState(LocalDate(2026, 12, 25), listOf(task)),
-        DayState(LocalDate(2026, 12, 26), emptyList())
+        Section(LocalDate(2026, 12, 25), listOf(task)),
+        Section(LocalDate(2026, 12, 26), emptyList())
     )
     QuestlineTheme {
         UpcomingScreen(UpcomingState(LocalDate(2026, 12, 24), days), onAction = {})

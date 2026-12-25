@@ -26,7 +26,7 @@ class TodayStateTest {
         todayState(state, calendar, now, name = null)
 
     private fun TodayState.titles(tier: Tier) =
-        tiers.single { it.tier == tier }.tasks.map { it.title }
+        tiers.single { it.key == tier }.tasks.map { it.title }
 
     private fun TodayState.idOf(title: String) =
         (tiers.flatMap { it.tasks } + done).single { it.title == title }.id

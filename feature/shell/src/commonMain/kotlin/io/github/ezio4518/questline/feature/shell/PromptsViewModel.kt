@@ -77,7 +77,11 @@ class PromptsViewModel(
             is TaskAction.PlanToday ->
                 viewModelScope.launch { quests.send(Command.PickDate(action.id, quests.today())) }
 
-            is TaskAction.PickDate -> saved[PICKING] = action.id.value
+            is TaskAction.PickDate -> when (val date = action.date) {
+                null -> saved[PICKING] = action.id.value
+                else -> send(Command.PickDate(action.id, date))
+            }
+
             is TaskAction.SendToVault -> send(Command.SendToVault(action.id))
             is TaskAction.Move -> send(Command.Move(action.id, action.tier, action.below))
             is TaskAction.Duplicate -> send(Command.Duplicate(action.id))
