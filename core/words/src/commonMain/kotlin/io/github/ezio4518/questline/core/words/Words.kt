@@ -82,6 +82,7 @@ interface Words {
     val notDone: String get() = "Not done yet"
     val push: String get() = "Push"
     val keep: String get() = "Keep"
+    val sendAllToVault: String get() = "Send all to $vault"
     val doItToday: String get() = "Do it today"
     val pickDate: String get() = "Pick a date"
     val duplicate: String get() = "Duplicate"

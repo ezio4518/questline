@@ -31,8 +31,11 @@ private fun userIsHere(state: State, today: LocalDate): List<Effect> {
 private fun decideFor(command: Command.ByUser, state: State, context: RuleContext): List<Effect> =
     when (command) {
         is Command.Add -> add(command.task, state, context)
-        is Command.SendAllToVault ->
-            command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }
+        is Command.MoveAllToToday ->
+            state.openTasks(command.ids).filter { it.isLeftFromBefore(context.now.today) }
+                .placedAtBottom(context.now.today, state).map(::SaveTask)
+
+        is Command.SendAllToVault -> state.openTasks(command.ids).map { SaveTask(it.inVault()) }
 
         is Command.FinishRitual ->
             listOf(SaveDay(state.day.finished(command.ritual, context.now.today)))
@@ -108,6 +111,9 @@ private val Effect.restores: Any?
     }
 
 internal fun State.find(id: TaskId): Task? = tasks.find { it.id == id }
+
+private fun State.openTasks(ids: List<TaskId>): List<Task> =
+    ids.distinct().mapNotNull { openTask(it) }
 
 internal fun State.openTask(id: TaskId): Task? = find(id)?.takeIf { it.status == TaskStatus.Open }
 

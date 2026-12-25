@@ -7,6 +7,9 @@ import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
 import io.github.ezio4518.questline.core.words.Words
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
 
@@ -56,6 +59,32 @@ class RitualScreenshotTest {
     @Test
     fun wrapUpWithNothingLeft() = shoot {
         WrapUp(wrapUpState(day).copy(open = emptyList(), tomorrow = emptyList()))
+    }
+
+    @Composable
+    private fun CatchUp() {
+        val ids = day.state.tasks.map { it.id }
+        val before = day.now.today.minus(3, DateTimeUnit.DAY)
+        val later = before.plus(1, DateTimeUnit.DAY)
+        CatchUpScreen(
+            state = catchUpState(day, mapOf(before to ids.take(2), later to ids.subList(2, 5))),
+            onAction = {},
+            onMoveAll = {},
+            onVaultAll = {},
+            onClose = {}
+        )
+    }
+
+    @Test
+    fun catchUp() = shoot { CatchUp() }
+
+    @Test
+    fun catchUpLightClassic() = shoot(ClassicWords, dark = false) { CatchUp() }
+
+    @Test
+    fun catchUpLargestFont() {
+        paparazzi.unsafeUpdateConfig(LARGEST_FONT)
+        shoot { CatchUp() }
     }
 
     private companion object {

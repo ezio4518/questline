@@ -10,6 +10,7 @@ import io.github.ezio4518.questline.core.rules.CelebrateDone
 import io.github.ezio4518.questline.core.rules.CloseDay
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.SaveTask
+import io.github.ezio4518.questline.core.rules.ShowCatchUp
 
 /** Pushes that nobody made, but the end of the day did. */
 private enum class NoSurface { ROLLOVER }
@@ -39,6 +40,11 @@ internal fun Decision.events(surface: Surface): List<AnalyticsEvent> {
             is CloseDay -> AnalyticsEvent(EventName.DAY_CLOSED) {
                 put(Property.MAIN_TOTAL, effect.record.mainTotal)
                 put(Property.MAIN_DONE, effect.record.mainDone)
+            }
+
+            is ShowCatchUp -> AnalyticsEvent(EventName.CATCHUP_SHOWN) {
+                put(Property.DAYS_MISSED, effect.missedDays)
+                put(Property.ITEMS_COUNT, effect.tasksByDay.values.sumOf { it.size })
             }
 
             else -> null

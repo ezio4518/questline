@@ -23,6 +23,9 @@ sealed interface Command {
 
     data class Add(val task: NewTask) : ByUser
 
+    /** Catch-up's "Move all to today". It is no push, because the rollover counted that already. */
+    data class MoveAllToToday(val ids: List<TaskId>) : ByUser
+
     /** Catch-up's "Send all to Vault". */
     data class SendAllToVault(val ids: List<TaskId>) : ByUser
 

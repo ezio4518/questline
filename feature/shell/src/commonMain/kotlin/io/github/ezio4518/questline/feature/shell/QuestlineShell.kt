@@ -35,13 +35,16 @@ import io.github.ezio4518.questline.feature.details.DetailsRoute
 import io.github.ezio4518.questline.feature.prompts.MessageBar
 import io.github.ezio4518.questline.feature.prompts.Prompts
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.rituals.CatchUpRoute
 import io.github.ezio4518.questline.feature.rituals.LockInRoute
+import io.github.ezio4518.questline.feature.rituals.MissedDays
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpRoute
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
 import io.github.ezio4518.questline.feature.vault.VaultRoute
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -50,6 +53,8 @@ private sealed interface Screen {
     data class OfTab(val tab: Tab) : Screen
 
     data class OfRitual(val ritual: Ritual) : Screen
+
+    data object CatchUp : Screen
 
     data class Details(val id: String) : Screen
 }
@@ -67,11 +72,13 @@ fun QuestlineShell(
     noticeProblem: NoticeProblem? = null,
     onNoticeFix: (NoticeProblem) -> Unit = {},
     prompts: PromptsViewModel = koinViewModel(),
-    rituals: OpenRitual = koinViewModel()
+    rituals: OpenRitual = koinViewModel(),
+    missed: MissedDays = koinInject()
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     val openTask by prompts.openTask.collectAsStateWithLifecycle()
     val openRitual by rituals.ritual.collectAsStateWithLifecycle()
+    val missedTasks by missed.tasksByDay.collectAsStateWithLifecycle()
     val prompt by prompts.prompt.collectAsStateWithLifecycle()
     val message by prompts.message.collectAsStateWithLifecycle()
     val banners = listOfNotNull(
@@ -85,7 +92,8 @@ fun QuestlineShell(
             onAction = prompts::act,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
-            onRitualClose = rituals::close
+            onRitualClose = rituals::close,
+            onCatchUpClose = missed::close
         ) {
             MessageBar(message, prompts::undo, prompts::forget)
         }
@@ -95,18 +103,20 @@ fun QuestlineShell(
     // another one.
     val tabs = Tab.entries.associateWith { entriesOf(Screen.OfTab(it), screen) }
     val ritual = entriesOf(openRitual?.let(Screen::OfRitual), screen)
+    val catchUp = entriesOf(missedTasks?.let { Screen.CatchUp }, screen)
     val details = entriesOf(openTask?.let(Screen::Details), screen)
-    val showsTabs = openTask == null && openRitual == null
+    val showsTabs = openTask == null && openRitual == null && missedTasks == null
     TabFrame(tab, onTabChange = { tab = it }, modifier, showsTabs) {
         NavDisplay(
             // Today is below every other tab, so that Back leads there first and then out.
-            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + ritual + details,
+            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + ritual + catchUp + details,
             transitionSpec = { fade() },
             popTransitionSpec = { fade() },
             predictivePopTransitionSpec = { fade() },
             onBack = {
                 when {
                     openTask != null -> prompts.closeTask()
+                    missedTasks != null -> missed.close()
                     openRitual != null -> rituals.close()
                     else -> tab = Tab.TODAY
                 }
@@ -124,6 +134,7 @@ private fun ScreenContent(
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
     onRitualClose: () -> Unit,
+    onCatchUpClose: () -> Unit,
     messageBar: @Composable () -> Unit
 ) = when (screen) {
     is Screen.Details -> DetailsRoute(
@@ -132,6 +143,8 @@ private fun ScreenContent(
         onBack = onTaskClose,
         messageBar = messageBar
     )
+
+    Screen.CatchUp -> CatchUpRoute(koinViewModel(), onAction, onCatchUpClose, messageBar)
 
     is Screen.OfRitual -> when (screen.ritual) {
         Ritual.LOCK_IN -> LockInRoute(koinViewModel(), onAction, onRitualClose, messageBar)

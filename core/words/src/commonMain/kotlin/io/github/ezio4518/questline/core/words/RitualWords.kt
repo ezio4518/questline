@@ -18,6 +18,13 @@ interface RitualWords {
     val stillOpen: String get() = "Still open"
     val nothingLeft: String get() = "Nothing left"
     val tomorrow: String get() = "Tomorrow"
+    val catchUp: String get() = "Catch-up"
+    val moveAllToToday: String get() = "Move all to today"
+
+    /** Says only how much there is, and nothing about the days without the app. */
+    fun waited(count: Int): String =
+        if (count == 1) "1 task waited for you" else "$count tasks waited for you"
+
     val nothingTomorrow: String get() = "Nothing planned yet"
 }
 
