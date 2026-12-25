@@ -13,6 +13,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
 import io.github.ezio4518.questline.core.words.Words
+import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.prompts.Prompt
 import io.github.ezio4518.questline.feature.today.TodayState
@@ -29,6 +30,7 @@ class PanelScreenshotTest {
     private fun shoot(
         today: TodayState = sampleToday(),
         prompt: Prompt? = null,
+        draft: QuickAddInput? = null,
         words: Words = GenZWords,
         dark: Boolean = true,
         openness: Float = 1f
@@ -39,7 +41,10 @@ class PanelScreenshotTest {
                     openness = { openness },
                     today = today,
                     prompt = prompt,
+                    draft = draft,
                     onAnswer = {},
+                    onDraftChange = {},
+                    onAdd = {},
                     onAction = {},
                     onAppOpen = {},
                     onClose = {}
@@ -68,6 +73,9 @@ class PanelScreenshotTest {
     fun finalBoss() = shoot(
         prompt = Prompt.FinalBoss(TASK, "Submit visa form", pushCount = 3, since = null, TODAY)
     )
+
+    @Test
+    fun quickAdd() = shoot(draft = QuickAddInput("pay rent tmrw 9am !"))
 
     @Test
     fun aDateOnASmallPhone() {

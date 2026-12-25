@@ -73,8 +73,9 @@ fun QuickAdder(
     }
 }
 
+/** Looks like a text field, and only opens the real one. */
 @Composable
-private fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,

@@ -68,9 +68,12 @@ internal class PanelWindows(private val context: Context) {
         y = (metrics.heightPixels * FROM_THE_TOP).toInt()
     }
 
+    @Suppress("DEPRECATION") // The new way, setDecorFitsSystemWindows, needs an activity.
     private fun panelParams() = overlay().apply {
         width = LayoutParams.MATCH_PARENT
         height = LayoutParams.MATCH_PARENT
+        // Before Android 11 the window has to shrink before the panel can tell where the keyboard is.
+        softInputMode = LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         // The panel also goes below the bars of the system and keeps clear of them itself.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             fitInsetsTypes = 0

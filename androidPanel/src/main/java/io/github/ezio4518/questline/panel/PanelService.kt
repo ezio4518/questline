@@ -82,7 +82,7 @@ class PanelService : Service() {
         val models = ViewModelProvider(
             windows.viewModelStoreOwner,
             viewModelFactory {
-                initializer { TodayViewModel(quests) }
+                initializer { TodayViewModel(quests, Surface.PANEL) }
                 initializer { PromptsViewModel(quests, SavedStateHandle(), Surface.PANEL) }
             }
         )
@@ -105,13 +105,14 @@ class PanelService : Service() {
         }
     }
 
-    /** Closes the question first. Final Boss wants an answer, but must not hold the other app. */
+    /** Closes what lies on the panel first. Final Boss wants an answer, but must not hold the other app. */
     private fun back(panel: PanelState, prompts: PromptsViewModel) {
         val prompt = prompts.prompt.value
-        if (prompt == null || prompt is Prompt.FinalBoss) {
-            panel.close()
-        } else {
-            prompts.answer(PromptAnswer.Close)
+        when {
+            prompt is Prompt.FinalBoss -> panel.close()
+            prompt != null -> prompts.answer(PromptAnswer.Close)
+            panel.draft != null -> panel.draft = null
+            else -> panel.close()
         }
     }
 

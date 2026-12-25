@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.prompts.MessageBar
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
@@ -28,12 +29,23 @@ fun PanelRoute(
     val prompt by promptsViewModel.prompt.collectAsStateWithLifecycle()
     val message by promptsViewModel.message.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.goal) { state.goal?.let { state.moveTo(it) } }
+    LaunchedEffect(state.goal) {
+        state.goal?.let { state.moveTo(it) }
+        if (state.isOpen && todayViewModel.state.value?.isEmpty == true && state.draft == null) {
+            state.draft = QuickAddInput()
+        }
+    }
     PanelScreen(
         openness = { state.openness },
         today = today,
         prompt = prompt,
+        draft = state.draft,
         onAnswer = promptsViewModel::answer,
+        onDraftChange = { state.draft = it },
+        onAdd = {
+            state.draft = null
+            todayViewModel.add(it)
+        },
         onAction = { if (it is TaskAction.Open) onAppOpen(it.id) else promptsViewModel.act(it) },
         onAppOpen = { onAppOpen(null) },
         onClose = state::close,

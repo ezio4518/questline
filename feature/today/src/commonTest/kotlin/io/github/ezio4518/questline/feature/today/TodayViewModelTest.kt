@@ -35,7 +35,7 @@ class TodayViewModelTest {
 
     private fun TestScope.openViewModel(): TodayViewModel {
         val quests = testQuests(repository, backgroundScope, FakeClock(now.instant), now.zone)
-        val viewModel = TodayViewModel(quests, main)
+        val viewModel = TodayViewModel(quests, worker = main)
         backgroundScope.launch { viewModel.state.collect() }
         return viewModel
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,11 +43,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.rules.QuickAdd
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.core.words.longText
 import io.github.ezio4518.questline.feature.components.CleanSweepCard
 import io.github.ezio4518.questline.feature.components.ProgressRing
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
+import io.github.ezio4518.questline.feature.components.QuickAddBar
+import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.rememberSectionDrag
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
@@ -78,13 +82,17 @@ fun panelWidth(window: Dp): Dp = (window * PART_OF_THE_WINDOW).coerceAtMost(WIDE
  * @param openness from 0 for closed to 1 for open. It is read only while drawing and placing, so
  * nothing is composed again while the panel moves.
  * @param today null until the first read is done.
+ * @param draft what the user types for a new task, or null while nobody adds one.
  */
 @Composable
 fun PanelScreen(
     openness: () -> Float,
     today: TodayState?,
     prompt: Prompt?,
+    draft: QuickAddInput?,
     onAnswer: (PromptAnswer) -> Unit,
+    onDraftChange: (QuickAddInput?) -> Unit,
+    onAdd: (QuickAdd) -> Unit,
     onAction: (TaskAction) -> Unit,
     onAppOpen: () -> Unit,
     onClose: () -> Unit,
@@ -104,7 +112,16 @@ fun PanelScreen(
             shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
             color = MaterialTheme.colorScheme.background
         ) {
-            if (today != null) Day(today, onAction, onAppOpen, messageBar)
+            if (today != null) {
+                Day(today, onAction, onAppOpen) {
+                    messageBar()
+                    QuickAddBar(
+                        onClick = { onDraftChange(QuickAddInput()) },
+                        modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.m)
+                    )
+                }
+                if (draft != null) PanelQuickAdd(draft, today.date, onDraftChange, onAdd)
+            }
             if (prompt != null) PanelPrompt(prompt, onAnswer)
         }
     }
@@ -144,7 +161,7 @@ private fun Day(
     today: TodayState,
     onAction: (TaskAction) -> Unit,
     onAppOpen: () -> Unit,
-    messageBar: @Composable () -> Unit
+    bottom: @Composable ColumnScope.() -> Unit
 ) {
     val listState = rememberLazyListState()
     val tiers = today.tiers.filter { it.key in TIERS }
@@ -177,7 +194,7 @@ private fun Day(
                 }
             }
         }
-        messageBar()
+        bottom()
     }
 }
 

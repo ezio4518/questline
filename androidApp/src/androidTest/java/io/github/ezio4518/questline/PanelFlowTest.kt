@@ -5,12 +5,15 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,6 +64,24 @@ class PanelFlowTest {
 
         shell("input keyevent KEYCODE_BACK")
         waitFor { !app.onNodeWithText(VISA).isDisplayed() }
+    }
+
+    @Test
+    fun aTaskIsAddedAndHalfTypedTextIsKept() {
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut()
+
+        app.onNodeWithText("Add a quest…").performClick()
+        app.onNode(hasSetTextAction()).performTextInput("Call the bank !")
+        app.onNodeWithContentDescription("Close the panel")
+            .performTouchInput { click(centerLeft) }
+        waitFor { !app.onNodeWithText("Add").isDisplayed() }
+        pullOut()
+        app.onNodeWithText("Add").performClick()
+        waitFor { app.onNode(isToggleable() and hasText("Call the bank")).isDisplayed() }
     }
 
     @Test
