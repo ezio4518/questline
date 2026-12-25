@@ -140,8 +140,8 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - Brand fix-guide table (Xiaomi/Oppo/Vivo/Samsung) shipped as data, shown in Panel health.
 
 ### 4.5 Hide-in rules — honest limits without Accessibility (E5)
-- Keyboard open: overlay window listens to IME insets (API 30+; verify behaviour across OEMs) — **spike S1**.
-- Full-screen detection: no reliable global signal without a11y/usage-stats. V1 ships: hide-on-keyboard (if S1 passes) + manual per-app hide via **UsageStats permission (optional, off by default)**; otherwise feature degrades gracefully. Spec §7 table amended at spike outcome.
+- Keyboard open: the handle's window reads `ime()` visibility (API 30+). Android only sends it to a window with `FLAG_ALT_FOCUSABLE_IM`. S1 passed on Android 17; Xiaomi and Samsung still to be tried.
+- Full-screen app: the same insets say whether the status bar is there (API 30+). Below Android 11 the handle always stays. Chosen apps would need the UsageStats permission, so they are not in V1 so far.
 
 ### 4.6 Share-to-app
 - `ACTION_SEND` text/URL → new Side Quest with payload in notes (§6 F3 AC); handled in `androidSystem`, writes through the same repository.

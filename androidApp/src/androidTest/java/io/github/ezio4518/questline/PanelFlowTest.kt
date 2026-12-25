@@ -18,7 +18,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.PanelSettings
+import io.github.ezio4518.questline.core.model.PanelSide
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -98,6 +100,34 @@ class PanelFlowTest {
     }
 
     @Test
+    fun aHandleOnTheLeftIsPulledToTheRight() {
+        allow(isAllowed = true)
+        turn(isOn = true, handle = HandleSettings(side = PanelSide.LEFT))
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut(side = PanelSide.LEFT)
+        app.onNodeWithText(VISA).assertIsDisplayed()
+    }
+
+    @Test
+    fun theHandleHidesWhileTheUserTypes() {
+        val setting = "secure show_ime_with_hard_keyboard"
+        val before = shell("settings get $setting").trim()
+        shell("settings put $setting 1")
+        try {
+            // The panel has the same line. Before it is on, there is only the one of the app.
+            app.onNodeWithText("Add a quest…").performClick()
+            allow(isAllowed = true)
+            turn(isOn = true)
+            waitFor { handleIsHidden() }
+            app.onNodeWithText("Cancel").performClick()
+            waitFor { isRunning() && !handleIsHidden() }
+        } finally {
+            shell("settings put $setting $before")
+        }
+    }
+
+    @Test
     fun theSwitchTurnsItOff() {
         allow(isAllowed = true)
         turn(isOn = true)
@@ -114,19 +144,26 @@ class PanelFlowTest {
         assertFalse(isRunning())
     }
 
-    private fun pullOut() {
+    /** Only the handle is as wide as this, and only a hidden window is transparent. */
+    private fun handleIsHidden(): Boolean {
+        val width = (HandleSettings().touchWidth * context.resources.displayMetrics.density).toInt()
+        return shell("dumpsys window windows").lines()
+            .any { "(${width}x" in it && "alpha=0.0" in it }
+    }
+
+    private fun pullOut(side: PanelSide = PanelSide.RIGHT) {
         val screen = context.resources.displayMetrics
-        val y = screen.heightPixels / 2
-        val start = screen.widthPixels - 5
+        val y = (screen.heightPixels * 0.4f).toInt()
+        val start = if (side == PanelSide.LEFT) 5 else screen.widthPixels - 5
         // The home screen needs a moment before the touches go to the right window.
         Thread.sleep(1_000)
         shell("input swipe $start $y ${screen.widthPixels / 2} $y 250")
         waitFor { app.onNodeWithText(VISA).isDisplayed() }
     }
 
-    private fun turn(isOn: Boolean) = runBlocking {
+    private fun turn(isOn: Boolean, handle: HandleSettings = HandleSettings()) = runBlocking {
         GlobalContext.get().get<SettingsRepository>().update {
-            it.copy(panel = PanelSettings(isOn = isOn))
+            it.copy(panel = PanelSettings(isOn, handle))
         }
     }
 
@@ -143,8 +180,9 @@ class PanelFlowTest {
     private fun waitFor(condition: () -> Boolean) = app.waitUntil(WAIT_MS, condition)
 
     /** Reading to the end waits until the command is done. */
-    private fun shell(command: String) {
+    private fun shell(command: String): String {
         val output = instrumentation.uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+            .decodeToString()
     }
 }

@@ -9,6 +9,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.ScreenOrientation
+import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
@@ -33,12 +34,14 @@ class PanelScreenshotTest {
         draft: QuickAddInput? = null,
         words: Words = GenZWords,
         dark: Boolean = true,
-        openness: Float = 1f
+        openness: Float = 1f,
+        side: PanelSide = PanelSide.RIGHT
     ) = paparazzi.snapshot {
         QuestlineTheme(dark = dark, words = words) {
             Box(Modifier.fillMaxSize().background(Color.LightGray)) {
                 PanelScreen(
                     openness = { openness },
+                    side = side,
                     today = today,
                     prompt = prompt,
                     draft = draft,
@@ -61,6 +64,9 @@ class PanelScreenshotTest {
 
     @Test
     fun halfOpen() = shoot(openness = 0.5f)
+
+    @Test
+    fun leftSide() = shoot(side = PanelSide.LEFT)
 
     @Test
     fun emptyDay() {

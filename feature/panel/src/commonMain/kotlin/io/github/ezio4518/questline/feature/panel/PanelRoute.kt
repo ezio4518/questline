@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.TaskAction
@@ -20,6 +21,7 @@ import io.github.ezio4518.questline.feature.today.TodayViewModel
 @Composable
 fun PanelRoute(
     state: PanelState,
+    side: PanelSide,
     todayViewModel: TodayViewModel,
     promptsViewModel: PromptsViewModel,
     onAppOpen: (TaskId?) -> Unit,
@@ -37,6 +39,7 @@ fun PanelRoute(
     }
     PanelScreen(
         openness = { state.openness },
+        side = side,
         today = today,
         prompt = prompt,
         draft = state.draft,

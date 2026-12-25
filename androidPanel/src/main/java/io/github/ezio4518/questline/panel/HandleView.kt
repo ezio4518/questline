@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.panel
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
@@ -10,15 +11,17 @@ import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.WindowInsets
+import io.github.ezio4518.questline.core.model.HandleColor
+import io.github.ezio4518.questline.core.model.PanelSettings
+import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.feature.panel.PanelState
 
-internal const val HANDLE_WIDTH_DP = 20
-internal const val HANDLE_LENGTH_DP = 120
-private const val VISIBLE_WIDTH_DP = 4
 private const val COMMIT_DP = 24
 private const val FAST_DP = 400
-private const val HALF_SEEN = 128
+private const val OPAQUE = 255
+private const val PERCENT = 100
 private const val A_SECOND = 1000
 
 /**
@@ -29,10 +32,14 @@ private const val A_SECOND = 1000
 internal class HandleView(
     context: Context,
     private val panel: PanelState,
-    private val panelWidth: () -> Float
+    private val panelWidth: () -> Float,
+    private val onHiddenChange: () -> Unit
 ) : View(context) {
     private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var settings = PanelSettings()
+    private var isTyping = false
+    private var isFullScreen = false
     private var pull: HandlePull? = null
     private var speed: VelocityTracker? = null
     private var downX = 0f
@@ -43,10 +50,39 @@ internal class HandleView(
         setOnClickListener { panel.open() }
     }
 
-    fun setColor(color: Int) {
-        paint.color = color
-        paint.alpha = HALF_SEEN
+    /** The window has to stay, because only a window hears that the keyboard is gone again. */
+    var isHidden = false
+        private set
+
+    fun show(settings: PanelSettings, accent: Int) {
+        this.settings = settings
+        paint.color = when (settings.handle.color) {
+            HandleColor.ACCENT -> accent
+            HandleColor.WHITE -> Color.WHITE
+            HandleColor.GREY -> Color.GRAY
+        }
+        paint.alpha = settings.handle.opacity * OPAQUE / PERCENT
+        hideOrShow()
         invalidate()
+    }
+
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            isTyping = insets.isVisible(WindowInsets.Type.ime())
+            isFullScreen = !insets.isVisible(WindowInsets.Type.statusBars())
+            hideOrShow()
+        }
+        return super.onApplyWindowInsets(insets)
+    }
+
+    private fun hideOrShow() {
+        val hides = settings.hideWithKeyboard &&
+            isTyping ||
+            settings.hideInFullScreen &&
+            isFullScreen
+        if (hides == isHidden) return
+        isHidden = hides
+        onHiddenChange()
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -58,15 +94,23 @@ internal class HandleView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val visible = VISIBLE_WIDTH_DP * density
-        val end = width.toFloat()
-        canvas.drawRoundRect(end - visible, 0f, end, height.toFloat(), visible, visible, paint)
+        val visible = settings.handle.visibleWidth * density
+        val left = if (settings.handle.side == PanelSide.LEFT) 0f else width - visible
+        canvas.drawRoundRect(
+            left,
+            0f,
+            left + visible,
+            height.toFloat(),
+            visible,
+            visible,
+            paint
+        )
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         // The window stays where it is, so the numbers of the screen tell the way of the finger.
-        val inward = downX - event.rawX
+        val inward = inward(event.rawX - downX)
         speed?.addMovement(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> start(event)
@@ -76,6 +120,9 @@ internal class HandleView(
         }
         return true
     }
+
+    private fun inward(toTheRight: Float) =
+        if (settings.handle.side == PanelSide.LEFT) toTheRight else -toTheRight
 
     private fun start(event: MotionEvent) {
         downX = event.rawX
@@ -90,7 +137,7 @@ internal class HandleView(
 
     private fun end(inward: Float) {
         speed?.computeCurrentVelocity(A_SECOND)
-        when (pull?.opensAt(inward, inwardSpeed = -(speed?.xVelocity ?: 0f))) {
+        when (pull?.opensAt(inward, inwardSpeed = inward(speed?.xVelocity ?: 0f))) {
             true -> panel.open()
             false -> panel.close()
             null -> Unit

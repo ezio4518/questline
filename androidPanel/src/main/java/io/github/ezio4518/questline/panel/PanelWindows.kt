@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.panel
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
@@ -11,10 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
+import io.github.ezio4518.questline.core.model.HandleSettings
+import io.github.ezio4518.questline.core.model.PanelSettings
+import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.feature.panel.PanelState
 import io.github.ezio4518.questline.feature.panel.panelWidth
 
-private const val FROM_THE_TOP = 0.4f
+/** Android tells a window without focus about the keyboard only with the second flag. */
+private const val HANDLE_FLAGS =
+    LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_ALT_FOCUSABLE_IM
 
 /**
  * The two windows above all apps: the handle, which is always there, and the panel.
@@ -30,7 +36,12 @@ internal class PanelWindows(private val context: Context) {
     val viewModelStoreOwner: ViewModelStoreOwner get() = owner
 
     private val root = PanelRoot(context).apply { visibility = View.GONE }
-    private val handle = HandleView(context, state, ::widthOfPanel)
+    private val handle = HandleView(context, state, ::widthOfPanel) {
+        // Android is still handing out the insets that this change comes from.
+        root.post(::placeHandle)
+    }
+    private var place = HandleSettings()
+    private var isAdded = false
 
     fun show(onBack: () -> Unit, content: @Composable () -> Unit) {
         root.onBack = onBack
@@ -38,14 +49,21 @@ internal class PanelWindows(private val context: Context) {
         root.addView(ComposeView(context).apply { setContent(content) })
         manager.addView(handle, handleParams())
         manager.addView(root, panelParams())
+        isAdded = true
     }
 
-    fun setHandleColor(color: Int) = handle.setColor(color)
+    fun showHandle(settings: PanelSettings, accent: Int) {
+        place = settings.handle
+        handle.show(settings, accent)
+        placeHandle()
+    }
 
-    /** After a turn of the phone, the same part of the height is another number. */
-    fun placeHandle() = manager.updateViewLayout(handle, handleParams())
+    private fun placeHandle() {
+        if (isAdded) manager.updateViewLayout(handle, handleParams())
+    }
 
     fun remove() {
+        isAdded = false
         manager.removeView(root)
         manager.removeView(handle)
         owner.stop()
@@ -60,12 +78,17 @@ internal class PanelWindows(private val context: Context) {
         return panelWidth((metrics.widthPixels / metrics.density).dp).value * metrics.density
     }
 
-    private fun handleParams() = overlay(LayoutParams.FLAG_NOT_FOCUSABLE).apply {
+    @SuppressLint("RtlHardcoded") // The side is one of the phone, in every language.
+    private fun handleParams() = overlay(HANDLE_FLAGS).apply {
         val metrics = context.resources.displayMetrics
-        width = (HANDLE_WIDTH_DP * metrics.density).toInt()
-        height = (HANDLE_LENGTH_DP * metrics.density).toInt()
-        gravity = Gravity.TOP or Gravity.END
-        y = (metrics.heightPixels * FROM_THE_TOP).toInt()
+        width = (place.touchWidth * metrics.density).toInt()
+        height = (place.length * metrics.density).toInt()
+        gravity = Gravity.TOP or if (place.side == PanelSide.LEFT) Gravity.LEFT else Gravity.RIGHT
+        y = handleTop(metrics.heightPixels, height, place.position)
+        if (handle.isHidden) {
+            alpha = 0f
+            this.flags = this.flags or LayoutParams.FLAG_NOT_TOUCHABLE
+        }
     }
 
     @Suppress("DEPRECATION") // The new way, setDecorFitsSystemWindows, needs an activity.
