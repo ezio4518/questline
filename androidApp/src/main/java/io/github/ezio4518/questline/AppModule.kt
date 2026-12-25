@@ -5,14 +5,15 @@ import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.data.openSettingsRepository
 import io.github.ezio4518.questline.core.data.openTaskRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
+import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
 import io.github.ezio4518.questline.feature.settings.SettingsViewModel
-import io.github.ezio4518.questline.feature.shell.PromptsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
 import io.github.ezio4518.questline.feature.vault.VaultViewModel
@@ -39,7 +40,7 @@ val appModule = module {
     viewModel { UpcomingViewModel(get()) }
     viewModel { VaultViewModel(get()) }
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
-    viewModel { PromptsViewModel(get(), get()) }
+    viewModel { PromptsViewModel(get(), get(), Surface.APP) }
     viewModel { SettingsViewModel(get(), get()) }
 }
 

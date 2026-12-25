@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.compose.runtime.Immutable
 import io.github.ezio4518.questline.core.data.Decision

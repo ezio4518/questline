@@ -20,6 +20,9 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.details.DetailsRoute
+import io.github.ezio4518.questline.feature.prompts.MessageBar
+import io.github.ezio4518.questline.feature.prompts.Prompts
+import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
@@ -39,6 +42,7 @@ private sealed interface Screen {
 fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = koinViewModel()) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     val openTask by prompts.openTask.collectAsStateWithLifecycle()
+    val prompt by prompts.prompt.collectAsStateWithLifecycle()
     val message by prompts.message.collectAsStateWithLifecycle()
     val screen = @Composable { screen: Screen ->
         ScreenContent(screen, onAction = prompts::act, onTaskClose = prompts::closeTask) {
@@ -60,7 +64,7 @@ fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = ko
             onBack = { if (openTask == null) tab = Tab.TODAY else prompts.closeTask() }
         )
     }
-    Prompts()
+    Prompts(prompt, prompts::answer)
 }
 
 @Composable

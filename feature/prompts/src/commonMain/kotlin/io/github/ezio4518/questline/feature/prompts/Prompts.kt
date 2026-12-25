@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -7,36 +7,35 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ezio4518.questline.feature.components.DateDialog
-import org.koin.compose.viewmodel.koinViewModel
 
 /** The open question, above whatever screen is there. */
 @Composable
-internal fun Prompts(modifier: Modifier = Modifier, viewModel: PromptsViewModel = koinViewModel()) {
-    val current by viewModel.prompt.collectAsStateWithLifecycle()
-    val prompt = current
+fun Prompts(prompt: Prompt?, onAnswer: (PromptAnswer) -> Unit, modifier: Modifier = Modifier) {
+    val close = { onAnswer(PromptAnswer.Close) }
     // Without the key, a second Final Boss would come up in the sheet that is still closing.
     key(prompt?.let { it::class to it.id }) {
         when (prompt) {
             is Prompt.ConfirmPush -> ConfirmPushSheet(
                 prompt = prompt,
-                onPush = { viewModel.confirmPush(prompt.id) },
-                onKeep = viewModel::close,
+                onPush = { onAnswer(PromptAnswer.Push(prompt.id)) },
+                onKeep = close,
                 modifier = modifier
             )
 
-            is Prompt.FinalBoss ->
-                FinalBossSheet(prompt, { viewModel.decide(prompt.id, it) }, modifier)
+            is Prompt.FinalBoss -> FinalBossSheet(
+                prompt = prompt,
+                onChoice = { onAnswer(PromptAnswer.Choose(prompt.id, it)) },
+                modifier = modifier
+            )
 
             is Prompt.PickDate -> DateDialog(
                 selected = prompt.planned,
                 first = prompt.today,
-                onPick = { viewModel.pickDate(prompt.id, it) },
-                onDismiss = viewModel::close,
+                onPick = { onAnswer(PromptAnswer.Date(prompt.id, it)) },
+                onDismiss = close,
                 modifier = modifier
             )
 
