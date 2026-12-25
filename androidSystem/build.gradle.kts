@@ -14,5 +14,6 @@ dependencies {
     implementation(project(":core:notices"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.koin.android)
 }

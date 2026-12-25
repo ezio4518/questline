@@ -186,6 +186,8 @@ task changed · alarm rings · boot · update · clock or time zone changed · p
                         └► next one ─────────────────► AlarmClock
 ```
 
+- The alarm is never set later than the next day boundary, so `tick()` also turns the day (`Command.StartDay`) with the app closed. `DAY_OPENED LATE_S=…` in the log tells how late it was.
+- `DayCheck` (WorkManager, every 6 hours) calls `tick()` too. Android deletes the alarms when the user takes the permission back, and sends no broadcast then.
 - Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user has to give. Google Play keeps `USE_EXACT_ALARM` for alarm clocks and calendars. Without it the alarm still comes (`setAndAllowWhileIdle`), only later.
 - What was said and what is snoozed is in the file `notices`, which the backup leaves out.
 - Rollover job: run at boundary; on any app/service start, `ensureRolledOver(today)` (covers killed alarms, 2+ missed days → catch-up path).

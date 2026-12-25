@@ -2,9 +2,12 @@ package io.github.ezio4518.questline.core.notices
 
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.data.Snapshot
+import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.info
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.Notice
 import io.github.ezio4518.questline.core.rules.Planned
 import io.github.ezio4518.questline.core.rules.agenda
@@ -23,7 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private enum class Event { NOTICES_DUE }
+private enum class Event { NOTICES_DUE, DAY_OPENED }
 
 private enum class Field { COUNT, LATE_S }
 
@@ -63,7 +66,7 @@ class NoticeEngine(
     }
 
     private suspend fun update(change: (NoticeLog) -> NoticeLog) = oneAtATime.withLock {
-        val (state, now) = quests.snapshots.first()
+        val (state, now) = openedDay()
         val log = change(store.read())
         val (past, coming) = agenda(state, now, log.snoozed).partition { it.at <= now.instant }
 
@@ -82,10 +85,26 @@ class NoticeEngine(
         }
         val lastSound = say(due, log.lastSound, now.instant)
 
-        val next = coming.minOfOrNull { it.at }
+        val next = coming.minOfOrNull { it.at }?.coerceAtMost(now.nextDayStart) ?: now.nextDayStart
         val stillSnoozed = coming.mapNotNull { (it.notice as? Notice.Reminder)?.task?.id }
         store.write(NoticeLog(next, log.snoozed.filterKeys(stillSnoozed::contains), lastSound))
         alarm.wakeAt(next)
+    }
+
+    /** The first tick after the day boundary moves on what yesterday left behind. */
+    private suspend fun openedDay(): Snapshot {
+        val before = quests.snapshots.first()
+        val opened = before.state.day.lastRolloverDate
+        if (opened != null && opened >= before.now.today) return before
+
+        quests.send(Command.StartDay, Surface.NOTIFICATION)
+        val after = quests.snapshots.first()
+        if (after.state.day.lastRolloverDate == after.now.today) {
+            logger.info(Event.DAY_OPENED) {
+                put(Field.LATE_S, (after.now.instant - after.now.dayStart).inWholeSeconds)
+            }
+        }
+        return after
     }
 
     /** Returns when the last sound was. */

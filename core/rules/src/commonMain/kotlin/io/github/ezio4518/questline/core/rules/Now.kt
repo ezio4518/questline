@@ -28,6 +28,10 @@ data class Now(val instant: Instant, val zone: TimeZone, val dayBoundary: LocalT
     val tomorrow: LocalDate
         get() = today.plus(1, DateTimeUnit.DAY)
 
+    /** When [today] began. */
+    val dayStart: Instant
+        get() = dayStart(today)
+
     /** When the next rollover is due. */
     val nextDayStart: Instant
         get() = dayStart(tomorrow)
