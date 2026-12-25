@@ -17,10 +17,12 @@ import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.notices.NoticeAction
 import io.github.ezio4518.questline.core.notices.NoticeButton
 import io.github.ezio4518.questline.core.notices.NoticeCard
+import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.core.rules.Notice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -29,6 +31,9 @@ import org.koin.core.context.GlobalContext
 
 private const val GYM = "Gym"
 private const val WAIT_MS = 5_000L
+
+/** Never in the future. The app takes the reminder of a later time away again. */
+private val DAY_START = LocalTime(hour = 4, minute = 0)
 
 /** The buttons of a real notification. That it comes on time is for the tests of the engine. */
 class ReminderFlowTest {
@@ -80,6 +85,9 @@ class ReminderFlowTest {
     }
 
     private fun remindOf(title: String, action: NoticeAction) {
+        data.changeTo(title) { copy(reminderTime = DAY_START) }
+        // A tick from before the change would take the notification away again.
+        runBlocking { GlobalContext.get().get<NoticeEngine>().tick() }
         val card = NoticeCard(
             notice = Notice.Reminder(task(title)),
             title = title,
