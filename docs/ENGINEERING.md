@@ -29,7 +29,7 @@
 | Shared core | **Kotlin Multiplatform** | Rules/data/sync shared Android↔iOS with native interop | Shared-nothing twin apps |
 | UI | **Jetpack Compose** (Android) / **Compose Multiplatform** (iOS app screens, V1.5) | §11 rule 5: surfaces share components; one row composable serves app + panel + (later) iOS | XML views, SwiftUI for main screens |
 | Design system | Material 3 + Material You dynamic color (API 31+), brand fallback | §8 | Custom DS from scratch |
-| Local DB | **Room (KMP artifacts, 2.7+, verify)** | Source of truth; KMP-ready; best Android tooling | SQLDelight (fine too — fallback if Room-KMP irritates) |
+| Local DB | **Room 3** (`androidx.room3`; Room 2 is deprecated) | Source of truth; KMP-ready; best Android tooling | SQLDelight (fine too — fallback if Room-KMP irritates) |
 | Prefs | DataStore (KMP) | Settings + wording mode + day boundary | SharedPreferences |
 | Time | kotlinx-datetime | All day-boundary/TZ math in shared, testable code | java.time directly in shared code |
 | Networking | Ktor client | KMP-native; used for Calendar REST | Retrofit (Android-only) |

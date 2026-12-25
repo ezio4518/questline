@@ -1,6 +1,6 @@
 # Data model, version 1
 
-The entities in `core/model`, as they will become tables in Stage 5 (Room) and Stage 8 (Supabase). Where this differs from the draft schema in `docs/ENGINEERING.md` section 2, this file is newer. The differences are listed at the end.
+The entities in `core/model`, as tables in Room (`core/data`) and, from Stage 8, in Supabase. Where this differs from the draft schema in `docs/ENGINEERING.md` section 2, this file is newer. The differences are listed at the end.
 
 ```mermaid
 erDiagram
@@ -32,6 +32,8 @@ erDiagram
         text source
         text sourceId
         instant createdAt
+        instant updatedAt
+        instant deletedAt "a deleted row stays, for the sync"
     }
     PUSH_EVENT {
         text id PK
@@ -40,6 +42,8 @@ erDiagram
         date fromDate
         date toDate
         bool auto
+        instant updatedAt
+        instant deletedAt
     }
     CHECKLIST_ITEM {
         text id PK
@@ -47,6 +51,8 @@ erDiagram
         text title
         text rank
         bool done
+        instant updatedAt
+        instant deletedAt
     }
     EVENT_ITEM {
         text id PK
@@ -101,14 +107,19 @@ erDiagram
 
 Two phones that add items before they sync can still end up with more than 20. The rule then only stops new ones.
 
-## Indexes to add in Stage 5
+## How it is stored
 
-| Index | For |
-|---|---|
-| Task (`plannedDate`, `tier`, `rank`) | Today, Upcoming and the rollover |
-| Task (`repeatOf`) | Taking back a finished repeat |
-| PushEvent (`taskId`, `at`) | The push history of a task |
-| ChecklistItem (`taskId`, `rank`) | The checklist of a task |
+- `EVENT_ITEM` comes in Stage 7 and `SYNC_STATE` in Stages 7 and 8. The other tables are in version 1.
+- A date is text (`2026-12-25`), so it sorts by day. An instant is a number of milliseconds.
+- Each version of the tables is saved as JSON in `core/data/schemas`. A released version never changes. A change to the tables is a new version with a migration.
+
+| Index | Name | For |
+|---|---|---|
+| Task (`plannedDate`, `tier`, `rank`) | `idx_task_day_tier_rank` | Today and Upcoming, once they have queries of their own |
+| Task (`updatedAt`) | `idx_task_updated` | What the sync has to upload (Stage 8) |
+| Task (`repeatOf`) | `idx_task_repeat_of` | The foreign key: SQLite looks for repeats when a task's row is replaced |
+| PushEvent (`taskId`, `at`) | `idx_pushevent_task_at` | The push history of a task, and its foreign key |
+| ChecklistItem (`taskId`, `rank`) | `idx_checklist_task_rank` | The checklist of a task, and its foreign key |
 
 Postgres must sort `rank` with `COLLATE "C"`, as SQLite does by default.
 
@@ -123,4 +134,4 @@ Postgres must sort `rank` with `COLLATE "C"`, as SQLite does by default.
 | none | `needsDecision`, `overdue`, `untouchedDays`, `repeatOf` | Final Boss, the red tag, Bonus to Vault, and Undo of a repeat need them |
 | none | `SyncState` | A sync that knows its place asks only for what changed. It has no class in `core/model`, because no rule reads it. Google's cursor is its `syncToken`, and it comes in Stage 7. The cursor for Supabase comes in Stage 8 |
 | none | `DayState`, `DayRecord` | Rollover once a day, Catch-up and the streak need them |
-| `updatedAt`, `deletedAt` | not in the model | They belong to storage and sync, so the Room entity gets them in Stage 5 |
+| `updatedAt`, `deletedAt` | not in the model | They belong to storage and sync, so only the Room entities have them |
