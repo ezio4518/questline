@@ -48,6 +48,9 @@ interface Words {
     val finalBossTitle: String
     val finalBossHint: String
 
+    /** The headline of a reminder. */
+    fun reminder(title: String): String
+
     val today: String get() = "Today"
     val upcoming: String get() = "Upcoming"
     val upcomingDetail: String get() = "The next 7 days and later. Hold a task to drag it."

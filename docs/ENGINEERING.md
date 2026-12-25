@@ -71,6 +71,7 @@ questline/
 │   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
 │   ├── analytics  # events from what the rules decided, never with text; port for the vendor
 │   ├── logging    # Logger interface; androidApp binds the implementation
+│   ├── notices    # says what is due and sets the one alarm; ports for the phone
 │   ├── testing    # repository without a database, clock that a test moves; only for tests
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
 ├── feature/       # shared Compose UI (screens + components)
@@ -174,6 +175,19 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 
 - Channels per type (7 from §9) → per-type toggles map to channels; 6/day ceiling + 5-min grouping enforced in `rules` before posting.
 - Reminders + day-boundary rollover: exact alarms; reschedule on boot/TZ change/settings change.
+- `rules.agenda(state, now)` lists every notice with its time. `core/notices` `NoticeEngine` says what is due and sets **one** alarm for what comes next, because any change of a task can move all that follows. `androidSystem` holds the Android side: alarm, channels, buttons, permissions.
+
+```
+task changed · alarm rings · boot · update · clock or time zone changed · permission given
+                                   │
+                                   ▼
+                          NoticeEngine.tick()
+                 agenda ─► due since the last alarm? ─► Notifier
+                        └► next one ─────────────────► AlarmClock
+```
+
+- Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user has to give. Google Play keeps `USE_EXACT_ALARM` for alarm clocks and calendars. Without it the alarm still comes (`setAndAllowWhileIdle`), only later.
+- What was said and what is snoozed is in the file `notices`, which the backup leaves out.
 - Rollover job: run at boundary; on any app/service start, `ensureRolledOver(today)` (covers killed alarms, 2+ missed days → catch-up path).
 
 ## 8. Testing & quality gates

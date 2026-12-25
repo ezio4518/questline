@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Surface
@@ -11,6 +12,10 @@ import io.github.ezio4518.questline.core.data.openSettingsRepository
 import io.github.ezio4518.questline.core.data.openTaskRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.notices.AlarmClock
+import io.github.ezio4518.questline.core.notices.NoticeEngine
+import io.github.ezio4518.questline.core.notices.NoticeLogStore
+import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
@@ -22,6 +27,11 @@ import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
 import io.github.ezio4518.questline.panel.PanelCareOnPhone
 import io.github.ezio4518.questline.panel.PanelLinks
+import io.github.ezio4518.questline.system.NoticeCareOnPhone
+import io.github.ezio4518.questline.system.NoticeLinks
+import io.github.ezio4518.questline.system.PhoneNotifier
+import io.github.ezio4518.questline.system.StoredNoticeLog
+import io.github.ezio4518.questline.system.SystemAlarm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,13 +51,25 @@ val appModule = module {
     single { AnalyticsTracker(get(), get(), get()) }
     single<PanelLinks> { PanelLinks { task -> androidContext().appIntent(task) } }
     single { PanelCareOnPhone(androidContext()) } bind PanelCare::class
+    single<NoticeCare> { NoticeCareOnPhone(androidContext(), get()) }
+    single<NoticeLinks> { LinksToApp(androidContext()) }
+    single<NoticeLogStore> { StoredNoticeLog(androidContext()) }
+    single<AlarmClock> { SystemAlarm(androidContext()) }
+    single<Notifier> { PhoneNotifier(androidContext(), get()) }
+    single { NoticeEngine(get(), get(), get(), get(), get(), get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { UpcomingViewModel(get()) }
     viewModel { VaultViewModel(get()) }
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
-    viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get()) }
+}
+
+private class LinksToApp(private val context: Context) : NoticeLinks {
+    override fun toTask(id: TaskId) = context.appIntent(id)
+
+    override fun toPush(id: TaskId) = context.pushIntent(id)
 }
 
 /** The release app has nowhere to send events to yet. */
@@ -57,5 +79,6 @@ private fun analytics(context: Context): Analytics =
 private fun aboutApp(context: Context) = AboutApp(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
     hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-    handleCanHide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    handleCanHide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
+    alarmsNeedPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 )

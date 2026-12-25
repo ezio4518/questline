@@ -2,6 +2,7 @@ package io.github.ezio4518.questline.feature.settings
 
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.ThemeMode
+import io.github.ezio4518.questline.core.testing.FakeNoticeCare
 import io.github.ezio4518.questline.core.testing.FakePanelCare
 import io.github.ezio4518.questline.core.testing.InMemorySettingsRepository
 import kotlin.test.AfterTest
@@ -32,7 +33,8 @@ class SettingsViewModelTest {
     fun aLostChangeIsShownUntilTheNextOneIsSaved() = runTest(main) {
         val repository = InMemorySettingsRepository()
         val about = AboutApp("1.0", hasWallpaperColors = false)
-        val viewModel = SettingsViewModel(repository, FakePanelCare(), about, main)
+        val viewModel =
+            SettingsViewModel(repository, FakePanelCare(), FakeNoticeCare(), about, main)
         backgroundScope.launch { viewModel.state.collect() }
         fun choose(theme: ThemeMode) {
             viewModel.change { it.copy(theme = theme) }

@@ -15,7 +15,7 @@ fun SettingsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
-        viewModel.checkPanel()
+        viewModel.checkPhone()
         onPauseOrDispose {}
     }
     state?.let {
@@ -24,6 +24,8 @@ fun SettingsRoute(
             onChange = viewModel::change,
             onPanelAsk = viewModel::askForPanel,
             onBatteryOpen = viewModel::openBatterySettings,
+            onNoticesOpen = viewModel::openNotificationSettings,
+            onAlarmsOpen = viewModel::openAlarmSettings,
             modifier = modifier,
             messageBar = messageBar
         )
