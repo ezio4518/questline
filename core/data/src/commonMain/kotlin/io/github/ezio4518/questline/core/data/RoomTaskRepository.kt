@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import io.github.ezio4518.questline.core.model.DayState
 import io.github.ezio4518.questline.core.model.PushEvent
+import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.rules.AddPush
 import io.github.ezio4518.questline.core.rules.CloseDay
@@ -36,9 +37,9 @@ internal class RoomTaskRepository(private val database: QuestlineDatabase) : Tas
     override fun pushHistory(id: TaskId): Flow<List<PushEvent>> =
         taskDao.pushHistory(id.value).map { pushes -> pushes.map { it.toModel() } }
 
-    override suspend fun run(command: Command, context: RuleContext): Decision =
+    override suspend fun run(command: Command, settings: Settings, context: RuleContext): Decision =
         database.withWriteTransaction {
-            val before = read()
+            val before = read().copy(settings = settings)
             val effects = decide(before, command, context)
             effects.filterIsInstance<Effect.Change>().forEach { save(it, context.now.instant) }
             Decision(command, before, effects, context.now.today)

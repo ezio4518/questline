@@ -4,6 +4,7 @@ import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Snapshot
 import io.github.ezio4518.questline.core.data.Surface
+import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.NewTask
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 private val TODAY = LocalDate(2026, 12, 25)
 
@@ -154,5 +156,30 @@ class QuestsTest {
         val task = repository.state.value.tasks.single()
         assertEquals(LocalDate(2026, 12, 26), task.plannedDate)
         assertEquals(1, task.pushCount)
+    }
+
+    @Test
+    fun aNewSettingCountsAtOnce() = runTest {
+        val settings = InMemorySettingsRepository()
+        val quests = testQuests(repository, backgroundScope, clock, settings = settings)
+        quests.send(add("Gym"))
+        val id = repository.state.value.tasks.single().id
+
+        settings.update { it.copy(rules = Settings(escalation = false, mainQuestCap = 3)) }
+        quests.send(Command.Push(id))
+
+        assertEquals(0, repository.state.value.tasks.single().pushCount)
+        assertEquals(3, quests.snapshots.first().state.settings.mainQuestCap)
+    }
+
+    @Test
+    fun aLaterDayBoundaryKeepsTheOldDay() = runTest {
+        val settings = InMemorySettingsRepository()
+        val quests = testQuests(repository, backgroundScope, clock, settings = settings)
+        assertEquals(TODAY, quests.today())
+
+        settings.update { it.copy(rules = Settings(dayBoundary = LocalTime(13, 0))) }
+
+        assertEquals(LocalDate(2026, 12, 24), quests.today())
     }
 }

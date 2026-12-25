@@ -1,7 +1,9 @@
 package io.github.ezio4518.questline
 
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.TaskRepository
+import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.SaveTask
@@ -15,12 +17,13 @@ import org.koin.core.context.GlobalContext
 
 /**
  * Fills the app's own database before the screen opens: 4 Main Quest tasks with 1 of them done, and
- * a Bonus Quest.
+ * a Bonus Quest. The settings are the default ones.
  */
 class SampleTasks : ExternalResource() {
     private val quests: Quests get() = GlobalContext.get().get()
 
     override fun before() = runBlocking {
+        GlobalContext.get().get<SettingsRepository>().update { AppSettings() }
         for (task in quests.snapshots.first().state.tasks) quests.send(Command.Delete(task.id))
         quests.send(Command.OpenApp)
         for (title in listOf(

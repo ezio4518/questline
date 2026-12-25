@@ -11,10 +11,12 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":feature:components"))
             implementation(project(":feature:today"))
+            implementation(project(":feature:settings"))
             api(libs.lifecycle.viewmodel)
             implementation(libs.lifecycle.viewmodel.savedstate)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.koin.compose.viewmodel)
+            implementation(libs.navigation3.ui)
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))

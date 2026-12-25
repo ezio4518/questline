@@ -1,8 +1,13 @@
 package io.github.ezio4518.questline
 
+import android.content.Context
+import android.os.Build
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.openSettingsRepository
 import io.github.ezio4518.questline.core.data.openTaskRepository
 import io.github.ezio4518.questline.core.logging.Logger
+import io.github.ezio4518.questline.feature.settings.AboutApp
+import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.shell.PromptsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.logging.LogcatLogger
@@ -18,7 +23,15 @@ val appModule = module {
     single<Logger> { LogcatLogger() }
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { openTaskRepository(androidContext()) }
-    single { Quests(get(), get(), get()) }
+    single { openSettingsRepository(androidContext(), get()) }
+    single { Quests(get(), get(), get(), get()) }
+    single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { PromptsViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get(), get()) }
 }
+
+private fun aboutApp(context: Context) = AboutApp(
+    version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
+    hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+)

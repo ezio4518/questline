@@ -1,6 +1,7 @@
 package io.github.ezio4518.questline.core.testing
 
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.TaskRepository
 import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.Logger
@@ -27,5 +28,6 @@ fun testQuests(
     scope: CoroutineScope,
     clock: Clock,
     zone: TimeZone = TimeZone.UTC,
-    logger: Logger = RecordingLogger()
-) = Quests(repository, scope, logger, clock) { zone }
+    logger: Logger = RecordingLogger(),
+    settings: SettingsRepository = InMemorySettingsRepository()
+) = Quests(repository, settings, scope, logger, clock) { zone }

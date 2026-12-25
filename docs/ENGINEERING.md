@@ -31,6 +31,7 @@
 | Design system | Material 3 + Material You dynamic color (API 31+), brand fallback | §8 | Custom DS from scratch |
 | Local DB | **Room 3** (`androidx.room3`; Room 2 is deprecated) | Source of truth; KMP-ready; best Android tooling | SQLDelight (fine too — fallback if Room-KMP irritates) |
 | Prefs | DataStore (KMP) | Settings + wording mode + day boundary | SharedPreferences |
+| Navigation | Navigation 3 (JetBrains' multiplatform build) | The open screens are a plain list that we own; each tab keeps its state | Navigation 2 (routes as strings, the list is hidden inside) |
 | Time | kotlinx-datetime | All day-boundary/TZ math in shared, testable code | java.time directly in shared code |
 | Networking | Ktor client | KMP-native; used for Calendar REST | Retrofit (Android-only) |
 | DI | Koin (or manual DI in core) | Lightweight, KMP-compatible | Hilt (Android-only, blocks shared modules) |
@@ -72,7 +73,8 @@ questline/
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
 ├── feature/       # shared Compose UI (screens + components)
 │   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
-│   ├── shell      # what is above every screen: Undo bar, push confirm, Final Boss, calendar
+│   ├── shell      # tabs and navigation, and what is above every screen: Undo bar, push confirm,
+│   │              # Final Boss, calendar
 │   ├── today / vault / upcoming / rituals / onboarding / settings
 ├── androidApp/    # activity, DI wiring
 ├── androidPanel/  # overlay service, handle window, panel window, panel health

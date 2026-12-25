@@ -25,14 +25,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-
-private enum class Event { CHANGE_NOT_SAVED }
 
 /** The tasks and the clock at one moment. */
 data class Snapshot(val state: State, val now: Now)
@@ -57,29 +56,33 @@ sealed interface CommandResult {
  */
 class Quests(
     private val repository: TaskRepository,
+    settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val logger: Logger,
     private val clock: Clock = Clock.System,
     private val zone: () -> TimeZone = TimeZone::currentSystemDefault
 ) {
+    private val ruleSettings = settings.settings.map { it.rules }.distinctUntilChanged()
     private val oneAtATime = Mutex()
     private val mutableResults = MutableSharedFlow<CommandResult>(extraBufferCapacity = BUFFER)
 
     val results: SharedFlow<CommandResult> = mutableResults.asSharedFlow()
 
     /** Again after every change, and every minute for the texts that count down. */
-    val snapshots: Flow<Snapshot> = combine(repository.state, everyMinute()) { state, _ ->
-        Snapshot(state, now(state.settings))
-    }
+    val snapshots: Flow<Snapshot> =
+        combine(repository.state, ruleSettings, everyMinute()) { state, settings, _ ->
+            Snapshot(state.copy(settings = settings), now(settings))
+        }
 
     fun pushHistory(id: TaskId): Flow<List<PushEvent>> = repository.pushHistory(id)
 
-    suspend fun today(): LocalDate = now(settings()).today
+    suspend fun today(): LocalDate = now(ruleSettings.first()).today
 
     /** Commands are carried out in the order in which they were sent. */
     suspend fun send(command: Command, surface: Surface = Surface.APP): CommandResult = finish {
-        val context = RuleContext(now(settings())) { Uuid.random().toString() }
-        CommandResult.Saved(repository.run(command, context), surface)
+        val settings = ruleSettings.first()
+        val context = RuleContext(now(settings)) { Uuid.random().toString() }
+        CommandResult.Saved(repository.run(command, settings, context), surface)
     }.also { mutableResults.emit(it) }
 
     /** Takes [decision] back. It fits only a short time after it, as the 5 second Undo does. */
@@ -108,8 +111,6 @@ class Quests(
         logger.error(Event.CHANGE_NOT_SAVED, e)
         CommandResult.Failed
     }
-
-    private suspend fun settings() = Settings()
 
     private fun now(settings: Settings) = Now(clock.now(), zone(), settings.dayBoundary)
 
