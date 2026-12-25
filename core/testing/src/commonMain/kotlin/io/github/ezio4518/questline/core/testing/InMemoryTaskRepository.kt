@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.testing
 import io.github.ezio4518.questline.core.data.Decision
 import io.github.ezio4518.questline.core.data.TaskRepository
 import io.github.ezio4518.questline.core.model.PushEvent
+import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.Effect
@@ -24,8 +25,8 @@ class InMemoryTaskRepository(start: State = State()) : TaskRepository {
     override fun pushHistory(id: TaskId): Flow<List<PushEvent>> =
         state.map { state -> state.pushes.filter { it.taskId == id }.sortedBy { it.at } }
 
-    override suspend fun run(command: Command, context: RuleContext): Decision {
-        val before = state.value
+    override suspend fun run(command: Command, settings: Settings, context: RuleContext): Decision {
+        val before = state.value.copy(settings = settings)
         val effects = decide(before, command, context)
         save(effects.filterIsInstance<Effect.Change>(), context.now.instant)
         return Decision(command, before, effects, context.now.today)

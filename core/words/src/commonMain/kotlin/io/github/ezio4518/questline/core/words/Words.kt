@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.words
 import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.model.WordingMode
 
 /**
  * Every text of the app. A wording mode is one object that fills all of this in, so a new mode or
@@ -45,6 +46,7 @@ interface Words {
     val finalBossTitle: String
     val finalBossHint: String
 
+    val today: String get() = "Today"
     val emptyTier: String get() = "Nothing here"
     val overdue: String get() = "Overdue"
     val calendarExpired: String get() = "Calendar needs reconnecting"
@@ -76,8 +78,8 @@ interface Words {
     fun removeToken(token: String): String = "Remove $token"
 }
 
-/** The user's choice in Settings. */
-enum class WordingMode(val words: Words) {
-    GEN_Z(GenZWords),
-    CLASSIC(ClassicWords)
-}
+val WordingMode.words: Words
+    get() = when (this) {
+        WordingMode.GEN_Z -> GenZWords
+        WordingMode.CLASSIC -> ClassicWords
+    }

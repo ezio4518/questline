@@ -36,6 +36,7 @@ class TaskRepositoryOnPhoneTest {
 
         openTaskRepository(context, FILE).run(
             Command.Add(NewTask(TaskDetails(title), now.today)),
+            Settings(),
             rules
         )
 

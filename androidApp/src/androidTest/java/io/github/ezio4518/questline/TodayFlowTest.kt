@@ -1,6 +1,5 @@
 package io.github.ezio4518.questline
 
-import android.content.pm.ActivityInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
@@ -41,11 +40,6 @@ class TodayFlowTest {
     @Before
     fun waitForTheTasks() = app.waitForText("Submit visa form")
 
-    private fun turnThePhone() {
-        app.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        app.waitForIdle()
-    }
-
     private fun type(text: String) {
         app.onNodeWithText("Add a quest…").performClick()
         field.performTextInput(text)
@@ -70,7 +64,7 @@ class TodayFlowTest {
     @Test
     fun turningThePhoneKeepsTheChanges() {
         submitVisaForm.performSemanticsAction(SemanticsActions.OnClick)
-        turnThePhone()
+        app.turnThePhone()
 
         app.waitForText("2 of 4 main quests done")
     }
@@ -108,7 +102,7 @@ class TodayFlowTest {
     @Test
     fun typingGoesOnAfterThePhoneIsTurned() {
         type("call the")
-        turnThePhone()
+        app.turnThePhone()
         field.performTextInput(" bank")
 
         app.onNodeWithText("call the bank").assertIsDisplayed()

@@ -11,6 +11,7 @@ import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.PushEvent
 import io.github.ezio4518.questline.core.model.Rank
 import io.github.ezio4518.questline.core.model.RepeatRule
+import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
@@ -60,7 +61,7 @@ class RoomTaskRepositoryTest {
     )
 
     private suspend fun run(command: Command, daysLater: Int = 0) =
-        repository.run(command, context(daysLater))
+        repository.run(command, Settings(), context(daysLater))
 
     private suspend fun state(): State = repository.state.first()
 
@@ -177,7 +178,9 @@ class RoomTaskRepositoryTest {
         withContext(Dispatchers.Default) {
             List(8) { n ->
                 val command = if (n % 2 == 0) Command.OpenApp else Command.StartDay
-                async { repository.run(command, RuleContext(context(1).now) { "push$n" }) }
+                async {
+                    repository.run(command, Settings(), RuleContext(context(1).now) { "push$n" })
+                }
             }.awaitAll()
         }
 
