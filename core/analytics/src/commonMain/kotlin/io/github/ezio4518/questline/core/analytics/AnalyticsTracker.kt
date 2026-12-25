@@ -3,6 +3,8 @@ package io.github.ezio4518.questline.core.analytics
 import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.model.PanelProblem
+import io.github.ezio4518.questline.core.model.PhoneBrand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,6 +36,15 @@ class AnalyticsTracker(
             }
         }
     }
+
+    suspend fun panelHasProblem(problem: PanelProblem, brand: PhoneBrand) = track(
+        listOf(
+            AnalyticsEvent(EventName.PANEL_HEALTH_ISSUE) {
+                put(Property.REASON, problem)
+                put(Property.DEVICE_BRAND, brand)
+            }
+        )
+    )
 
     private suspend fun track(events: List<AnalyticsEvent>) {
         if (events.isNotEmpty() && settings.settings.first().shareUsage) {

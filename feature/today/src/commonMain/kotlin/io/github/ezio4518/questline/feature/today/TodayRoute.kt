@@ -12,8 +12,9 @@ fun TodayRoute(
     viewModel: TodayViewModel,
     onAction: (TaskAction) -> Unit,
     messageBar: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    banner: (@Composable () -> Unit)? = null
 ) {
     val today by viewModel.state.collectAsStateWithLifecycle()
-    today?.let { TodayScreen(it, onAction, viewModel::add, modifier, messageBar) }
+    today?.let { TodayScreen(it, onAction, viewModel::add, modifier, banner, messageBar) }
 }

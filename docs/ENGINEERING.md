@@ -135,9 +135,11 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - Config guard: handle placement clamped to 15–85 % vertical (keeps out of back-gesture corners).
 
 ### 4.4 Survival (risk #4)
-- `START_STICKY`, boot + `MY_PACKAGE_REPLACED` receivers, battery-optimization exemption prompt (onboarding step 5).
-- WorkManager heartbeat (15 min): if service dead → restart + log `panel_health_issue(reason, device_brand)`.
-- Brand fix-guide table (Xiaomi/Oppo/Vivo/Samsung) shipped as data, shown in Panel health.
+- `START_STICKY`, and `PanelStarter` for `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`.
+- `PanelCheck` (WorkManager, every 15 min): starts a missing service again. When Android refuses that, the next start of the app does it.
+- `PanelLife` keeps a mark on disk while the panel runs. A mark that is still there at the next start means that the phone ended it. A restart of the phone, an update and a crash are told apart from that.
+- Every problem is a `panel_health_issue(reason, device_brand)`. Today shows a line only when the user has to act: no permission, or the panel came back only because the app was opened.
+- Panel health in Settings shows the battery limit and the steps for the brand (`PhoneBrand`, `PanelTexts.batterySteps`), and opens the app's page. The steps still need a look on real phones.
 
 ### 4.5 Hide-in rules — honest limits without Accessibility (E5)
 - Keyboard open: the handle's window reads `ime()` visibility (API 30+). Android only sends it to a window with `FLAG_ALT_FOCUSABLE_IM`. S1 passed on Android 17; Xiaomi and Samsung still to be tried.

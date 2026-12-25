@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.data.openSettingsRepository
@@ -13,19 +14,20 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
-import io.github.ezio4518.questline.feature.settings.PanelPermission
 import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
 import io.github.ezio4518.questline.feature.vault.VaultViewModel
 import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
+import io.github.ezio4518.questline.panel.PanelCareOnPhone
 import io.github.ezio4518.questline.panel.PanelLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /** Who gets what. Each `single` is made once, when somebody first asks for it. */
@@ -38,7 +40,7 @@ val appModule = module {
     single { analytics(androidContext()) }
     single { AnalyticsTracker(get(), get(), get()) }
     single<PanelLinks> { PanelLinks { task -> androidContext().appIntent(task) } }
-    single<PanelPermission> { PanelPermissionOnPhone(androidContext()) }
+    single { PanelCareOnPhone(androidContext()) } bind PanelCare::class
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { UpcomingViewModel(get()) }

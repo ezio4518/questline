@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private val logger: Logger by inject()
     private val quests: Quests by inject()
     private val settingsRepository: SettingsRepository by inject()
+    private val panelCare: PanelCare by inject()
     private val prompts: PromptsViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,10 +52,10 @@ class MainActivity : ComponentActivity() {
             put(Field.RESTORED, savedInstanceState != null)
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { quests.keepDayOpen() }
-                launch { keepPanelOn() }
-            }
+            repeatOnLifecycle(Lifecycle.State.STARTED) { quests.keepDayOpen() }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { keepPanelOn() }
         }
         // After a turn of the phone, the intent is still the old one.
         if (savedInstanceState == null) openTaskOf(intent)
@@ -63,16 +65,19 @@ class MainActivity : ComponentActivity() {
             // would flash for a user who chose another one.
             settings?.let {
                 SystemBars(it.isDark(isSystemInDarkTheme()))
-                QuestlineTheme(it) { QuestlineShell() }
+                val health by panelCare.health.collectAsStateWithLifecycle()
+                QuestlineTheme(it) { QuestlineShell(panelProblem = health.problem(it.panel)) }
             }
         }
     }
 
     /** Also after the user came back from the screen with the permission. */
-    private suspend fun keepPanelOn() =
+    private suspend fun keepPanelOn() {
+        panelCare.check()
         settingsRepository.settings.map { it.panel.isOn }.distinctUntilChanged().collect { isOn ->
             if (isOn && canShowPanel()) PanelService.start(this)
         }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

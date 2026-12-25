@@ -5,20 +5,28 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.words.PanelTexts
+import io.github.ezio4518.questline.feature.components.Notice
+import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
+import io.github.ezio4518.questline.feature.components.theme.Spacing
 import io.github.ezio4518.questline.feature.details.DetailsRoute
 import io.github.ezio4518.questline.feature.prompts.MessageBar
 import io.github.ezio4518.questline.feature.prompts.Prompts
@@ -37,15 +45,28 @@ private sealed interface Screen {
     data class Details(val id: String) : Screen
 }
 
-/** The whole app below the theme: the screens, the questions above them and the message bar. */
+/**
+ * The whole app below the theme: the screens, the questions above them and the message bar.
+ *
+ * @param panelProblem is shown on Today and leads to Settings.
+ */
 @Composable
-fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = koinViewModel()) {
+fun QuestlineShell(
+    modifier: Modifier = Modifier,
+    panelProblem: PanelProblem? = null,
+    prompts: PromptsViewModel = koinViewModel()
+) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     val openTask by prompts.openTask.collectAsStateWithLifecycle()
     val prompt by prompts.prompt.collectAsStateWithLifecycle()
     val message by prompts.message.collectAsStateWithLifecycle()
     val screen = @Composable { screen: Screen ->
-        ScreenContent(screen, onAction = prompts::act, onTaskClose = prompts::closeTask) {
+        ScreenContent(
+            screen = screen,
+            banner = panelProblem?.let { { PanelBanner(it, onClick = { tab = Tab.SETTINGS }) } },
+            onAction = prompts::act,
+            onTaskClose = prompts::closeTask
+        ) {
             MessageBar(message, prompts::undo, prompts::forget)
         }
     }
@@ -70,6 +91,7 @@ fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = ko
 @Composable
 private fun ScreenContent(
     screen: Screen,
+    banner: (@Composable () -> Unit)?,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
     messageBar: @Composable () -> Unit
@@ -82,11 +104,23 @@ private fun ScreenContent(
     )
 
     is Screen.OfTab -> when (screen.tab) {
-        Tab.TODAY -> TodayRoute(koinViewModel(), onAction, messageBar)
+        Tab.TODAY -> TodayRoute(koinViewModel(), onAction, messageBar, banner = banner)
         Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
         Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
         Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)
     }
+}
+
+@Composable
+private fun PanelBanner(problem: PanelProblem, onClick: () -> Unit) {
+    val text = PanelTexts.problem(problem) ?: return
+    Notice(
+        text = text,
+        icon = QuestlineIcons.Warning,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(bottom = Spacing.l)
+    )
 }
 
 /** The entry of [screen], or none. What the screen remembers goes away together with its entry. */

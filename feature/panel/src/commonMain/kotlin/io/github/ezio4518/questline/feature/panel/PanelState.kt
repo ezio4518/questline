@@ -15,10 +15,11 @@ private const val MOVE_MS = 250
  * How far the panel is on the screen. It follows the finger, and goes the rest of the way by
  * itself.
  *
+ * @param onOpen the finger let go and the panel stays.
  * @param onShownChange false once the panel is out of sight, so its window can go away.
  */
 @Stable
-class PanelState(private val onShownChange: (Boolean) -> Unit) {
+class PanelState(private val onShownChange: (Boolean) -> Unit, private val onOpen: () -> Unit) {
     /** From 0 for closed to 1 for open. */
     var openness by mutableFloatStateOf(0f)
         private set
@@ -41,6 +42,7 @@ class PanelState(private val onShownChange: (Boolean) -> Unit) {
     fun open() {
         onShownChange(true)
         goal = Goal(1f)
+        onOpen()
     }
 
     fun close() {

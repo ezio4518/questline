@@ -27,7 +27,8 @@ internal enum class EventName {
     TASK_REORDERED,
     CLEAN_SWEEP,
     DAY_CLOSED,
-    WORDING_MODE_CHANGED
+    WORDING_MODE_CHANGED,
+    PANEL_HEALTH_ISSUE
 }
 
 internal enum class Property {
@@ -42,7 +43,9 @@ internal enum class Property {
     MAIN_COUNT,
     MAIN_TOTAL,
     MAIN_DONE,
-    MODE
+    MODE,
+    REASON,
+    DEVICE_BRAND
 }
 
 /** There is no overload for text on purpose. */

@@ -3,7 +3,9 @@ package io.github.ezio4518.questline.feature.settings
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.PanelHealth
 import io.github.ezio4518.questline.core.model.PanelSettings
+import io.github.ezio4518.questline.core.model.PhoneBrand
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
 import io.github.ezio4518.questline.core.words.words
@@ -18,15 +20,15 @@ class SettingsScreenshotTest {
     private fun shoot(
         settings: AppSettings = AppSettings(),
         notSaved: Boolean = false,
-        panelIsAllowed: Boolean = false
+        health: PanelHealth = PanelHealth(isAllowed = false)
     ) = paparazzi.snapshot {
         QuestlineTheme(
             dark = settings.theme != ThemeMode.LIGHT,
             words = settings.wording.words
         ) {
             val about = AboutApp("1.0", hasWallpaperColors = true)
-            val state = SettingsState(settings, about, notSaved, panelIsAllowed)
-            SettingsScreen(state, onChange = {}, onPanelAsk = {})
+            val state = SettingsState(settings, about, notSaved, health)
+            SettingsScreen(state, onChange = {}, onPanelAsk = {}, onBatteryOpen = {})
         }
     }
 
@@ -46,7 +48,10 @@ class SettingsScreenshotTest {
     @Test
     fun withTheHandle() {
         paparazzi.unsafeUpdateConfig(TALL.copy(screenHeight = 5000))
-        shoot(AppSettings(panel = PanelSettings(isOn = true)), panelIsAllowed = true)
+        shoot(
+            AppSettings(panel = PanelSettings(isOn = true)),
+            health = PanelHealth(isSpared = false, wasStopped = true, brand = PhoneBrand.XIAOMI)
+        )
     }
 
     @Test

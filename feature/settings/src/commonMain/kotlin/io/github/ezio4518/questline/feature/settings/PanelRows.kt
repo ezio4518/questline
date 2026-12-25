@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.HandleSettings
+import io.github.ezio4518.questline.core.model.PanelHealth
+import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.words.PanelTexts
@@ -16,23 +18,30 @@ import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.RowGroup
 import io.github.ezio4518.questline.feature.components.SliderRow
 import io.github.ezio4518.questline.feature.components.SwitchRow
+import io.github.ezio4518.questline.feature.components.ValueRow
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 
 /** The switch of the edge panel, and the handle once there is one to look at. */
 @Composable
-internal fun PanelRows(state: SettingsState, onChange: OnChange, onAsk: () -> Unit) {
+internal fun PanelRows(
+    state: SettingsState,
+    onChange: OnChange,
+    onAsk: () -> Unit,
+    onBatteryOpen: () -> Unit
+) {
     val panel = state.settings.panel
+    val health = state.panelHealth
     RowGroup(PanelTexts.TITLE) {
         SwitchRow(
             title = PanelTexts.TITLE,
             checked = panel.isOn,
             onCheckedChange = { on ->
                 onChange.panel { it.copy(isOn = on) }
-                if (on && !state.panelIsAllowed) onAsk()
+                if (on && !health.isAllowed) onAsk()
             },
             detail = PanelTexts.DETAIL
         )
-        if (panel.isOn && !state.panelIsAllowed) {
+        if (panel.isOn && !health.isAllowed) {
             Notice(
                 text = PanelTexts.NOT_ALLOWED,
                 icon = QuestlineIcons.Warning,
@@ -42,12 +51,32 @@ internal fun PanelRows(state: SettingsState, onChange: OnChange, onAsk: () -> Un
             )
         }
     }
-    if (panel.isOn && state.panelIsAllowed) {
+    if (panel.isOn && health.isAllowed) {
         RowGroup(PanelTexts.HANDLE) {
             Place(panel.handle, onChange)
             Look(panel.handle, onChange)
             if (state.about.handleCanHide) Hiding(panel, onChange)
         }
+        Health(health, onBatteryOpen)
+    }
+}
+
+@Composable
+private fun Health(health: PanelHealth, onBatteryOpen: () -> Unit) {
+    RowGroup(PanelTexts.HEALTH) {
+        if (health.wasStopped) {
+            PanelTexts.problem(PanelProblem.STOPPED)?.let {
+                Notice(it, QuestlineIcons.Warning, Modifier.padding(Spacing.l))
+            }
+        }
+        val needsSteps = health.wasStopped || !health.isSpared
+        ValueRow(
+            title = PanelTexts.BATTERY,
+            value = if (health.isSpared) PanelTexts.SPARED else PanelTexts.LIMITED,
+            onClick = onBatteryOpen,
+            detail =
+            if (needsSteps) PanelTexts.batterySteps(health.brand) else PanelTexts.SPARED_DETAIL
+        )
     }
 }
 
