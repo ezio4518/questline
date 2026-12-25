@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.rules
 import io.github.ezio4518.questline.core.model.ChecklistItemId
 import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.RepeatRule
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.Tier
@@ -25,6 +26,9 @@ sealed interface Command {
     /** Catch-up's "Send all to Vault". */
     data class SendAllToVault(val ids: List<TaskId>) : ByUser
 
+    /** The user went through [ritual] to its end, in [seconds]. */
+    data class FinishRitual(val ritual: Ritual, val seconds: Int) : ByUser
+
     /** A change to one open task. If it is gone or closed by now, nothing happens. */
     sealed interface OnOpenTask : ByUser {
         val id: TaskId
@@ -32,8 +36,15 @@ sealed interface Command {
 
     data class Complete(override val id: TaskId) : OnOpenTask
 
-    /** @property confirmed the user said yes to pushing a Main Quest task. */
-    data class Push(override val id: TaskId, val confirmed: Boolean = false) : OnOpenTask
+    /**
+     * @property confirmed the user said yes to pushing a Main Quest task.
+     * @property toMain the task goes to tomorrow's Main Quest, whatever its tier is today.
+     */
+    data class Push(
+        override val id: TaskId,
+        val confirmed: Boolean = false,
+        val toMain: Boolean = false
+    ) : OnOpenTask
 
     data class PickDate(override val id: TaskId, val date: LocalDate) : OnOpenTask
 

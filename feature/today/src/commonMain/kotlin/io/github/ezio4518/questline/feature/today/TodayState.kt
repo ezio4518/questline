@@ -3,16 +3,17 @@ package io.github.ezio4518.questline.feature.today
 import androidx.compose.runtime.Immutable
 import io.github.ezio4518.questline.core.model.EventItem
 import io.github.ezio4518.questline.core.model.EventTime
-import io.github.ezio4518.questline.core.model.Task
-import io.github.ezio4518.questline.core.model.TaskStatus
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.Now
 import io.github.ezio4518.questline.core.rules.State
 import io.github.ezio4518.questline.core.rules.allDayEvents
 import io.github.ezio4518.questline.core.rules.dayRecord
+import io.github.ezio4518.questline.core.rules.doneToday
 import io.github.ezio4518.questline.core.rules.freeTime
 import io.github.ezio4518.questline.core.rules.mainQuestIsStacked
 import io.github.ezio4518.questline.core.rules.openToday
+import io.github.ezio4518.questline.core.rules.ritualFor
 import io.github.ezio4518.questline.core.rules.streak
 import io.github.ezio4518.questline.core.rules.upNext
 import io.github.ezio4518.questline.core.rules.visibleStreak
@@ -39,6 +40,7 @@ sealed interface CalendarSnapshot {
  * @property streak null while it is too short to show.
  * @property freeTime null without a calendar.
  * @property stackedCap the user's cap when the first tier holds more tasks than that.
+ * @property ritual the one that Today offers now, or null.
  * @property isSwept true once every task of the first tier is done.
  */
 @Immutable
@@ -54,7 +56,8 @@ data class TodayState(
     val mainTotal: Int,
     val stackedCap: Int?,
     val tiers: List<Section<Tier>>,
-    val done: List<TaskRowState>
+    val done: List<TaskRowState>,
+    val ritual: Ritual? = null
 ) {
     val isSwept: Boolean
         get() {
@@ -85,16 +88,10 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
         tiers = Tier.entries.map { tier ->
             Section(tier, state.tasks.openToday(tier, today).map { it.toRowState(today) })
         },
-        done = state.tasks.doneToday(now).map { it.toRowState(today) }
+        done = state.tasks.doneToday(now).map { it.toRowState(today) },
+        ritual = ritualFor(state, now)
     )
 }
-
-/** The latest one first. */
-private fun List<Task>.doneToday(now: Now): List<Task> = this
-    .mapNotNull { task -> (task.status as? TaskStatus.Done)?.let { task to it.at } }
-    .filter { (_, at) -> now.copy(instant = at).today == now.today }
-    .sortedByDescending { (_, at) -> at }
-    .map { (task, _) -> task }
 
 private fun EventItem.toUpNextState(now: Now): UpNextState? = (time as? EventTime.Timed)?.let {
     UpNextState(

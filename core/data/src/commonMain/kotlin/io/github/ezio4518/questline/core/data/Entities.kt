@@ -111,6 +111,8 @@ internal data class DayStateEntity(
     val lastRolloverDate: LocalDate?,
     val lastActiveDate: LocalDate?,
     val lastSweepDate: LocalDate?,
+    val lastLockInDate: LocalDate?,
+    val lastWrapUpDate: LocalDate?,
     @PrimaryKey val id: Int = 0
 )
 

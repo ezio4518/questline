@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.QuickAdd
 import io.github.ezio4518.questline.core.words.freeTimeText
@@ -45,6 +46,7 @@ import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.ProgressRing
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.QuickAdder
+import io.github.ezio4518.questline.feature.components.RowGroup
 import io.github.ezio4518.questline.feature.components.SectionDrag
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.UpNextChip
@@ -63,6 +65,7 @@ fun TodayScreen(
     today: TodayState,
     onAction: (TaskAction) -> Unit,
     onAdd: (QuickAdd) -> Unit,
+    onRitualOpen: (Ritual) -> Unit,
     modifier: Modifier = Modifier,
     banner: (@Composable () -> Unit)? = null,
     messageBar: @Composable () -> Unit = {}
@@ -86,6 +89,16 @@ fun TodayScreen(
         ) {
             if (banner != null) item(key = "banner", contentType = "banner") { banner() }
             item(key = "header", contentType = "header") { TodayHeader(today) }
+            today.ritual?.let { ritual ->
+                item(key = "ritual", contentType = "ritual") {
+                    RitualCard(
+                        ritual = ritual,
+                        today = today,
+                        onClick = { onRitualOpen(ritual) },
+                        modifier = Modifier.animateItem().padding(top = Spacing.l)
+                    )
+                }
+            }
             tasks(today, drag, onAction)
             if (today.done.isNotEmpty()) {
                 item(key = "done", contentType = "fold") {
@@ -139,6 +152,38 @@ private fun TodayHeader(today: TodayState) {
         today.upNext?.let { UpNextChip(it) }
         if (today.mainTotal > 0 || today.freeTime != null) Progress(today)
         today.stackedCap?.let { Notice(words.stacked(it), QuestlineIcons.Warning) }
+    }
+}
+
+/** Offers the ritual, and is gone once it is done or its time is over. */
+@Composable
+private fun RitualCard(
+    ritual: Ritual,
+    today: TodayState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val words = QuestlineTheme.words
+    fun open(tier: Tier) = today.tiers.first { it.key == tier }.tasks.size
+    RowGroup(title = words.rituals.name(ritual), modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = Spacing.l),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = when (ritual) {
+                    Ritual.LOCK_IN -> words.rituals.lockInLine(open(Tier.MAIN))
+                    Ritual.WRAP_UP ->
+                        words.rituals.wrapUpLine(today.done.size, open(Tier.MAIN) + open(Tier.SIDE))
+                },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Icon(QuestlineIcons.ChevronRight, contentDescription = null)
+        }
     }
 }
 
@@ -269,6 +314,6 @@ private const val OPEN_TURN = 90f
 @Composable
 private fun TodayScreenPreview() {
     QuestlineTheme {
-        TodayScreen(sampleToday(), onAction = {}, onAdd = {})
+        TodayScreen(sampleToday(), onAction = {}, onAdd = {}, onRitualOpen = {})
     }
 }

@@ -67,6 +67,8 @@ erDiagram
         date lastRolloverDate
         date lastActiveDate
         date lastSweepDate
+        date lastLockInDate
+        date lastWrapUpDate
     }
     DAY_RECORD {
         date date PK

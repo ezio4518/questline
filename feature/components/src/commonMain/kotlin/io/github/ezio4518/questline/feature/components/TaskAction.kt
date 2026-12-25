@@ -18,7 +18,8 @@ sealed interface TaskAction {
 
     data class ChangeDone(override val id: TaskId, val done: Boolean) : TaskAction
 
-    data class Push(override val id: TaskId) : TaskAction
+    /** @property toMain straight into the Main Quest of tomorrow. */
+    data class Push(override val id: TaskId, val toMain: Boolean = false) : TaskAction
 
     data class PlanToday(override val id: TaskId) : TaskAction
 
@@ -76,7 +77,7 @@ internal val TaskRowState.swipeLeft: TaskAction?
 internal fun Words.label(action: TaskAction): String = when (action) {
     is TaskAction.Open -> openDetails
     is TaskAction.ChangeDone -> done
-    is TaskAction.Push -> push
+    is TaskAction.Push -> if (action.toMain) mainTomorrow else push
     is TaskAction.PlanToday -> doItToday
     is TaskAction.PickDate -> pickDate
     is TaskAction.SendToVault -> sendToVault()

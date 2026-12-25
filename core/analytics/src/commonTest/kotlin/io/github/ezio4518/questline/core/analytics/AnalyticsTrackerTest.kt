@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.analytics
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -77,6 +78,14 @@ class AnalyticsTrackerTest {
                 "clean_sweep {main_count=1}"
             ),
             trackedBy(Command.Complete(task.id))
+        )
+    }
+
+    @Test
+    fun aRitualIsCountedWithItsTime() = runTracked {
+        assertEquals(
+            listOf("ritual_completed {ritual=lock_in, duration_s=40}"),
+            trackedBy(Command.FinishRitual(Ritual.LOCK_IN, seconds = 40))
         )
     }
 

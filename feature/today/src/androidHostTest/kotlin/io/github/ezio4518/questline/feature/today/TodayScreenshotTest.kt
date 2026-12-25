@@ -2,6 +2,7 @@ package io.github.ezio4518.questline.feature.today
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
 import io.github.ezio4518.questline.core.rules.toNewTask
@@ -25,7 +26,7 @@ class TodayScreenshotTest {
         dark: Boolean = true
     ) = paparazzi.snapshot {
         QuestlineTheme(dark = dark, words = words) {
-            TodayScreen(today, onAction = {}, onAdd = {})
+            TodayScreen(today, onAction = {}, onAdd = {}, onRitualOpen = {})
         }
     }
 
@@ -34,6 +35,9 @@ class TodayScreenshotTest {
 
     @Test
     fun classic() = shoot(words = ClassicWords)
+
+    @Test
+    fun morning() = shoot(sampleToday().copy(ritual = Ritual.LOCK_IN))
 
     @Test
     fun light() = shoot(dark = false)

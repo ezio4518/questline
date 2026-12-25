@@ -39,6 +39,9 @@ fun minutesText(minutes: Int): String {
 /** The free time of the whole day. */
 fun freeTimeText(free: Duration): String = "${minutesText(free.inWholeMinutes.toInt())} free today"
 
+/** The sum of all estimates. */
+fun plannedTimeText(minutes: Int): String = "${minutesText(minutes)} planned"
+
 /** The chip of the next event. Only the last hour before it counts down. */
 fun countdownText(untilStart: Duration): String? {
     val minutes = untilStart.inWholeMinutes
