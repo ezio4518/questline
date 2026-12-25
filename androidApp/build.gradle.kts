@@ -33,6 +33,7 @@ androidComponents {
 
 dependencies {
     implementation(project(":androidPanel"))
+    implementation(project(":androidSystem"))
     implementation(project(":feature:components"))
     implementation(project(":feature:prompts"))
     implementation(project(":feature:settings"))
@@ -47,6 +48,7 @@ dependencies {
     implementation(project(":core:analytics"))
     implementation(project(":core:data"))
     implementation(project(":core:logging"))
+    implementation(project(":core:notices"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

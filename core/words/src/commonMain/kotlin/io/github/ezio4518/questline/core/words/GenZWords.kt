@@ -32,6 +32,8 @@ object GenZWords : Words {
 
     override fun streak(days: Int): String = "On a heater · ${daysText(days)}"
 
+    override fun reminder(title: String): String = "$title, now."
+
     override val doneToday = "W's today"
     override val cleanSweep = "Clean sweep"
     override val cleanSweepDetail = "Every main quest, cleared."

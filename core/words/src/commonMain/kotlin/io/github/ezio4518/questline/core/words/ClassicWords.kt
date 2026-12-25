@@ -32,6 +32,8 @@ object ClassicWords : Words {
 
     override fun streak(days: Int): String = "Streak · ${daysText(days)}"
 
+    override fun reminder(title: String): String = title
+
     override val doneToday = "Done"
     override val cleanSweep = "All musts done"
     override val cleanSweepDetail = "Everything that mattered today is done."

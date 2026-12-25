@@ -8,7 +8,6 @@ import org.gradle.kotlin.dsl.configure
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.library")
-        pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         pluginManager.apply("questline.code.quality")
 
         extensions.configure<LibraryExtension> {
@@ -20,9 +19,6 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_11
                 targetCompatibility = JavaVersion.VERSION_11
-            }
-            buildFeatures {
-                compose = true
             }
         }
     }

@@ -1,13 +1,16 @@
 package io.github.ezio4518.questline
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,12 +19,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
+import io.github.ezio4518.questline.core.model.NoticeProblem
+import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
@@ -29,6 +36,8 @@ import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.shell.QuestlineShell
 import io.github.ezio4518.questline.panel.PanelService
 import io.github.ezio4518.questline.panel.canShowPanel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -44,7 +53,14 @@ class MainActivity : ComponentActivity() {
     private val quests: Quests by inject()
     private val settingsRepository: SettingsRepository by inject()
     private val panelCare: PanelCare by inject()
+    private val noticeCare: NoticeCare by inject()
     private val prompts: PromptsViewModel by viewModel()
+
+    private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
+        noticeCare.check()
+        // Android shows its question only twice. After that, only its settings are left.
+        if (!isGiven && !mayAskAgain()) noticeCare.openNotificationSettings()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,10 +71,13 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { quests.keepDayOpen() }
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) { keepPanelOn() }
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                noticeCare.check()
+                keepPanelOn()
+            }
         }
         // After a turn of the phone, the intent is still the old one.
-        if (savedInstanceState == null) openTaskOf(intent)
+        if (savedInstanceState == null) follow(intent)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(null)
             // The window behind stays empty for the moment of the first read. The default theme
@@ -66,7 +85,14 @@ class MainActivity : ComponentActivity() {
             settings?.let {
                 SystemBars(it.isDark(isSystemInDarkTheme()))
                 val health by panelCare.health.collectAsStateWithLifecycle()
-                QuestlineTheme(it) { QuestlineShell(panelProblem = health.problem(it.panel)) }
+                val noticeProblem by noticeProblem.collectAsStateWithLifecycle(null)
+                QuestlineTheme(it) {
+                    QuestlineShell(
+                        panelProblem = health.problem(it.panel),
+                        noticeProblem = noticeProblem,
+                        onNoticeFix = ::fix
+                    )
+                }
             }
         }
     }
@@ -81,12 +107,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openTaskOf(intent)
+        follow(intent)
     }
 
-    private fun openTaskOf(intent: Intent) {
-        intent.getStringExtra(TASK)?.let { prompts.act(TaskAction.Open(TaskId(it))) }
+    private fun follow(intent: Intent) {
+        val id = TaskId(intent.getStringExtra(TASK) ?: return)
+        prompts.act(if (intent.action == PUSH) TaskAction.Push(id) else TaskAction.Open(id))
     }
+
+    /** Only a user with a reminder has something to lose. */
+    private val noticeProblem: Flow<NoticeProblem?> by lazy {
+        combine(quests.snapshots, noticeCare.health) { snapshot, health ->
+            health.problem.takeIf { snapshot.state.tasks.any { it.hasReminder } }
+        }.distinctUntilChanged()
+    }
+
+    private fun fix(problem: NoticeProblem) = when (problem) {
+        NoticeProblem.BLOCKED ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                noticeCare.openNotificationSettings()
+            }
+
+        NoticeProblem.LATE -> noticeCare.openAlarmSettings()
+    }
+
+    private fun mayAskAgain() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
 
     /** The system's icons follow the app's theme, which can differ from the phone's. */
     @Composable
@@ -97,7 +145,14 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val TASK = "task"
+private const val PUSH = "push"
+
+private val Task.hasReminder: Boolean
+    get() = status == TaskStatus.Open && plannedDate != null && reminderTime != null
 
 /** Opens the app, above it the details of [task] when there is one. */
 internal fun Context.appIntent(task: TaskId?): Intent =
     Intent(this, MainActivity::class.java).putExtra(TASK, task?.value)
+
+/** Pushes [task] in the app, which can ask back. */
+internal fun Context.pushIntent(task: TaskId): Intent = appIntent(task).setAction(PUSH)

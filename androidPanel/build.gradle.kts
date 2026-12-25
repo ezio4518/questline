@@ -1,9 +1,14 @@
 plugins {
     alias(libs.plugins.questline.android.library)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "io.github.ezio4518.questline.panel"
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {

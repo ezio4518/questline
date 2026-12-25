@@ -44,6 +44,8 @@ fun SettingsScreen(
     onChange: ((AppSettings) -> AppSettings) -> Unit,
     onPanelAsk: () -> Unit,
     onBatteryOpen: () -> Unit,
+    onNoticesOpen: () -> Unit,
+    onAlarmsOpen: () -> Unit,
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
 ) {
@@ -61,6 +63,12 @@ fun SettingsScreen(
             if (state.notSaved) Notice(words.notSaved, QuestlineIcons.Warning)
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
+            NoticeRows(
+                health = state.noticeHealth,
+                alarmsNeedPermission = state.about.alarmsNeedPermission,
+                onOpen = onNoticesOpen,
+                onAlarmsOpen = onAlarmsOpen
+            )
             PanelRows(state, onChange, onPanelAsk, onBatteryOpen)
             Appearance(state.settings, state.about.hasWallpaperColors, texts, onChange)
             RowGroup(texts.data) {
@@ -200,7 +208,9 @@ private fun SettingsPreview() {
             state = SettingsState(AppSettings(), AboutApp("1.0", hasWallpaperColors = true)),
             onChange = {},
             onPanelAsk = {},
-            onBatteryOpen = {}
+            onBatteryOpen = {},
+            onNoticesOpen = {},
+            onAlarmsOpen = {}
         )
     }
 }

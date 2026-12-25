@@ -3,6 +3,7 @@ package io.github.ezio4518.questline
 import android.app.Application
 import android.os.StrictMode
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.notices.NoticeEngine
 import kotlinx.coroutines.CoroutineScope
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -15,7 +16,9 @@ class QuestlineApp : Application() {
             androidContext(this@QuestlineApp)
             modules(appModule)
         }.koin
-        koin.get<AnalyticsTracker>().startIn(koin.get<CoroutineScope>())
+        val scope = koin.get<CoroutineScope>()
+        koin.get<AnalyticsTracker>().startIn(scope)
+        koin.get<NoticeEngine>().startIn(scope)
     }
 
     /** Slow work on the main thread, and things that are never closed, get a line in Logcat. */
