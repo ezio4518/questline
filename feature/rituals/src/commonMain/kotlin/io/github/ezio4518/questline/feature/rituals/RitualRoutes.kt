@@ -56,3 +56,26 @@ fun WrapUpRoute(
         )
     }
 }
+
+/** [CatchUpScreen] on real data. */
+@Composable
+fun CatchUpRoute(
+    viewModel: CatchUpViewModel,
+    onAction: (TaskAction) -> Unit,
+    onClose: () -> Unit,
+    messageBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    state?.let {
+        CatchUpScreen(
+            state = it,
+            onAction = onAction,
+            onMoveAll = viewModel::moveAllToToday,
+            onVaultAll = viewModel::sendAllToVault,
+            onClose = onClose,
+            modifier = modifier,
+            messageBar = messageBar
+        )
+    }
+}

@@ -337,6 +337,16 @@ class DecideTest {
     }
 
     @Test
+    fun moveAllToTodayTakesOnlyWhatIsLeftBehind() {
+        val state = state(task("a"), task("b").copy(plannedDate = day(3)))
+            .run(Command.MoveAllToToday(listOf(a, TaskId("b"), TaskId("gone"))), 2)
+
+        assertEquals(day(2), state.task("a").plannedDate)
+        assertEquals(0, state.task("a").pushCount)
+        assertEquals(day(3), state.task("b").plannedDate)
+    }
+
+    @Test
     fun aTapOnANotificationCountsAsBeingHere() {
         // The app stays closed on the second day, and the user only pushes a reminder.
         val state = state(task("a"), task("b")).run(Command.StartDay, 1)

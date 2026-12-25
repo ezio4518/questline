@@ -107,5 +107,5 @@ private fun catchUp(left: List<Task>, missedDays: Int?, thresholds: Thresholds):
     val byDay = left.mapNotNull { task -> task.plannedDate?.let { it to task.id } }
         .sortedBy { (date, _) -> date }
         .groupBy({ (date, _) -> date }, { (_, id) -> id })
-    return listOf(ShowCatchUp(byDay))
+    return listOf(ShowCatchUp(byDay, missedDays ?: 0))
 }

@@ -19,7 +19,9 @@ import io.github.ezio4518.questline.core.notices.NoticeReports
 import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.rituals.CatchUpViewModel
 import io.github.ezio4518.questline.feature.rituals.LockInViewModel
+import io.github.ezio4518.questline.feature.rituals.MissedDays
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
@@ -62,6 +64,7 @@ val appModule = module {
     single<Notifier> { PhoneNotifier(androidContext(), get()) }
     single { NoticeReports(get(), get()) }
     single { NoticeEngine(get(), get(), get(), get(), get(), get()) }
+    single { MissedDays(get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { UpcomingViewModel(get()) }
@@ -69,6 +72,7 @@ val appModule = module {
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
     viewModel { LockInViewModel(get()) }
     viewModel { WrapUpViewModel(get()) }
+    viewModel { CatchUpViewModel(get(), get()) }
     viewModel { OpenRitual(get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
     viewModel { SettingsViewModel(get(), get(), get(), get()) }

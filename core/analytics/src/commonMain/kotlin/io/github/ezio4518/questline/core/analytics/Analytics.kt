@@ -28,6 +28,7 @@ internal enum class EventName {
     CLEAN_SWEEP,
     DAY_CLOSED,
     RITUAL_COMPLETED,
+    CATCHUP_SHOWN,
     WORDING_MODE_CHANGED,
     PANEL_OPENED,
     PANEL_HEALTH_ISSUE,
@@ -55,7 +56,9 @@ internal enum class Property {
     DEVICE_BRAND,
     RITUAL,
     DURATION_S,
-    KIND
+    KIND,
+    DAYS_MISSED,
+    ITEMS_COUNT
 }
 
 /** There is no overload for text on purpose. */

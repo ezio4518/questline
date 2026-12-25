@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.feature.rituals
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -26,10 +28,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.ScreenHeader
+import io.github.ezio4518.questline.feature.components.TriageChoice
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 
-/** A page above the tabs, with a way out at the top and the way on at the bottom. */
+/**
+ * A page above the tabs, with a way out at the top and the way on at the bottom.
+ *
+ * @param otherFinish a second way on, below the first one.
+ */
 @Composable
 internal fun RitualFrame(
     title: String,
@@ -40,6 +47,7 @@ internal fun RitualFrame(
     messageBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    otherFinish: TriageChoice? = null,
     content: LazyListScope.() -> Unit
 ) {
     Scaffold(
@@ -54,15 +62,14 @@ internal fun RitualFrame(
             }
         },
         bottomBar = {
-            Button(
-                onClick = onFinish,
-                modifier = Modifier
+            Column(
+                Modifier
                     .windowInsetsPadding(insets(WindowInsetsSides.Bottom))
                     .padding(horizontal = Spacing.xl, vertical = Spacing.m)
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
             ) {
-                Text(finish)
+                val size = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                Button(onClick = onFinish, modifier = size) { Text(finish) }
+                otherFinish?.let { TextButton(it.onClick, size) { Text(it.label) } }
             }
         },
         snackbarHost = messageBar

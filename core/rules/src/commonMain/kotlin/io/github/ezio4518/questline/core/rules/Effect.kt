@@ -48,7 +48,8 @@ data class CelebrateDone(val id: TaskId, val outcome: Outcome) : Effect.Show
 data class CelebrateCleanSweep(val mainCount: Int) : Effect.Show
 
 /** The tasks that were moved to today, under the day they came from. */
-data class ShowCatchUp(val tasksByDay: Map<LocalDate, List<TaskId>>) : Effect.Show
+data class ShowCatchUp(val tasksByDay: Map<LocalDate, List<TaskId>>, val missedDays: Int) :
+    Effect.Show
 
 data class Refuse(val reason: Refusal) : Effect.Show
 
