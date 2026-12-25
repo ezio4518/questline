@@ -90,6 +90,31 @@ class PromptsViewModelTest {
     }
 
     @Test
+    fun undoIsGoneOnceItWouldTakeBackALaterChange() = runTest(main) {
+        start(gym)
+        act(TaskAction.Push(ID))
+
+        quests.send(Command.Edit(ID, TaskDetails(title = "Gym", estimateMin = 30)))
+        runCurrent()
+
+        assertNull(viewModel.message.value)
+        assertEquals(30, task.estimateMin)
+    }
+
+    @Test
+    fun undoStaysAfterAChangeOfSomethingElse() = runTest(main) {
+        start(gym)
+        act(TaskAction.Push(ID))
+
+        quests.send(Command.AddItem(ID, "Shoes"))
+        runCurrent()
+        assertEquals("↻1 Snoozed 😴", text)
+
+        undo()
+        assertEquals(gym, task)
+    }
+
+    @Test
     fun theSecondPushSaysThatTheTaskWentUp() = runTest(main) {
         start(gym.copy(pushCount = 1))
 
