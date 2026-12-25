@@ -34,8 +34,8 @@ interface Notifier {
 
 /** Port for the one alarm that wakes the app. */
 fun interface AlarmClock {
-    /** Replaces the alarm before. Null for none. */
-    fun wakeAt(instant: Instant?)
+    /** Replaces the alarm before. */
+    fun wakeAt(instant: Instant)
 }
 
 /**

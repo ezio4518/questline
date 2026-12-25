@@ -4,7 +4,10 @@ import android.app.Application
 import android.os.StrictMode
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.notices.NoticeEngine
+import io.github.ezio4518.questline.system.DayCheck
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -19,6 +22,7 @@ class QuestlineApp : Application() {
         val scope = koin.get<CoroutineScope>()
         koin.get<AnalyticsTracker>().startIn(scope)
         koin.get<NoticeEngine>().startIn(scope)
+        scope.launch(Dispatchers.IO) { DayCheck.schedule(this@QuestlineApp) }
     }
 
     /** Slow work on the main thread, and things that are never closed, get a line in Logcat. */

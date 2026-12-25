@@ -12,6 +12,7 @@ import io.github.ezio4518.questline.core.testing.RecordingLogger
 import io.github.ezio4518.questline.core.testing.testQuests
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -70,7 +71,7 @@ class NoticeEngineTest {
         ringAt("19:00")
         engine.tick()
         assertEquals(listOf("Gym, now. | Side Quest · 7:00 pm"), phone.said)
-        assertEquals(null, phone.alarm)
+        assertEquals(at("04:00") + 1.days, phone.alarm)
     }
 
     @Test
@@ -114,41 +115,43 @@ class NoticeEngineTest {
     }
 
     @Test
+    fun theDayTurnsWithTheAppClosed() = runEngine {
+        add("Gym 7pm")
+        ringAt("19:00")
+        assertEquals(at("04:00") + 1.days, phone.alarm)
+
+        clock.instant = at("04:00") + 1.days
+        engine.tick()
+        val gym = quests.snapshots.first().state.tasks.single()
+        assertEquals("2026-12-25", gym.plannedDate.toString())
+        assertEquals(1, gym.pushCount)
+        assertEquals(at("19:00") + 1.days, phone.alarm)
+        assertEquals(emptySet(), phone.kept)
+    }
+
+    /** One push for a week away, and not seven. */
+    @Test
+    fun afterADayAwayTheTasksWaitForTheUser() = runEngine {
+        add("Gym 7pm")
+        for (days in 1..7) {
+            clock.instant = at("04:00") + days.days
+            engine.tick()
+        }
+        assertEquals(1, quests.snapshots.first().state.tasks.single().pushCount)
+        assertEquals(at("04:00") + 8.days, phone.alarm)
+
+        quests.send(Command.OpenApp)
+        val gym = quests.snapshots.first()
+        assertEquals(2, gym.state.tasks.single().pushCount)
+        assertEquals(gym.now.today, gym.state.tasks.single().plannedDate)
+    }
+
+    @Test
     fun aTaskThatIsDoneTakesItsReminderAway() = runEngine {
         val gym = add("Gym 7pm")
         ringAt("19:00")
         assertEquals(setOf(gym), phone.kept)
         send(Command.Complete(gym))
         assertEquals(emptySet(), phone.kept)
-    }
-}
-
-private class FakePhone :
-    NoticeLogStore,
-    AlarmClock,
-    Notifier {
-    var log = NoticeLog()
-    var alarm: Instant? = null
-    var kept = emptySet<TaskId>()
-    val said = mutableListOf<String>()
-    val silent = mutableListOf<Boolean>()
-
-    override suspend fun read() = log
-
-    override suspend fun write(log: NoticeLog) {
-        this.log = log
-    }
-
-    override fun wakeAt(instant: Instant?) {
-        alarm = instant
-    }
-
-    override fun show(card: NoticeCard, isSilent: Boolean) {
-        said += "${card.title} | ${card.text}"
-        silent += isSilent
-    }
-
-    override fun keepReminders(tasks: Set<TaskId>) {
-        kept = tasks
     }
 }

@@ -10,7 +10,7 @@ import kotlin.time.Instant
 
 /** An alarm of Android. It wakes a sleeping phone, and starts the app when that is closed. */
 class SystemAlarm(private val context: Context) : AlarmClock {
-    override fun wakeAt(instant: Instant?) {
+    override fun wakeAt(instant: Instant) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val ring = PendingIntent.getBroadcast(
             context,
@@ -18,11 +18,11 @@ class SystemAlarm(private val context: Context) : AlarmClock {
             Intent(context, AlarmReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val at = instant?.toEpochMilliseconds()
-        when {
-            at == null -> alarms.cancel(ring)
-            alarms.isExact -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
-            else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+        val at = instant.toEpochMilliseconds()
+        if (alarms.isExact) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
         }
     }
 }
