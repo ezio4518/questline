@@ -1,6 +1,7 @@
 package io.github.ezio4518.questline
 
 import android.app.ActivityManager
+import android.content.Intent
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +30,7 @@ import org.junit.Test
 import org.koin.core.context.GlobalContext
 
 private const val VISA = "Submit visa form"
+private const val NOT_ALLOWED = "The edge panel needs your permission."
 private const val WAIT_MS = 5_000L
 
 /** The edge panel above the home screen, moved by touches of the system. */
@@ -144,6 +146,22 @@ class PanelFlowTest {
         assertFalse(isRunning())
     }
 
+    @Test
+    fun aLostPermissionIsShownOnTodayAndLeadsToTheSettings() {
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut()
+        allow(isAllowed = false)
+        waitFor { !isRunning() }
+
+        context.startActivity(context.appIntent(null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        app.waitForText(NOT_ALLOWED)
+        app.onNodeWithText(NOT_ALLOWED).performClick()
+        waitFor { app.onNodeWithText("Day").isDisplayed() }
+    }
+
     /** Only the handle is as wide as this, and only a hidden window is transparent. */
     private fun handleIsHidden(): Boolean {
         val width = (HandleSettings().touchWidth * context.resources.displayMetrics.density).toInt()
@@ -168,7 +186,7 @@ class PanelFlowTest {
     }
 
     private fun allow(isAllowed: Boolean) {
-        val mode = if (isAllowed) "allow" else "default"
+        val mode = if (isAllowed) "allow" else "deny"
         shell("appops set ${context.packageName} SYSTEM_ALERT_WINDOW $mode")
     }
 

@@ -19,6 +19,13 @@ fun SettingsRoute(
         onPauseOrDispose {}
     }
     state?.let {
-        SettingsScreen(it, viewModel::change, viewModel::askForPanel, modifier, messageBar)
+        SettingsScreen(
+            state = it,
+            onChange = viewModel::change,
+            onPanelAsk = viewModel::askForPanel,
+            onBatteryOpen = viewModel::openBatterySettings,
+            modifier = modifier,
+            messageBar = messageBar
+        )
     }
 }

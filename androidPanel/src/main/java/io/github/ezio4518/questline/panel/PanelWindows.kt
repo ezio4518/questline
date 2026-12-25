@@ -28,11 +28,11 @@ private const val HANDLE_FLAGS =
  * The panel is built once and then only hidden. To add its window at the first touch would take
  * longer than the finger does.
  */
-internal class PanelWindows(private val context: Context) {
+internal class PanelWindows(private val context: Context, onOpen: () -> Unit) {
     private val manager = context.getSystemService(WindowManager::class.java)
     private val owner = PanelOwner()
 
-    val state = PanelState(::setShown)
+    val state = PanelState(::setShown, onOpen)
     val viewModelStoreOwner: ViewModelStoreOwner get() = owner
 
     private val root = PanelRoot(context).apply { visibility = View.GONE }

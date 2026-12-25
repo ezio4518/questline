@@ -1,6 +1,8 @@
 package io.github.ezio4518.questline.core.analytics
 
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.model.PanelProblem
+import io.github.ezio4518.questline.core.model.PhoneBrand
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -27,10 +29,12 @@ class AnalyticsTrackerTest {
     private val settings = InMemorySettingsRepository()
     private val tracked = mutableListOf<String>()
     private lateinit var quests: Quests
+    private lateinit var tracker: AnalyticsTracker
 
     private fun runTracked(test: suspend TestScope.() -> Unit) = runTest {
         quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock, settings = settings)
-        AnalyticsTracker(quests, settings) { tracked += it.toString() }.startIn(backgroundScope)
+        tracker = AnalyticsTracker(quests, settings) { tracked += it.toString() }
+        tracker.startIn(backgroundScope)
         runCurrent()
         send(Command.OpenApp)
         test()
@@ -143,5 +147,11 @@ class AnalyticsTrackerTest {
         add("Gym")
 
         assertEquals(1, tracked.size)
+    }
+
+    @Test
+    fun aProblemOfThePanelNamesTheBrandOnly() = runTracked {
+        tracker.panelHasProblem(PanelProblem.STOPPED, PhoneBrand.XIAOMI)
+        assertEquals(listOf("panel_health_issue {reason=stopped, device_brand=xiaomi}"), tracked)
     }
 }

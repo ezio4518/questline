@@ -18,11 +18,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.colorScheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
@@ -46,9 +48,17 @@ class PanelService : Service() {
     private val quests: Quests by inject()
     private val settings: SettingsRepository by inject()
     private val links: PanelLinks by inject()
+    private val care: PanelCareOnPhone by inject()
+    private val analytics: AnalyticsTracker by inject()
+    private val appScope: CoroutineScope by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val guard by lazy {
+        // The report outlives the service, so it has the scope of the app.
+        PanelGuard(this, appScope, care, analytics, onPermissionGone = ::stopSelf)
+    }
     private var windows: PanelWindows? = null
     private var shown: AppSettings? = null
+    private var isGuarded = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -62,10 +72,17 @@ class PanelService : Service() {
         } else {
             startForeground(NOTIFICATION, notification)
         }
-        if (canShowPanel()) showWindows() else stopSelf()
+        isRunning = canShowPanel() && tryToShowWindows()
+        if (!isRunning) stopSelf()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (isRunning && !isGuarded) {
+            isGuarded = true
+            guard.begin()
+        }
+        return START_STICKY
+    }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -76,11 +93,25 @@ class PanelService : Service() {
     override fun onDestroy() {
         scope.cancel()
         windows?.remove()
+        isRunning = false
         super.onDestroy()
     }
 
+    /** The user can take the permission away between the question and the first window. */
+    private fun tryToShowWindows(): Boolean = try {
+        showWindows()
+        true
+    } catch (_: WindowManager.BadTokenException) {
+        windows = null
+        false
+    }
+
     private fun showWindows() {
-        val windows = PanelWindows(overlayContext()).also { this.windows = it }
+        val windows = PanelWindows(
+            context = overlayContext(),
+            // The first look at the panel in the morning opens the day, like the app does.
+            onOpen = { scope.launch { quests.send(Command.OpenApp, Surface.PANEL) } }
+        ).also { this.windows = it }
         val models = ViewModelProvider(
             windows.viewModelStoreOwner,
             viewModelFactory {
@@ -106,7 +137,12 @@ class PanelService : Service() {
         scope.launch {
             settings.settings.collect {
                 shown = it
-                if (it.panel.isOn) windows.show(it) else stopSelf()
+                if (it.panel.isOn) {
+                    windows.show(it)
+                } else {
+                    guard.end()
+                    stopSelf()
+                }
             }
         }
     }
@@ -144,7 +180,14 @@ class PanelService : Service() {
     }
 
     companion object {
-        /** Only while the app is on the screen. Android refuses it in the background. */
+        @Volatile
+        internal var isRunning = false
+            private set
+
+        /**
+         * Android throws in the background, except after a restart of the phone, after an update
+         * and for an app that the battery saver spares.
+         */
         fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, PanelService::class.java))
     }

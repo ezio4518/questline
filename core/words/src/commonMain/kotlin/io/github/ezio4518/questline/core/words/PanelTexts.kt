@@ -1,7 +1,9 @@
 package io.github.ezio4518.questline.core.words
 
 import io.github.ezio4518.questline.core.model.HandleColor
+import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PanelSide
+import io.github.ezio4518.questline.core.model.PhoneBrand
 
 /** The texts around the edge panel. They are plain in every wording mode. */
 object PanelTexts {
@@ -23,6 +25,27 @@ object PanelTexts {
     const val COLOR = "Colour"
     const val HIDE_WITH_KEYBOARD = "Hide while typing"
     const val HIDE_IN_FULL_SCREEN = "Hide in full-screen apps"
+
+    const val HEALTH = "Panel health"
+    const val BATTERY = "Battery"
+    const val SPARED = "Not limited"
+    const val LIMITED = "Limited"
+    const val SPARED_DETAIL = "Your phone leaves the panel alone."
+
+    fun problem(problem: PanelProblem): String? = when (problem) {
+        PanelProblem.NOT_ALLOWED -> "The edge panel needs your permission."
+        PanelProblem.STOPPED -> "Your phone stopped the edge panel."
+        PanelProblem.CRASHED, PanelProblem.START_REFUSED -> null
+    }
+
+    /** Where the switch is that keeps the panel alive. The names are the ones on the phone. */
+    fun batterySteps(brand: PhoneBrand): String = when (brand) {
+        PhoneBrand.XIAOMI -> "Turn on Autostart, and set Battery saver to No restrictions."
+        PhoneBrand.OPPO -> "Allow auto launch, and under Battery usage allow background use."
+        PhoneBrand.VIVO -> "Allow Autostart, and under Battery allow high background power use."
+        PhoneBrand.SAMSUNG -> "Set Battery to Unrestricted, and add it to Never sleeping apps."
+        PhoneBrand.OTHER -> "Set Battery to Unrestricted, so the panel is not stopped."
+    }
 
     fun side(side: PanelSide): String = when (side) {
         PanelSide.LEFT -> "Left"

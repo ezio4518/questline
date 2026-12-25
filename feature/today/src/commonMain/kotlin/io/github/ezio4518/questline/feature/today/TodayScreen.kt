@@ -64,6 +64,7 @@ fun TodayScreen(
     onAction: (TaskAction) -> Unit,
     onAdd: (QuickAdd) -> Unit,
     modifier: Modifier = Modifier,
+    banner: (@Composable () -> Unit)? = null,
     messageBar: @Composable () -> Unit = {}
 ) {
     val listState = rememberLazyListState()
@@ -83,6 +84,7 @@ fun TodayScreen(
             state = listState,
             contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.l)
         ) {
+            if (banner != null) item(key = "banner", contentType = "banner") { banner() }
             item(key = "header", contentType = "header") { TodayHeader(today) }
             tasks(today, drag, onAction)
             if (today.done.isNotEmpty()) {

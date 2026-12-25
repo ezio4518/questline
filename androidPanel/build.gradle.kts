@@ -10,6 +10,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:words"))
     implementation(project(":core:data"))
+    implementation(project(":core:rules"))
+    implementation(project(":core:analytics"))
     implementation(project(":feature:components"))
     implementation(project(":feature:panel"))
 
@@ -18,6 +20,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.koin.android)
     testImplementation(libs.junit)
 }
