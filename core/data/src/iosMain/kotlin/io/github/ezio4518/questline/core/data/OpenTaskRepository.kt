@@ -17,5 +17,6 @@ fun openTaskRepository(): TaskRepository {
         error = null
     )
     val path = checkNotNull(folder?.path) { "There is no folder for the database" }
-    return TaskRepository(Room.databaseBuilder<QuestlineDatabase>("$path/$DATABASE_NAME").open())
+    val builder = Room.databaseBuilder<QuestlineDatabase>("$path/$DATABASE_NAME")
+    return RoomTaskRepository(builder.open())
 }

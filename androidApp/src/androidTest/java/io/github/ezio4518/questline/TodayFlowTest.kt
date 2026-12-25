@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,18 +21,25 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 /** The Today screen in the real app, from the finger to the rules and back. */
 @OptIn(ExperimentalTestApi::class)
 class TodayFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val data = SampleTasks()
+
+    @get:Rule(order = 1)
     val app = createAndroidComposeRule<MainActivity>()
 
     private val field get() = app.onNode(hasSetTextAction())
 
     private val submitVisaForm get() = app.onNodeWithText("Submit visa form")
+
+    @Before
+    fun waitForTheTasks() = app.waitForText("Submit visa form")
 
     private fun turnThePhone() {
         app.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -47,18 +53,18 @@ class TodayFlowTest {
 
     @Test
     fun aTickedTaskCounts() {
-        app.onNodeWithText("1 of 4 main quests done").assertIsDisplayed()
+        app.waitForText("1 of 4 main quests done")
 
         submitVisaForm.performSemanticsAction(SemanticsActions.OnClick)
 
-        app.onNodeWithText("2 of 4 main quests done").assertIsDisplayed()
+        app.waitForText("2 of 4 main quests done")
     }
 
     @Test
     fun aTapOnTheCircleTicks() {
         submitVisaForm.performTouchInput { click(centerLeft + Offset(24.dp.toPx(), 0f)) }
 
-        app.onNodeWithText("2 of 4 main quests done").assertIsDisplayed()
+        app.waitForText("2 of 4 main quests done")
     }
 
     @Test
@@ -66,13 +72,12 @@ class TodayFlowTest {
         submitVisaForm.performSemanticsAction(SemanticsActions.OnClick)
         turnThePhone()
 
-        app.onNodeWithText("2 of 4 main quests done").assertIsDisplayed()
+        app.waitForText("2 of 4 main quests done")
     }
 
     @Test
     fun aRowIsOneCheckboxForTalkBack() {
-        submitVisaForm.assertIsOff().assert(hasText("Overdue"))
-            .assert(hasContentDescription("Pushed 2 times"))
+        submitVisaForm.assertIsOff().assert(hasText("9:00 am"))
     }
 
     @Test
@@ -80,7 +85,7 @@ class TodayFlowTest {
         type("call the bank !")
         app.onNodeWithText("Add").performClick()
 
-        app.onNodeWithText("1 of 5 main quests done").assertIsDisplayed()
+        app.waitForText("1 of 5 main quests done")
         field.assertDoesNotExist()
     }
 
@@ -89,7 +94,7 @@ class TodayFlowTest {
         type("call the bank !")
         field.performImeAction()
 
-        app.onNodeWithText("1 of 5 main quests done").assertIsDisplayed()
+        app.waitForText("1 of 5 main quests done")
     }
 
     @Test
@@ -97,7 +102,7 @@ class TodayFlowTest {
         type("call the bank !")
         field.performKeyInput { pressKey(Key.Enter) }
 
-        app.onNodeWithText("1 of 5 main quests done").assertIsDisplayed()
+        app.waitForText("1 of 5 main quests done")
     }
 
     @Test

@@ -1,0 +1,67 @@
+package io.github.ezio4518.questline.core.data
+
+import androidx.room3.withReadTransaction
+import androidx.room3.withWriteTransaction
+import io.github.ezio4518.questline.core.model.DayState
+import io.github.ezio4518.questline.core.model.PushEvent
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.rules.AddPush
+import io.github.ezio4518.questline.core.rules.CloseDay
+import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.core.rules.DeleteItem
+import io.github.ezio4518.questline.core.rules.DeleteTask
+import io.github.ezio4518.questline.core.rules.Effect
+import io.github.ezio4518.questline.core.rules.RemovePush
+import io.github.ezio4518.questline.core.rules.RuleContext
+import io.github.ezio4518.questline.core.rules.SaveDay
+import io.github.ezio4518.questline.core.rules.SaveItem
+import io.github.ezio4518.questline.core.rules.SaveTask
+import io.github.ezio4518.questline.core.rules.State
+import io.github.ezio4518.questline.core.rules.decide
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** [TaskRepository] on the phone's own database. */
+internal class RoomTaskRepository(private val database: QuestlineDatabase) : TaskRepository {
+    private val taskDao = database.taskDao()
+    private val dayDao = database.dayDao()
+
+    override val state: Flow<State> = database.invalidationTracker
+        .createFlow("task", "checklist_item", "day_state", "day_record")
+        .map { database.withReadTransaction { read() } }
+        .distinctUntilChanged()
+
+    override fun pushHistory(id: TaskId): Flow<List<PushEvent>> =
+        taskDao.pushHistory(id.value).map { pushes -> pushes.map { it.toModel() } }
+
+    override suspend fun run(command: Command, context: RuleContext): Decision =
+        database.withWriteTransaction {
+            val before = read()
+            val effects = decide(before, command, context)
+            effects.filterIsInstance<Effect.Change>().forEach { save(it, context.now.instant) }
+            Decision(command, before, effects)
+        }
+
+    override suspend fun save(changes: List<Effect.Change>, at: Instant) =
+        database.withWriteTransaction { changes.forEach { save(it, at) } }
+
+    private suspend fun read() = State(
+        tasks = taskDao.tasks().map { it.toModel() },
+        checklist = taskDao.checklist().map { it.toModel() },
+        day = dayDao.state()?.toModel() ?: DayState(),
+        records = dayDao.records().map { it.toModel() }
+    )
+
+    private suspend fun save(change: Effect.Change, now: Instant) = when (change) {
+        is SaveTask -> taskDao.save(change.task.toEntity(now))
+        is DeleteTask -> taskDao.deleteTask(change.id.value, now)
+        is AddPush -> taskDao.save(change.push.toEntity(now))
+        is RemovePush -> taskDao.deletePush(change.id.value, now)
+        is SaveItem -> taskDao.save(change.item.toEntity(now))
+        is DeleteItem -> taskDao.deleteItem(change.id.value, now)
+        is SaveDay -> dayDao.save(change.day.toEntity())
+        is CloseDay -> dayDao.save(change.record.toEntity())
+    }
+}
