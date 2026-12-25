@@ -31,7 +31,7 @@ class SettingsViewModelTest {
     fun aLostChangeIsShownUntilTheNextOneIsSaved() = runTest(main) {
         val repository = InMemorySettingsRepository()
         val about = AboutApp("1.0", hasWallpaperColors = false)
-        val viewModel = SettingsViewModel(repository, about, main)
+        val viewModel = SettingsViewModel(repository, FakePermission(true), about, main)
         backgroundScope.launch { viewModel.state.collect() }
         fun choose(theme: ThemeMode) {
             viewModel.change { it.copy(theme = theme) }
@@ -48,5 +48,25 @@ class SettingsViewModelTest {
             SettingsState(AppSettings(theme = ThemeMode.LIGHT), about),
             viewModel.state.value
         )
+    }
+
+    @Test
+    fun thePermissionIsReadAgainOnReturn() = runTest(main) {
+        val permission = FakePermission(false)
+        val about = AboutApp("1.0", hasWallpaperColors = false)
+        val viewModel =
+            SettingsViewModel(InMemorySettingsRepository(), permission, about, main)
+        backgroundScope.launch { viewModel.state.collect() }
+        runCurrent()
+        assertEquals(false, viewModel.state.value?.panelIsAllowed)
+
+        permission.isGranted = true
+        viewModel.checkPanel()
+        runCurrent()
+        assertEquals(true, viewModel.state.value?.panelIsAllowed)
+    }
+
+    private class FakePermission(override var isGranted: Boolean) : PanelPermission {
+        override fun ask() = Unit
     }
 }

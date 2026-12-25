@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -45,7 +46,8 @@ private val CHANGED = AppSettings(
     theme = ThemeMode.SYSTEM,
     wallpaperColors = false,
     wording = WordingMode.CLASSIC,
-    shareUsage = false
+    shareUsage = false,
+    panel = PanelSettings(isOn = true)
 )
 
 class StoredSettingsRepositoryTest {

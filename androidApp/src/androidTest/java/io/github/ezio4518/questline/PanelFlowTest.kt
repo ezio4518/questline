@@ -1,0 +1,129 @@
+package io.github.ezio4518.questline
+
+import android.app.ActivityManager
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.model.PanelSettings
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.koin.core.context.GlobalContext
+
+private const val VISA = "Submit visa form"
+private const val WAIT_MS = 5_000L
+
+/** The edge panel above the home screen, moved by touches of the system. */
+class PanelFlowTest {
+    @get:Rule(order = 0)
+    val data = SampleTasks()
+
+    @get:Rule(order = 1)
+    val app = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+
+    @After
+    fun turnOff() {
+        turn(isOn = false)
+        allow(isAllowed = false)
+    }
+
+    @Test
+    fun aTaskIsTickedAboveAnotherAppAndUndoTakesItBack() {
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut()
+
+        app.onNode(isToggleable() and hasText(VISA)).performTouchInput {
+            // The circle. The rest of the row opens the task.
+            click(centerLeft + Offset(24.dp.toPx(), 0f))
+        }
+        waitFor { app.onNodeWithText("Undo").isDisplayed() }
+        app.onNodeWithText("Undo").performClick()
+        waitFor { app.onNodeWithText(VISA).isDisplayed() }
+
+        shell("input keyevent KEYCODE_BACK")
+        waitFor { !app.onNodeWithText(VISA).isDisplayed() }
+    }
+
+    @Test
+    fun aTapOnATaskShowsItInTheApp() {
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut()
+
+        app.onNodeWithText(VISA).performClick()
+        waitFor { app.onNodeWithText("Add notes").isDisplayed() }
+        app.onNodeWithText("Add notes").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSwitchTurnsItOff() {
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        turn(isOn = false)
+        waitFor { !isRunning() }
+    }
+
+    @Test
+    fun nothingStartsWithoutThePermission() {
+        allow(isAllowed = false)
+        turn(isOn = true)
+        app.waitForText(VISA)
+        assertFalse(isRunning())
+    }
+
+    private fun pullOut() {
+        val screen = context.resources.displayMetrics
+        val y = screen.heightPixels / 2
+        val start = screen.widthPixels - 5
+        // The home screen needs a moment before the touches go to the right window.
+        Thread.sleep(1_000)
+        shell("input swipe $start $y ${screen.widthPixels / 2} $y 250")
+        waitFor { app.onNodeWithText(VISA).isDisplayed() }
+    }
+
+    private fun turn(isOn: Boolean) = runBlocking {
+        GlobalContext.get().get<SettingsRepository>().update {
+            it.copy(panel = PanelSettings(isOn = isOn))
+        }
+    }
+
+    private fun allow(isAllowed: Boolean) {
+        val mode = if (isAllowed) "allow" else "default"
+        shell("appops set ${context.packageName} SYSTEM_ALERT_WINDOW $mode")
+    }
+
+    @Suppress("DEPRECATION") // It still tells an app about its own services.
+    private fun isRunning() = context.getSystemService(ActivityManager::class.java)
+        .getRunningServices(Int.MAX_VALUE)
+        .any { it.service.className.endsWith("PanelService") }
+
+    private fun waitFor(condition: () -> Boolean) = app.waitUntil(WAIT_MS, condition)
+
+    /** Reading to the end waits until the command is done. */
+    private fun shell(command: String) {
+        val output = instrumentation.uiAutomation.executeShellCommand(command)
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+}

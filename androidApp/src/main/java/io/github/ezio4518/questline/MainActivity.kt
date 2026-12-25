@@ -1,17 +1,14 @@
 package io.github.ezio4518.questline
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,14 +20,19 @@ import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
-import io.github.ezio4518.questline.core.model.AppSettings
-import io.github.ezio4518.questline.core.model.ThemeMode
-import io.github.ezio4518.questline.core.words.words
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
-import io.github.ezio4518.questline.feature.components.theme.brandColorScheme
+import io.github.ezio4518.questline.feature.components.theme.isDark
+import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.shell.QuestlineShell
+import io.github.ezio4518.questline.panel.PanelService
+import io.github.ezio4518.questline.panel.canShowPanel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 private enum class Event { ACTIVITY_CREATED }
 
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private val logger: Logger by inject()
     private val quests: Quests by inject()
     private val settingsRepository: SettingsRepository by inject()
+    private val prompts: PromptsViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,39 +50,49 @@ class MainActivity : ComponentActivity() {
             put(Field.RESTORED, savedInstanceState != null)
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { quests.keepDayOpen() }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { quests.keepDayOpen() }
+                launch { keepPanelOn() }
+            }
         }
+        // After a turn of the phone, the intent is still the old one.
+        if (savedInstanceState == null) openTaskOf(intent)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(null)
             // The window behind stays empty for the moment of the first read. The default theme
             // would flash for a user who chose another one.
-            settings?.let { Themed(it) { QuestlineShell() } }
+            settings?.let {
+                SystemBars(it.isDark(isSystemInDarkTheme()))
+                QuestlineTheme(it) { QuestlineShell() }
+            }
         }
     }
 
+    /** Also after the user came back from the screen with the permission. */
+    private suspend fun keepPanelOn() =
+        settingsRepository.settings.map { it.panel.isOn }.distinctUntilChanged().collect { isOn ->
+            if (isOn && canShowPanel()) PanelService.start(this)
+        }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openTaskOf(intent)
+    }
+
+    private fun openTaskOf(intent: Intent) {
+        intent.getStringExtra(TASK)?.let { prompts.act(TaskAction.Open(TaskId(it))) }
+    }
+
+    /** The system's icons follow the app's theme, which can differ from the phone's. */
     @Composable
-    private fun Themed(settings: AppSettings, content: @Composable () -> Unit) {
-        val dark = when (settings.theme) {
-            ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            ThemeMode.DARK -> true
-            ThemeMode.LIGHT -> false
-        }
-        // The system's icons follow the app's theme, which can differ from the phone's.
-        LaunchedEffect(dark) {
-            val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-            enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-        }
-        QuestlineTheme(
-            dark = dark,
-            colorScheme = colors(this, dark, settings.wallpaperColors),
-            words = settings.wording.words,
-            content = content
-        )
+    private fun SystemBars(dark: Boolean) = LaunchedEffect(dark) {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
     }
 }
 
-private fun colors(context: Context, dark: Boolean, fromWallpaper: Boolean): ColorScheme = when {
-    !fromWallpaper || Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> brandColorScheme(dark)
-    dark -> dynamicDarkColorScheme(context)
-    else -> dynamicLightColorScheme(context)
-}
+private const val TASK = "task"
+
+/** Opens the app, above it the details of [task] when there is one. */
+internal fun Context.appIntent(task: TaskId?): Intent =
+    Intent(this, MainActivity::class.java).putExtra(TASK, task?.value)

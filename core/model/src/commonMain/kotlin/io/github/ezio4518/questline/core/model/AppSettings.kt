@@ -8,8 +8,12 @@ data class AppSettings(
     val wallpaperColors: Boolean = true,
     val wording: WordingMode = WordingMode.GEN_Z,
     /** Whether the app may report which features are used. */
-    val shareUsage: Boolean = true
+    val shareUsage: Boolean = true,
+    val panel: PanelSettings = PanelSettings()
 )
+
+/** @property isOn off until the user asks for it, because it needs a permission first. */
+data class PanelSettings(val isOn: Boolean = false)
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 

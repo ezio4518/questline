@@ -33,6 +33,10 @@ gradlePlugin {
             id = libs.plugins.questline.android.application.get().pluginId
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidLibrary") {
+            id = libs.plugins.questline.android.library.get().pluginId
+            implementationClass = "AndroidLibraryConventionPlugin"
+        }
         register("kmpLibrary") {
             id = libs.plugins.questline.kmp.library.get().pluginId
             implementationClass = "KmpLibraryConventionPlugin"

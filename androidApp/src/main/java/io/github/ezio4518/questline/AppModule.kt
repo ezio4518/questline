@@ -13,12 +13,14 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
+import io.github.ezio4518.questline.feature.settings.PanelPermission
 import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
 import io.github.ezio4518.questline.feature.vault.VaultViewModel
 import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
+import io.github.ezio4518.questline.panel.PanelLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,13 +37,15 @@ val appModule = module {
     single { Quests(get(), get(), get(), get()) }
     single { analytics(androidContext()) }
     single { AnalyticsTracker(get(), get(), get()) }
+    single<PanelLinks> { PanelLinks { task -> androidContext().appIntent(task) } }
+    single<PanelPermission> { PanelPermissionOnPhone(androidContext()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { UpcomingViewModel(get()) }
     viewModel { VaultViewModel(get()) }
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
-    viewModel { SettingsViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get()) }
 }
 
 /** The release app has nowhere to send events to yet. */

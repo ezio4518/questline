@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Questline"
 include(":androidApp")
+include(":androidPanel")
 include(":core:model")
 include(":core:rules")
 include(":core:words")
@@ -37,6 +38,7 @@ include(":feature:details")
 include(":feature:today")
 include(":feature:upcoming")
 include(":feature:vault")
+include(":feature:panel")
 include(":feature:prompts")
 include(":feature:settings")
 include(":feature:shell")

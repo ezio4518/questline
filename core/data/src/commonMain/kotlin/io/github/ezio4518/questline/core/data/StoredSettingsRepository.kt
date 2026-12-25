@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.error
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -68,6 +69,7 @@ private object Keys {
     val wallpaperColors = booleanPreferencesKey("wallpaper_colors")
     val wording = stringPreferencesKey("wording")
     val shareUsage = booleanPreferencesKey("share_usage")
+    val panelIsOn = booleanPreferencesKey("panel_is_on")
 }
 
 /** A value that this version doesn't know, for example from a newer one, becomes the default. */
@@ -86,7 +88,8 @@ private fun Preferences.toModel(): AppSettings {
         theme = ThemeMode.entries.find { it.name == this[Keys.theme] } ?: default.theme,
         wallpaperColors = this[Keys.wallpaperColors] ?: default.wallpaperColors,
         wording = WordingMode.entries.find { it.name == this[Keys.wording] } ?: default.wording,
-        shareUsage = this[Keys.shareUsage] ?: default.shareUsage
+        shareUsage = this[Keys.shareUsage] ?: default.shareUsage,
+        panel = PanelSettings(isOn = this[Keys.panelIsOn] ?: default.panel.isOn)
     )
 }
 
@@ -104,4 +107,5 @@ private fun MutablePreferences.save(settings: AppSettings) {
     this[Keys.wallpaperColors] = settings.wallpaperColors
     this[Keys.wording] = settings.wording.name
     this[Keys.shareUsage] = settings.shareUsage
+    this[Keys.panelIsOn] = settings.panel.isOn
 }
