@@ -84,6 +84,26 @@ fun undo(before: State, effects: List<Effect>): List<Effect.Change> =
         }
     }
 
+/**
+ * Whether [later] changed something that [undo] of [effects] would put back to an older state. The
+ * later change would then be lost.
+ */
+fun undoWouldLose(later: List<Effect>, effects: List<Effect>): Boolean {
+    val restored = effects.mapNotNull { it.restores }.toSet()
+    return later.any { it.restores in restored }
+}
+
+/** What the undo of this effect writes as a whole. A push and a closed day are only ever added. */
+private val Effect.restores: Any?
+    get() = when (this) {
+        is SaveTask -> task.id
+        is DeleteTask -> id
+        is SaveItem -> item.id
+        is DeleteItem -> id
+        is SaveDay -> SaveDay::class
+        else -> null
+    }
+
 internal fun State.find(id: TaskId): Task? = tasks.find { it.id == id }
 
 internal fun State.openTask(id: TaskId): Task? = find(id)?.takeIf { it.status == TaskStatus.Open }

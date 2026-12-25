@@ -12,6 +12,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.rules.AskToConfirmPush
 import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.core.rules.undoWouldLose
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.asScreenState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -139,7 +140,14 @@ class PromptsViewModel(
                     it as? AskToConfirmPush
                 }
                 if (question != null) saved[CONFIRMING] = question.id.value
-                result.decision.message()?.let { mutableMessage.value = it }
+                val undo = mutableMessage.value?.undo
+                val message = result.decision.message()
+                when {
+                    message != null -> mutableMessage.value = message
+                    undo == null -> Unit
+                    undoWouldLose(result.decision.effects, undo.effects) ->
+                        mutableMessage.value = null
+                }
             }
         }
     }
