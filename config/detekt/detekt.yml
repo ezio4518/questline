@@ -24,7 +24,7 @@ style:
   # Logging goes through core:logging, whose types keep task titles out.
   ForbiddenImport:
     active: true
-    excludes: ['**/LogcatLogger.kt']
+    excludes: ['**/LogcatLogger.kt', '**/LogcatAnalytics.kt']
     forbiddenImports:
       - value: 'android.util.Log'
         reason: 'Use Logger from core:logging.'

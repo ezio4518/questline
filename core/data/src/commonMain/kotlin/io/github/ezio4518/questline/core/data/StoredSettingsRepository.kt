@@ -31,10 +31,11 @@ internal class StoredSettingsRepository(
     private val store: DataStore<Preferences>,
     private val logger: Logger
 ) : SettingsRepository {
-    constructor(path: String, logger: Logger) : this(
+    /** @param path is asked for on the first read, because to find a folder can be slow. */
+    constructor(path: () -> String, logger: Logger) : this(
         PreferenceDataStoreFactory.createWithPath(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
-        ) { path.toPath() },
+        ) { path().toPath() },
         logger
     )
 
@@ -66,6 +67,7 @@ private object Keys {
     val theme = stringPreferencesKey("theme")
     val wallpaperColors = booleanPreferencesKey("wallpaper_colors")
     val wording = stringPreferencesKey("wording")
+    val shareUsage = booleanPreferencesKey("share_usage")
 }
 
 /** A value that this version doesn't know, for example from a newer one, becomes the default. */
@@ -83,7 +85,8 @@ private fun Preferences.toModel(): AppSettings {
         ),
         theme = ThemeMode.entries.find { it.name == this[Keys.theme] } ?: default.theme,
         wallpaperColors = this[Keys.wallpaperColors] ?: default.wallpaperColors,
-        wording = WordingMode.entries.find { it.name == this[Keys.wording] } ?: default.wording
+        wording = WordingMode.entries.find { it.name == this[Keys.wording] } ?: default.wording,
+        shareUsage = this[Keys.shareUsage] ?: default.shareUsage
     )
 }
 
@@ -100,4 +103,5 @@ private fun MutablePreferences.save(settings: AppSettings) {
     this[Keys.theme] = settings.theme.name
     this[Keys.wallpaperColors] = settings.wallpaperColors
     this[Keys.wording] = settings.wording.name
+    this[Keys.shareUsage] = settings.shareUsage
 }

@@ -1,15 +1,35 @@
 package io.github.ezio4518.questline
 
 import android.app.Application
+import android.os.StrictMode
+import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import kotlinx.coroutines.CoroutineScope
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
 class QuestlineApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        startKoin {
+        if (isDebuggable) reportSlips()
+        val koin = startKoin {
             androidContext(this@QuestlineApp)
             modules(appModule)
-        }
+        }.koin
+        koin.get<AnalyticsTracker>().startIn(koin.get<CoroutineScope>())
+    }
+
+    /** Slow work on the main thread, and things that are never closed, get a line in Logcat. */
+    private fun reportSlips() {
+        StrictMode.setThreadPolicy(
+            StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build()
+        )
+        StrictMode.setVmPolicy(
+            StrictMode.VmPolicy.Builder()
+                .detectActivityLeaks()
+                .detectLeakedClosableObjects()
+                .detectLeakedRegistrationObjects()
+                .penaltyLog()
+                .build()
+        )
     }
 }

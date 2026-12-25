@@ -60,6 +60,14 @@ fun SettingsScreen(
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
             Appearance(state.settings, state.about.hasWallpaperColors, texts, onChange)
+            RowGroup(texts.data) {
+                SwitchRow(
+                    title = texts.shareUsage,
+                    checked = state.settings.shareUsage,
+                    onCheckedChange = { on -> onChange { it.copy(shareUsage = on) } },
+                    detail = texts.shareUsageDetail
+                )
+            }
             RowGroup(texts.about) {
                 Text(
                     text = texts.version(state.about.version),

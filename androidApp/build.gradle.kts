@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:rules"))
     implementation(project(":core:words"))
+    implementation(project(":core:analytics"))
     implementation(project(":core:data"))
     implementation(project(":core:logging"))
 

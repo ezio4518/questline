@@ -69,6 +69,7 @@ questline/
 │   ├── data       # Room DB, DAOs, repositories, DataStore
 │   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
 │   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
+│   ├── analytics  # events from what the rules decided, never with text; port for the vendor
 │   ├── logging    # Logger interface; androidApp binds the implementation
 │   ├── testing    # repository without a database, clock that a test moves; only for tests
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)

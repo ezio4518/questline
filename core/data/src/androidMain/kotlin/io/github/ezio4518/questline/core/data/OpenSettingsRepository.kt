@@ -8,5 +8,7 @@ fun openSettingsRepository(
     context: Context,
     logger: Logger,
     fileName: String = SETTINGS_NAME
-): SettingsRepository =
-    StoredSettingsRepository(context.applicationContext.filesDir.resolve(fileName).path, logger)
+): SettingsRepository = StoredSettingsRepository(
+    { context.applicationContext.filesDir.resolve(fileName).path },
+    logger
+)

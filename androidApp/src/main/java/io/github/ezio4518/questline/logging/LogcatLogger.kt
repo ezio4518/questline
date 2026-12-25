@@ -7,7 +7,7 @@ import io.github.ezio4518.questline.core.logging.Logger
 
 private const val TAG = "Questline"
 
-/** The only place that may use Android's own Log. Detekt refuses the import anywhere else. */
+/** Only this and [LogcatAnalytics] may use Android's own Log. Detekt refuses it anywhere else. */
 class LogcatLogger : Logger {
     override fun log(entry: LogEntry) {
         val stack = entry.cause?.stackWithoutMessages()

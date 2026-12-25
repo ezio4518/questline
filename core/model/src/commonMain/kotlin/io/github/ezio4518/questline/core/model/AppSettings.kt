@@ -6,7 +6,9 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     /** The colours of the wallpaper in place of Questline's own. Only Android 12 and later. */
     val wallpaperColors: Boolean = true,
-    val wording: WordingMode = WordingMode.GEN_Z
+    val wording: WordingMode = WordingMode.GEN_Z,
+    /** Whether the app may report which features are used. */
+    val shareUsage: Boolean = true
 )
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }

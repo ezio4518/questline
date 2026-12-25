@@ -92,12 +92,16 @@ data class TaskDetails(
 val Task.details: TaskDetails
     get() = TaskDetails(title, notes, dueDate, reminderTime, estimateMin, repeatRule)
 
-/** @property plannedDate null adds it to the Vault. */
+/**
+ * @property plannedDate null adds it to the Vault.
+ * @property tokenCount how many parts of a quick-add line were understood. No rule looks at it.
+ */
 data class NewTask(
     val details: TaskDetails,
     val plannedDate: LocalDate?,
     val tier: Tier = Tier.SIDE,
-    val linkedEventId: EventId? = null
+    val linkedEventId: EventId? = null,
+    val tokenCount: Int = 0
 )
 
 /** A line that names no day belongs to today. */
@@ -109,7 +113,8 @@ fun QuickAdd.toNewTask(): NewTask = NewTask(
         repeatRule = repeatRule
     ),
     plannedDate = plannedDate,
-    tier = tier
+    tier = tier,
+    tokenCount = tokens.size
 )
 
 /** A line that names no day has none. A time or a repeat needs a day, so with one it is today. */

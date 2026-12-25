@@ -2,6 +2,8 @@ package io.github.ezio4518.questline
 
 import android.content.Context
 import android.os.Build
+import io.github.ezio4518.questline.core.analytics.Analytics
+import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.openSettingsRepository
 import io.github.ezio4518.questline.core.data.openTaskRepository
@@ -14,6 +16,7 @@ import io.github.ezio4518.questline.feature.shell.PromptsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
 import io.github.ezio4518.questline.feature.vault.VaultViewModel
+import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +32,8 @@ val appModule = module {
     single { openTaskRepository(androidContext()) }
     single { openSettingsRepository(androidContext(), get()) }
     single { Quests(get(), get(), get(), get()) }
+    single { analytics(androidContext()) }
+    single { AnalyticsTracker(get(), get(), get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
     viewModel { UpcomingViewModel(get()) }
@@ -37,6 +42,10 @@ val appModule = module {
     viewModel { PromptsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
 }
+
+/** The release app has nowhere to send events to yet. */
+private fun analytics(context: Context): Analytics =
+    if (context.isDebuggable) LogcatAnalytics() else Analytics {}
 
 private fun aboutApp(context: Context) = AboutApp(
     version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),

@@ -31,6 +31,10 @@ class SettingsTexts internal constructor(words: Words) {
     val wallpaperColorsDetail = "Colours from your wallpaper"
     val wording = "Wording"
 
+    val data = "Data"
+    val shareUsage = "Share anonymous usage"
+    val shareUsageDetail = "Which features get used. Never your tasks, notes or calendar."
+
     val about = "About"
 
     fun theme(mode: ThemeMode): String = when (mode) {
