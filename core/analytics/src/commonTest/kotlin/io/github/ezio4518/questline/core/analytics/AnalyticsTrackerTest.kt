@@ -154,4 +154,17 @@ class AnalyticsTrackerTest {
         tracker.panelHasProblem(PanelProblem.STOPPED, PhoneBrand.XIAOMI)
         assertEquals(listOf("panel_health_issue {reason=stopped, device_brand=xiaomi}"), tracked)
     }
+
+    @Test
+    fun aVisitToThePanelTellsHowLongItTook() = runTracked {
+        tracker.panelVisited(firstActionMs = 900)
+        tracker.panelVisited(firstActionMs = null)
+        assertEquals(
+            listOf(
+                "panel_opened {time_to_first_action_ms=900, closed_without_action=false}",
+                "panel_opened {closed_without_action=true}"
+            ),
+            tracked
+        )
+    }
 }

@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.questline.android.application)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -19,6 +20,14 @@ android {
                 enable = true
             }
         }
+    }
+}
+
+androidComponents {
+    finalizeDsl { android ->
+        // The baseline profile needs the real names of the classes. Its plugin knows only the older
+        // switch for this.
+        android.buildTypes.getByName("nonMinifiedRelease").optimization.enable = false
     }
 }
 
@@ -48,6 +57,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.koin.android)
+    // Puts the baseline profile in place on phones that don't get it from Google Play.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":benchmark"))
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

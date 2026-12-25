@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Trace
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -11,12 +12,15 @@ import android.view.WindowManager.LayoutParams
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelStoreOwner
 import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.feature.panel.PanelState
 import io.github.ezio4518.questline.feature.panel.panelWidth
+
+private const val FIRST_FRAME = "panel_first_frame"
 
 /** Android tells a window without focus about the keyboard only with the second flag. */
 private const val HANDLE_FLAGS =
@@ -28,7 +32,11 @@ private const val HANDLE_FLAGS =
  * The panel is built once and then only hidden. To add its window at the first touch would take
  * longer than the finger does.
  */
-internal class PanelWindows(private val context: Context, onOpen: () -> Unit) {
+internal class PanelWindows(
+    private val context: Context,
+    onOpen: () -> Unit,
+    private val onHide: () -> Unit
+) {
     private val manager = context.getSystemService(WindowManager::class.java)
     private val owner = PanelOwner()
 
@@ -70,7 +78,16 @@ internal class PanelWindows(private val context: Context, onOpen: () -> Unit) {
     }
 
     private fun setShown(isShown: Boolean) {
-        root.visibility = if (isShown) View.VISIBLE else View.GONE
+        if (isShown == root.isVisible) return
+        root.isVisible = isShown
+        if (isShown) root.traceFirstFrame() else onHide()
+    }
+
+    /** The time that the speed test in `benchmark` reads. */
+    private fun View.traceFirstFrame() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        Trace.beginAsyncSection(FIRST_FRAME, 0)
+        viewTreeObserver.registerFrameCommitCallback { Trace.endAsyncSection(FIRST_FRAME, 0) }
     }
 
     private fun widthOfPanel(): Float {

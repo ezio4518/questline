@@ -28,6 +28,7 @@ internal enum class EventName {
     CLEAN_SWEEP,
     DAY_CLOSED,
     WORDING_MODE_CHANGED,
+    PANEL_OPENED,
     PANEL_HEALTH_ISSUE
 }
 
@@ -44,6 +45,8 @@ internal enum class Property {
     MAIN_TOTAL,
     MAIN_DONE,
     MODE,
+    TIME_TO_FIRST_ACTION_MS,
+    CLOSED_WITHOUT_ACTION,
     REASON,
     DEVICE_BRAND
 }

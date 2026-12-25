@@ -24,7 +24,6 @@ import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.TaskId
-import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.colorScheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
@@ -56,6 +55,7 @@ class PanelService : Service() {
         // The report outlives the service, so it has the scope of the app.
         PanelGuard(this, appScope, care, analytics, onPermissionGone = ::stopSelf)
     }
+    private val visit by lazy { PanelVisit(appScope, quests, analytics) }
     private var windows: PanelWindows? = null
     private var shown: AppSettings? = null
     private var isGuarded = false
@@ -107,11 +107,9 @@ class PanelService : Service() {
     }
 
     private fun showWindows() {
-        val windows = PanelWindows(
-            context = overlayContext(),
-            // The first look at the panel in the morning opens the day, like the app does.
-            onOpen = { scope.launch { quests.send(Command.OpenApp, Surface.PANEL) } }
-        ).also { this.windows = it }
+        visit.startIn(scope)
+        val windows = PanelWindows(overlayContext(), onOpen = visit::open, onHide = visit::end)
+            .also { this.windows = it }
         val models = ViewModelProvider(
             windows.viewModelStoreOwner,
             viewModelFactory {
@@ -165,6 +163,7 @@ class PanelService : Service() {
     }
 
     private fun openApp(task: TaskId?) {
+        visit.act()
         windows?.state?.close()
         startActivity(links.intentFor(task).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
