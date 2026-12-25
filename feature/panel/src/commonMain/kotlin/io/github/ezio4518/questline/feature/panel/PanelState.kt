@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.ezio4518.questline.feature.components.QuickAddInput
 
 private const val MOVE_MS = 250
 
@@ -26,6 +27,9 @@ class PanelState(private val onShownChange: (Boolean) -> Unit) {
     internal var goal by mutableStateOf<Goal?>(null)
         private set
 
+    /** Null while nobody adds a task. It is kept when the panel closes, so no typing is lost. */
+    var draft by mutableStateOf<QuickAddInput?>(null)
+
     val isOpen: Boolean get() = goal?.openness == 1f
 
     fun pull(openness: Float) {
@@ -40,6 +44,7 @@ class PanelState(private val onShownChange: (Boolean) -> Unit) {
     }
 
     fun close() {
+        if (draft?.text.isNullOrBlank()) draft = null
         goal = Goal(0f)
     }
 
