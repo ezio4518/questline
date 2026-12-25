@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.core.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
@@ -19,7 +20,8 @@ internal const val DATABASE_NAME = "questline.db"
         DayStateEntity::class,
         DayRecordEntity::class
     ],
-    version = 1
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 @ColumnTypeConverters(Converters::class)
 @ConstructedBy(QuestlineDatabaseConstructor::class)

@@ -23,6 +23,14 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+
+/** For the time zones, which can put one instant on days that are two apart. */
+private val MARGIN = DatePeriod(days = 2)
 
 /** [TaskRepository] on the phone's own database. */
 internal class RoomTaskRepository(private val database: QuestlineDatabase) : TaskRepository {
@@ -48,12 +56,18 @@ internal class RoomTaskRepository(private val database: QuestlineDatabase) : Tas
     override suspend fun save(changes: List<Effect.Change>, at: Instant) =
         database.withWriteTransaction { changes.forEach { save(it, at) } }
 
-    private suspend fun read() = State(
-        tasks = taskDao.tasks().map { it.toModel() },
-        checklist = taskDao.checklist().map { it.toModel() },
-        day = dayDao.state()?.toModel() ?: DayState(),
-        records = dayDao.records().map { it.toModel() }
-    )
+    /** Leaves out what was closed long ago. No rule asks for it, and there is more of it each day. */
+    private suspend fun read(): State {
+        val day = dayDao.state()?.toModel() ?: DayState()
+        val since = day.lastRolloverDate?.minus(MARGIN) ?: LocalDate.fromEpochDays(0)
+        val instant = since.atStartOfDayIn(TimeZone.UTC)
+        return State(
+            tasks = taskDao.tasksInUse(since, instant).map { it.toModel() },
+            checklist = taskDao.checklistInUse(since, instant).map { it.toModel() },
+            day = day,
+            records = dayDao.records().map { it.toModel() }
+        )
+    }
 
     private suspend fun save(change: Effect.Change, now: Instant) = when (change) {
         is SaveTask -> taskDao.save(change.task.toEntity(now))

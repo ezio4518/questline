@@ -6,6 +6,11 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
+
+/** An open task has no `closedAt`. Each of the three questions has an index. */
+internal const val IN_USE =
+    "deletedAt IS NULL AND (closedAt IS NULL OR closedAt >= :instant OR plannedDate >= :day)"
 
 /**
  * Tasks and what belongs to them.
@@ -15,15 +20,20 @@ import kotlinx.coroutines.flow.Flow
  */
 @Dao
 internal interface TaskDao {
-    @Query("SELECT * FROM task WHERE deletedAt IS NULL")
-    suspend fun tasks(): List<TaskEntity>
+    /** The open ones, and of the closed ones those since [day] or [instant]. */
+    @Query("SELECT * FROM task WHERE $IN_USE")
+    suspend fun tasksInUse(day: LocalDate, instant: Instant): List<TaskEntity>
 
     /** Finds a deleted one too. */
     @Query("SELECT * FROM task WHERE id = :id")
     suspend fun anyTask(id: String): TaskEntity?
 
-    @Query("SELECT * FROM checklist_item WHERE deletedAt IS NULL")
-    suspend fun checklist(): List<ChecklistItemEntity>
+    /** The items of [tasksInUse]. */
+    @Query(
+        "SELECT * FROM checklist_item WHERE deletedAt IS NULL " +
+            "AND taskId IN (SELECT id FROM task WHERE $IN_USE)"
+    )
+    suspend fun checklistInUse(day: LocalDate, instant: Instant): List<ChecklistItemEntity>
 
     @Query("SELECT * FROM push_event WHERE taskId = :taskId AND deletedAt IS NULL ORDER BY at")
     fun pushHistory(taskId: String): Flow<List<PushEventEntity>>

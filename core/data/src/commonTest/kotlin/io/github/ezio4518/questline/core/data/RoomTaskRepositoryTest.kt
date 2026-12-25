@@ -1,6 +1,7 @@
 package io.github.ezio4518.questline.core.data
 
 import androidx.room3.Room
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import io.github.ezio4518.questline.core.model.ChecklistItem
@@ -211,5 +212,32 @@ class RoomTaskRepositoryTest {
 
         assertEquals(State(), state())
         assertNull(database.dayDao().state())
+    }
+
+    @Test
+    fun whatWasClosedLongAgoIsNotRead() = runTest {
+        run(Command.OpenApp)
+        val old = add("Old")
+        run(Command.AddItem(old, "Step"))
+        run(Command.Complete(old))
+        val open = add("Open")
+        run(Command.AddItem(open, "Step"))
+
+        run(Command.OpenApp, daysLater = 1)
+        assertEquals(setOf("Old", "Open"), state().tasks.map { it.title }.toSet())
+
+        run(Command.OpenApp, daysLater = 10)
+        assertEquals(listOf("Open"), state().tasks.map { it.title })
+        assertEquals(listOf(open), state().checklist.map { it.taskId })
+        assertNotNull(dao.anyTask(old.value))
+    }
+
+    @Test
+    fun theTasksAreFoundThroughAnIndex() = runTest {
+        val sql = "EXPLAIN QUERY PLAN SELECT * FROM task WHERE $IN_USE"
+        val plan = database.useReaderConnection { connection ->
+            connection.usePrepared(sql) { buildList { while (it.step()) add(it.getText(3)) } }
+        }
+        assertEquals(emptyList(), plan.filter { it.startsWith("SCAN") })
     }
 }

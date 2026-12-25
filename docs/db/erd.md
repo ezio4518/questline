@@ -109,13 +109,14 @@ Two phones that add items before they sync can still end up with more than 20. T
 
 ## How it is stored
 
-- `EVENT_ITEM` comes in Stage 7 and `SYNC_STATE` in Stages 7 and 8. The other tables are in version 1.
+- `EVENT_ITEM` comes in Stage 7 and `SYNC_STATE` in Stages 7 and 8. The other tables are in version 1. Version 2 adds `idx_task_closed`.
 - A date is text (`2026-12-25`), so it sorts by day. An instant is a number of milliseconds.
 - Each version of the tables is saved as JSON in `core/data/schemas`. A released version never changes. A change to the tables is a new version with a migration.
 
 | Index | Name | For |
 |---|---|---|
-| Task (`plannedDate`, `tier`, `rank`) | `idx_task_day_tier_rank` | Today and Upcoming, once they have queries of their own |
+| Task (`plannedDate`, `tier`, `rank`) | `idx_task_day_tier_rank` | `tasksInUse`: what is planned since the last rollover |
+| Task (`closedAt`) | `idx_task_closed` | `tasksInUse`: the open tasks, and those closed since the last rollover |
 | Task (`updatedAt`) | `idx_task_updated` | What the sync has to upload (Stage 8) |
 | Task (`repeatOf`) | `idx_task_repeat_of` | The foreign key: SQLite looks for repeats when a task's row is replaced |
 | PushEvent (`taskId`, `at`) | `idx_pushevent_task_at` | The push history of a task, and its foreign key |

@@ -26,6 +26,7 @@ import kotlinx.datetime.LocalTime
     ],
     indices = [
         Index("plannedDate", "tier", "rank", name = "idx_task_day_tier_rank"),
+        Index("closedAt", name = "idx_task_closed"),
         Index("updatedAt", name = "idx_task_updated"),
         Index("repeatOf", name = "idx_task_repeat_of")
     ]

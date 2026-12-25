@@ -37,6 +37,16 @@ class AnalyticsTracker(
         }
     }
 
+    /** @param firstActionMs how long the user looked before doing something, or null for nothing. */
+    suspend fun panelVisited(firstActionMs: Int?) = track(
+        listOf(
+            AnalyticsEvent(EventName.PANEL_OPENED) {
+                firstActionMs?.let { put(Property.TIME_TO_FIRST_ACTION_MS, it) }
+                put(Property.CLOSED_WITHOUT_ACTION, firstActionMs == null)
+            }
+        )
+    )
+
     suspend fun panelHasProblem(problem: PanelProblem, brand: PhoneBrand) = track(
         listOf(
             AnalyticsEvent(EventName.PANEL_HEALTH_ISSUE) {

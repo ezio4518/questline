@@ -124,9 +124,11 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - Panel hosts a `ComposeView` (needs Lifecycle/SavedStateRegistry owner shims — known pattern). Renders the same `TaskRow`/`TierList` composables as the app. Sheets and dialogs need an activity, so the panel draws the questions inside itself; menus work.
 
 ### 4.2 Hitting <200 ms (E1)
-- Same process as service; Room read via in-memory `StateFlow` cache that the service keeps hot (observes DB; panel open never touches disk synchronously).
-- Baseline Profiles + Macrobenchmark CI job measuring handle-touch → first-frame; budget 120 ms p50 / 200 ms p90 on a Pixel-a-class device.
-- No network, no sync trigger on open; calendar refresh is a side effect *after* first frame.
+- The panel is composed once, when the service starts, and then only hidden. Opening it makes its window visible and touches neither the disk nor the network.
+- `benchmark` pulls the panel out by its handle and measures `panel_first_frame`, from the first touch that shows the window to its first frame. Budget: 120 ms p50 / 200 ms p90 on a Pixel-a-class device. Run it with `./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest`.
+- `./gradlew :androidApp:generateReleaseBaselineProfile` writes the Baseline Profile again. Do it before a release, and after a big change to the start of the app or to the panel.
+- It is not in CI. The numbers of an emulator on a shared machine jump too much to stop a PR with.
+- A finished task stays in the database for good, so `tasksInUse` leaves out what was closed before the last rollover. Reading then costs the same after years.
 
 ### 4.3 Gesture
 - The handle's strip is excluded from the Back gesture (`systemGestureExclusionRects`, Android 10+).
@@ -207,7 +209,7 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 ## 11. Spikes & open engineering questions
 
 - [ ] **S1** — IME-insets visibility for overlay windows across OEMs (drives §4.5; 1–2 days on real Xiaomi/Samsung devices).
-- [ ] **S2** — Compose-in-overlay memory/jank on 6 GB device; fallback = hand-rolled View list for panel rows only.
+- [ ] **S2** — Compose-in-overlay memory/jank on 6 GB device; fallback = hand-rolled View list for panel rows only. On the emulator (Android 17) the panel added no measurable memory, and nothing piled up after 30 openings and 10 times off and on. A 6 GB phone is still to be tried.
 - [ ] **S3** — `supabase-kt` (community KMP client) fitness: auth flows + Postgrest on Android/iOS; fallback = plain Ktor against Supabase REST.
 - [ ] FGS `specialUse` policy acceptance on Play (declare in listing) — verify current policy at M3.
 - [x] ~~Analytics vendor~~ → PostHog + Clarity + Crashlytics (owner, 26 Oct).
