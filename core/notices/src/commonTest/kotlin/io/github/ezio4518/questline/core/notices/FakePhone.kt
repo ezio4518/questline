@@ -1,6 +1,6 @@
 package io.github.ezio4518.questline.core.notices
 
-import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.rules.Notice
 import kotlin.time.Instant
 
 internal class FakePhone :
@@ -9,7 +9,7 @@ internal class FakePhone :
     Notifier {
     var log = NoticeLog()
     var alarm: Instant? = null
-    var kept = emptySet<TaskId>()
+    var kept = emptySet<String>()
     val said = mutableListOf<String>()
     val silent = mutableListOf<Boolean>()
 
@@ -28,7 +28,11 @@ internal class FakePhone :
         silent += isSilent
     }
 
-    override fun keepReminders(tasks: Set<TaskId>) {
-        kept = tasks
+    override fun hide(notice: Notice) {
+        kept -= notice.key
+    }
+
+    override fun keep(keys: Set<String>) {
+        kept = keys - Notice.PanelStopped.key
     }
 }

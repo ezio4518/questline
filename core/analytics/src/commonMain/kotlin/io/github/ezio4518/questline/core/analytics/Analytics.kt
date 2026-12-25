@@ -30,7 +30,10 @@ internal enum class EventName {
     RITUAL_COMPLETED,
     WORDING_MODE_CHANGED,
     PANEL_OPENED,
-    PANEL_HEALTH_ISSUE
+    PANEL_HEALTH_ISSUE,
+    NOTICE_SENT,
+    NOTICE_OPENED,
+    NOTICE_CAPPED
 }
 
 internal enum class Property {
@@ -51,7 +54,8 @@ internal enum class Property {
     REASON,
     DEVICE_BRAND,
     RITUAL,
-    DURATION_S
+    DURATION_S,
+    KIND
 }
 
 /** There is no overload for text on purpose. */

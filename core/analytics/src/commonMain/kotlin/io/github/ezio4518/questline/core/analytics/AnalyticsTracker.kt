@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.analytics
 import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +56,17 @@ class AnalyticsTracker(
             }
         )
     )
+
+    suspend fun noticeSent(kind: NoticeKind) = trackNotice(EventName.NOTICE_SENT, kind)
+
+    /** @param kind of the notification that led into the app. Its buttons count as commands. */
+    suspend fun noticeOpened(kind: NoticeKind) = trackNotice(EventName.NOTICE_OPENED, kind)
+
+    /** It wasn't sent, because the day had enough of them. */
+    suspend fun noticeCapped(kind: NoticeKind) = trackNotice(EventName.NOTICE_CAPPED, kind)
+
+    private suspend fun trackNotice(name: EventName, kind: NoticeKind) =
+        track(listOf(AnalyticsEvent(name) { put(Property.KIND, kind) }))
 
     private suspend fun track(events: List<AnalyticsEvent>) {
         if (events.isNotEmpty() && settings.settings.first().shareUsage) {

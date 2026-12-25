@@ -34,7 +34,7 @@ object ClassicWords : Words {
 
     override val rituals: RitualWords = ClassicRitualWords
 
-    override fun reminder(title: String): String = title
+    override val notices: NoticeWords = ClassicNoticeWords
 
     override val doneToday = "Done"
     override val cleanSweep = "All musts done"

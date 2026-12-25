@@ -9,12 +9,16 @@ import io.github.ezio4518.questline.core.notices.NoticeLogStore
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 
 /** The backup rules of the app leave this file out. On a new phone its times would be wrong. */
 internal const val NOTICES_FILE = "notices"
 
 private const val NEXT = "next"
 private const val LAST_SOUND = "last_sound"
+private const val SENT_ON = "sent_on"
+private const val SENT = "sent"
+private const val PANEL_SAID = "panel_said"
 private const val SNOOZED = "snoozed:"
 
 class StoredNoticeLog(private val context: Context) : NoticeLogStore {
@@ -27,7 +31,10 @@ class StoredNoticeLog(private val context: Context) : NoticeLogStore {
             snoozed = prefs.all.keys.filter { it.startsWith(SNOOZED) }.mapNotNull { key ->
                 prefs.instant(key)?.let { TaskId(key.removePrefix(SNOOZED)) to it }
             }.toMap(),
-            lastSound = prefs.instant(LAST_SOUND)
+            lastSound = prefs.instant(LAST_SOUND),
+            sentOn = prefs.getString(SENT_ON, null)?.let(LocalDate.Formats.ISO::parseOrNull),
+            sent = prefs.getInt(SENT, 0),
+            panelSaid = prefs.instant(PANEL_SAID)
         )
     }
 
@@ -37,6 +44,9 @@ class StoredNoticeLog(private val context: Context) : NoticeLogStore {
             old.forEach(::remove)
             put(NEXT, log.next)
             put(LAST_SOUND, log.lastSound)
+            putString(SENT_ON, log.sentOn?.toString())
+            putInt(SENT, log.sent)
+            put(PANEL_SAID, log.panelSaid)
             log.snoozed.forEach { (task, until) -> put(SNOOZED + task.value, until) }
         }
     }
