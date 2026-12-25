@@ -31,6 +31,13 @@ class ActionTextsTest {
     }
 
     @Test
+    fun theHeadingOfADay() {
+        assertEquals("Tomorrow", LocalDate(2026, 12, 25).dayNameSeenFrom(today))
+        assertEquals("Saturday", LocalDate(2026, 12, 26).dayNameSeenFrom(today))
+        assertEquals("26 Dec", LocalDate(2026, 12, 26).shortText())
+    }
+
+    @Test
     fun everyRefusalSaysWhy() {
         val texts = Refusal.entries.map { GenZWords.refusal(it) }
 

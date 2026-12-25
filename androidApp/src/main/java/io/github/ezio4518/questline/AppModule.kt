@@ -10,6 +10,8 @@ import io.github.ezio4518.questline.feature.settings.AboutApp
 import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.shell.PromptsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
+import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
+import io.github.ezio4518.questline.feature.vault.VaultViewModel
 import io.github.ezio4518.questline.logging.LogcatLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,8 @@ val appModule = module {
     single { Quests(get(), get(), get(), get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
+    viewModel { UpcomingViewModel(get()) }
+    viewModel { VaultViewModel(get()) }
     viewModel { PromptsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
 }

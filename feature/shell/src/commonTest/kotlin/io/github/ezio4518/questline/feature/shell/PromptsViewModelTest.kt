@@ -205,7 +205,7 @@ class PromptsViewModelTest {
     }
 
     @Test
-    fun anAddedTaskIsOnlyMentionedWhenTheScreenDoesNotShowIt() = runTest(main) {
+    fun anAddedTaskSaysWhereItIs() = runTest(main) {
         start(gym)
         suspend fun add(title: String, day: LocalDate?) {
             quests.send(Command.Add(NewTask(TaskDetails(title), day)))
@@ -213,7 +213,7 @@ class PromptsViewModelTest {
         }
 
         add("Today", TODAY)
-        assertNull(text)
+        assertEquals("Added to today", text)
         add("Friday", LocalDate(2027, 1, 1))
         assertEquals("Added to Fri 1 Jan", text)
         add("Some day", null)

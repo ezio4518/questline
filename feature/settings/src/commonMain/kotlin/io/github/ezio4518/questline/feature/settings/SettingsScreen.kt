@@ -15,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.Settings
@@ -27,6 +25,7 @@ import io.github.ezio4518.questline.core.words.settings
 import io.github.ezio4518.questline.core.words.text
 import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
+import io.github.ezio4518.questline.feature.components.ScreenHeader
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import kotlinx.datetime.LocalTime
@@ -50,11 +49,7 @@ fun SettingsScreen(
                 .padding(horizontal = Spacing.xl, vertical = Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl)
         ) {
-            Text(
-                text = texts.title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmall
-            )
+            ScreenHeader(texts.title)
             if (state.notSaved) Notice(words.notSaved, QuestlineIcons.Warning)
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)

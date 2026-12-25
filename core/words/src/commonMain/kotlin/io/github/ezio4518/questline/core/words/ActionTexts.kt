@@ -27,12 +27,9 @@ fun Words.wasPushed(count: Int, isPromoted: Boolean): String {
 }
 
 /** `Pushed 3 times since Mon`. After a week the day alone could be any Monday. */
-fun Words.pushedSince(count: Int, since: LocalDate?, today: LocalDate): String = if (since ==
-    null
-) {
-    pushedTimes(count)
-} else {
-    "${pushedTimes(count)} since ${since.shortSeenFrom(today)}"
+fun Words.pushedSince(count: Int, since: LocalDate?, today: LocalDate): String {
+    val times = pushedTimes(count)
+    return since?.let { "$times since ${it.shortSeenFrom(today)}" } ?: times
 }
 
 fun Words.refusal(reason: Refusal): String = when (reason) {

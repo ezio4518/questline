@@ -19,6 +19,13 @@ fun LocalDate.textSeenFrom(today: LocalDate): String = when (this) {
     else -> "${dayOfWeek.text().take(SHORT_NAME)} $day ${shortMonth()}"
 }
 
+/** `Tomorrow` or `Friday`, for a heading with [shortText] beside it. */
+fun LocalDate.dayNameSeenFrom(today: LocalDate): String =
+    if (this == today.plus(1, DateTimeUnit.DAY)) "Tomorrow" else dayOfWeek.text()
+
+/** `25 Dec`. */
+fun LocalDate.shortText(): String = "$day ${shortMonth()}"
+
 /** `today`, `tomorrow` or `Fri 25 Dec`. */
 internal fun LocalDate.inSentence(today: LocalDate): String =
     textSeenFrom(today).let { if (' ' in it) it else it.lowercase() }

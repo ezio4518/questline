@@ -64,6 +64,7 @@ import kotlinx.datetime.LocalDate
  * cursor lives here.
  *
  * @param fieldModifier for the text field alone, such as a request for the keyboard.
+ * @param hint says where the task goes when no day is typed.
  */
 @Composable
 fun QuickAddForm(
@@ -73,7 +74,8 @@ fun QuickAddForm(
     onAdd: (QuickAdd) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    fieldModifier: Modifier = Modifier
+    fieldModifier: Modifier = Modifier,
+    hint: String = QuestlineTheme.words.quickAddDefault
 ) {
     val words = QuestlineTheme.words
     val read = remember(input, today) { input.read(today) }
@@ -95,7 +97,9 @@ fun QuickAddForm(
             onAdd = onAdd,
             modifier = fieldModifier
         )
-        Understood(input.text, read, today, onTokenRemove = { onInputChange(input.without(it)) })
+        Understood(input.text, read, today, hint, onTokenRemove = {
+            onInputChange(input.without(it))
+        })
         Row(
             modifier = Modifier.align(Alignment.End),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s)
@@ -161,6 +165,7 @@ private fun Understood(
     text: String,
     read: QuickAdd,
     today: LocalDate,
+    hint: String,
     onTokenRemove: (QuickAdd.Token) -> Unit
 ) {
     val words = QuestlineTheme.words
@@ -168,7 +173,7 @@ private fun Understood(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (read.tokens.isEmpty()) {
             Text(
-                text = words.quickAddDefault,
+                text = hint,
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )

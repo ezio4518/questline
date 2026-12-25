@@ -53,9 +53,8 @@ private fun Decision.textAfter(command: Command): ((Words) -> String)? = when (c
     else -> null
 }
 
-private fun Decision.textAfterAdd(date: LocalDate?): ((Words) -> String)? = when (date) {
+private fun Decision.textAfterAdd(date: LocalDate?): (Words) -> String = when (date) {
     null -> { words -> words.addedToVault() }
-    today -> null
     else -> { _ -> addedTo(date, today) }
 }
 

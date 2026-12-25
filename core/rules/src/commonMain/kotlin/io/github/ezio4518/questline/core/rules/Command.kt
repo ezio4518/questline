@@ -97,6 +97,7 @@ data class NewTask(
     val linkedEventId: EventId? = null
 )
 
+/** A line that names no day belongs to today. */
 fun QuickAdd.toNewTask(): NewTask = NewTask(
     details = TaskDetails(
         title = title,
@@ -107,3 +108,11 @@ fun QuickAdd.toNewTask(): NewTask = NewTask(
     plannedDate = plannedDate,
     tier = tier
 )
+
+/** A line that names no day has none. A time or a repeat needs a day, so with one it is today. */
+fun QuickAdd.toNewTaskForVault(): NewTask {
+    val needsDay = tokens.any { it.kind in NEEDS_DAY }
+    return toNewTask().let { if (needsDay) it else it.copy(plannedDate = null) }
+}
+
+private val NEEDS_DAY = setOf(QuickAdd.Kind.DATE, QuickAdd.Kind.TIME, QuickAdd.Kind.REPEAT)

@@ -1,0 +1,100 @@
+package io.github.ezio4518.questline.feature.upcoming
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.words.dayNameSeenFrom
+import io.github.ezio4518.questline.core.words.shortText
+import io.github.ezio4518.questline.feature.components.Place
+import io.github.ezio4518.questline.feature.components.ScreenHeader
+import io.github.ezio4518.questline.feature.components.TaskAction
+import io.github.ezio4518.questline.feature.components.TaskRowState
+import io.github.ezio4518.questline.feature.components.taskRows
+import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
+import io.github.ezio4518.questline.feature.components.theme.Spacing
+import kotlinx.datetime.LocalDate
+
+/** The days after today. */
+@Composable
+fun UpcomingScreen(
+    upcoming: UpcomingState,
+    onAction: (TaskAction) -> Unit,
+    modifier: Modifier = Modifier,
+    messageBar: @Composable () -> Unit = {}
+) {
+    val words = QuestlineTheme.words
+    Scaffold(modifier = modifier, snackbarHost = messageBar) { insets ->
+        LazyColumn(
+            modifier = Modifier.padding(insets),
+            contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.l)
+        ) {
+            item(key = "header", contentType = "header") {
+                ScreenHeader(words.upcoming, detail = words.upcomingDetail)
+            }
+            for (day in upcoming.days) {
+                item(key = day.date.toString(), contentType = "heading") {
+                    DayHeading(day.date, upcoming.today, Modifier.animateItem())
+                }
+                if (day.tasks.isEmpty()) {
+                    item(key = "${day.date} free", contentType = "free") {
+                        Text(
+                            text = words.freeDay,
+                            modifier = Modifier.animateItem(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                taskRows(day.tasks, onAction)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeading(date: LocalDate, today: LocalDate, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .padding(top = Spacing.xl, bottom = Spacing.s)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+    ) {
+        Text(
+            text = date.dayNameSeenFrom(today),
+            modifier = Modifier.alignByBaseline(),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = date.shortText(),
+            modifier = Modifier.alignByBaseline(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun UpcomingPreview() {
+    val task =
+        TaskRowState(TaskId("a"), "Renew bike insurance", Tier.SIDE, place = Place.UPCOMING)
+    val days = listOf(
+        DayState(LocalDate(2026, 12, 25), listOf(task)),
+        DayState(LocalDate(2026, 12, 26), emptyList())
+    )
+    QuestlineTheme {
+        UpcomingScreen(UpcomingState(LocalDate(2026, 12, 24), days), onAction = {})
+    }
+}
