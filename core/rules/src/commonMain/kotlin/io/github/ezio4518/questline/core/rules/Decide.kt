@@ -34,6 +34,9 @@ private fun decideFor(command: Command.ByUser, state: State, context: RuleContex
         is Command.SendAllToVault ->
             command.ids.distinct().mapNotNull { state.openTask(it) }.map { SaveTask(it.inVault()) }
 
+        is Command.FinishRitual ->
+            listOf(SaveDay(state.day.finished(command.ritual, context.now.today)))
+
         is Command.OnOpenTask ->
             state.openTask(command.id)?.let { decideFor(it, command, state, context) }.orEmpty()
 
@@ -52,7 +55,7 @@ private fun decideFor(
     context: RuleContext
 ): List<Effect> = when (command) {
     is Command.Complete -> complete(task, state, context)
-    is Command.Push -> push(task, command.confirmed, state, context)
+    is Command.Push -> push(task, command.confirmed, state, context, command.toMain)
     is Command.PickDate -> pickDate(task, command.date, state, context)
     is Command.SendToVault -> listOf(SaveTask(task.inVault()))
     is Command.DoItToday -> doItToday(task, state, context)

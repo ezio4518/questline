@@ -27,6 +27,7 @@ internal enum class EventName {
     TASK_REORDERED,
     CLEAN_SWEEP,
     DAY_CLOSED,
+    RITUAL_COMPLETED,
     WORDING_MODE_CHANGED,
     PANEL_OPENED,
     PANEL_HEALTH_ISSUE
@@ -48,7 +49,9 @@ internal enum class Property {
     TIME_TO_FIRST_ACTION_MS,
     CLOSED_WITHOUT_ACTION,
     REASON,
-    DEVICE_BRAND
+    DEVICE_BRAND,
+    RITUAL,
+    DURATION_S
 }
 
 /** There is no overload for text on purpose. */

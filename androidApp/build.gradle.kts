@@ -36,6 +36,7 @@ dependencies {
     implementation(project(":androidSystem"))
     implementation(project(":feature:components"))
     implementation(project(":feature:prompts"))
+    implementation(project(":feature:rituals"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:shell"))
     implementation(project(":feature:details"))

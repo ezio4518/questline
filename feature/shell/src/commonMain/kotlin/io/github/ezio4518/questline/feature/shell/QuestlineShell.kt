@@ -23,6 +23,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.ezio4518.questline.core.model.NoticeProblem
 import io.github.ezio4518.questline.core.model.PanelProblem
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.NoticeTexts
 import io.github.ezio4518.questline.core.words.PanelTexts
@@ -34,6 +35,9 @@ import io.github.ezio4518.questline.feature.details.DetailsRoute
 import io.github.ezio4518.questline.feature.prompts.MessageBar
 import io.github.ezio4518.questline.feature.prompts.Prompts
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.rituals.LockInRoute
+import io.github.ezio4518.questline.feature.rituals.OpenRitual
+import io.github.ezio4518.questline.feature.rituals.WrapUpRoute
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
@@ -44,6 +48,8 @@ import org.koin.core.parameter.parametersOf
 /** What can be on the screen. */
 private sealed interface Screen {
     data class OfTab(val tab: Tab) : Screen
+
+    data class OfRitual(val ritual: Ritual) : Screen
 
     data class Details(val id: String) : Screen
 }
@@ -60,10 +66,12 @@ fun QuestlineShell(
     panelProblem: PanelProblem? = null,
     noticeProblem: NoticeProblem? = null,
     onNoticeFix: (NoticeProblem) -> Unit = {},
-    prompts: PromptsViewModel = koinViewModel()
+    prompts: PromptsViewModel = koinViewModel(),
+    rituals: OpenRitual = koinViewModel()
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     val openTask by prompts.openTask.collectAsStateWithLifecycle()
+    val openRitual by rituals.ritual.collectAsStateWithLifecycle()
     val prompt by prompts.prompt.collectAsStateWithLifecycle()
     val message by prompts.message.collectAsStateWithLifecycle()
     val banners = listOfNotNull(
@@ -75,7 +83,9 @@ fun QuestlineShell(
             screen = screen,
             banners = banners,
             onAction = prompts::act,
-            onTaskClose = prompts::closeTask
+            onTaskClose = prompts::closeTask,
+            onRitualOpen = rituals::show,
+            onRitualClose = rituals::close
         ) {
             MessageBar(message, prompts::undo, prompts::forget)
         }
@@ -84,15 +94,23 @@ fun QuestlineShell(
     // Every tab has its own entry all the time, so it is as the user left it after a visit to
     // another one.
     val tabs = Tab.entries.associateWith { entriesOf(Screen.OfTab(it), screen) }
+    val ritual = entriesOf(openRitual?.let(Screen::OfRitual), screen)
     val details = entriesOf(openTask?.let(Screen::Details), screen)
-    TabFrame(tab, onTabChange = { tab = it }, modifier, showsTabs = openTask == null) {
+    val showsTabs = openTask == null && openRitual == null
+    TabFrame(tab, onTabChange = { tab = it }, modifier, showsTabs) {
         NavDisplay(
             // Today is below every other tab, so that Back leads there first and then out.
-            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + details,
+            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + ritual + details,
             transitionSpec = { fade() },
             popTransitionSpec = { fade() },
             predictivePopTransitionSpec = { fade() },
-            onBack = { if (openTask == null) tab = Tab.TODAY else prompts.closeTask() }
+            onBack = {
+                when {
+                    openTask != null -> prompts.closeTask()
+                    openRitual != null -> rituals.close()
+                    else -> tab = Tab.TODAY
+                }
+            }
         )
     }
     Prompts(prompt, prompts::answer)
@@ -104,6 +122,8 @@ private fun ScreenContent(
     banners: List<Banner>,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
+    onRitualOpen: (Ritual) -> Unit,
+    onRitualClose: () -> Unit,
     messageBar: @Composable () -> Unit
 ) = when (screen) {
     is Screen.Details -> DetailsRoute(
@@ -113,8 +133,20 @@ private fun ScreenContent(
         messageBar = messageBar
     )
 
+    is Screen.OfRitual -> when (screen.ritual) {
+        Ritual.LOCK_IN -> LockInRoute(koinViewModel(), onAction, onRitualClose, messageBar)
+        Ritual.WRAP_UP -> WrapUpRoute(koinViewModel(), onAction, onRitualClose, messageBar)
+    }
+
     is Screen.OfTab -> when (screen.tab) {
-        Tab.TODAY -> TodayRoute(koinViewModel(), onAction, messageBar, banner = banners.content())
+        Tab.TODAY -> TodayRoute(
+            viewModel = koinViewModel(),
+            onAction = onAction,
+            onRitualOpen = onRitualOpen,
+            messageBar = messageBar,
+            banner = banners.content()
+        )
+
         Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
         Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
         Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)

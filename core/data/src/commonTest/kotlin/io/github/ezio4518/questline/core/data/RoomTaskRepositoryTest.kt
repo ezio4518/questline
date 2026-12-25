@@ -12,6 +12,7 @@ import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.PushEvent
 import io.github.ezio4518.questline.core.model.Rank
 import io.github.ezio4518.questline.core.model.RepeatRule
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
@@ -124,6 +125,13 @@ class RoomTaskRepositoryTest {
         val item = ChecklistItem(ChecklistItemId("id1"), id, "Find the number", Rank("i"))
         assertEquals(listOf(item), state.checklist)
         assertEquals(DayState(lastSweepDate = TODAY), state.day)
+    }
+
+    @Test
+    fun aFinishedRitualIsRemembered() = runTest {
+        run(Command.FinishRitual(Ritual.LOCK_IN, seconds = 20))
+        run(Command.FinishRitual(Ritual.WRAP_UP, seconds = 20))
+        assertEquals(DayState(lastLockInDate = TODAY, lastWrapUpDate = TODAY), state().day)
     }
 
     @Test

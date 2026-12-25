@@ -36,12 +36,13 @@ internal fun Task.climbed(state: State, thresholds: Thresholds): Task = when {
 internal val Task.canClimb: Boolean
     get() = tier != Tier.BONUS && repeatRule == null
 
-/** The user pushes [task] to tomorrow. */
+/** The user pushes [task] to tomorrow. It counts, also when the user makes it a Main Quest. */
 internal fun push(
     task: Task,
     confirmed: Boolean,
     state: State,
-    context: RuleContext
+    context: RuleContext,
+    toMain: Boolean = false
 ): List<Effect> {
     val from = task.plannedDate?.takeIf { it <= context.now.today } ?: return emptyList()
     val climbed = task.climbed(state, context.thresholds)
@@ -56,7 +57,9 @@ internal fun push(
         task.tier == Tier.MAIN && !confirmed -> listOf(AskToConfirmPush(task.id))
 
         task.canClimb ->
-            listOf(climbed).placedOnTop(to, state).map(::SaveTask) +
+            listOf(
+                if (toMain) climbed.copy(tier = Tier.MAIN) else climbed
+            ).placedOnTop(to, state).map(::SaveTask) +
                 AddPush(pushEvent(task, from, to, auto = false, context))
 
         else -> listOf(task.copy(untouchedDays = 0)).placedAtBottom(to, state).map(::SaveTask)

@@ -18,6 +18,7 @@ private enum class Choice { TODAY, DATE, VAULT, DROP }
 
 /** What happened in this decision. Nothing did when the rules refused it or only asked back. */
 internal fun Decision.events(surface: Surface): List<AnalyticsEvent> {
+    val ofRitual = (command as? Command.FinishRitual)?.event()
     val ofCommand = (command as? Command.ByUser)?.let { event(it, surface) }
     val ofEffects = effects.mapNotNull { effect ->
         when (effect) {
@@ -43,7 +44,7 @@ internal fun Decision.events(surface: Surface): List<AnalyticsEvent> {
             else -> null
         }
     }
-    return listOfNotNull(ofCommand) + pushes(surface) + ofEffects
+    return listOfNotNull(ofCommand, ofRitual) + pushes(surface) + ofEffects
 }
 
 private fun Decision.event(command: Command.ByUser, surface: Surface): AnalyticsEvent? {
@@ -66,6 +67,11 @@ private fun Decision.event(command: Command.ByUser, surface: Surface): Analytics
         is Command.LetGo -> finalBoss(command.id, Choice.DROP)
         else -> null
     }
+}
+
+private fun Command.FinishRitual.event() = AnalyticsEvent(EventName.RITUAL_COMPLETED) {
+    put(Property.RITUAL, ritual)
+    put(Property.DURATION_S, seconds)
 }
 
 private fun Decision.finalBoss(id: TaskId, choice: Choice): AnalyticsEvent? =

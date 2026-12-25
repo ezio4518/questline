@@ -76,7 +76,7 @@ class PromptsViewModel(
             is TaskAction.ChangeDone ->
                 send(if (action.done) Command.Complete(action.id) else Command.Reopen(action.id))
 
-            is TaskAction.Push -> send(Command.Push(action.id))
+            is TaskAction.Push -> send(Command.Push(action.id, toMain = action.toMain))
             is TaskAction.PlanToday ->
                 viewModelScope.launch {
                     quests.send(Command.PickDate(action.id, quests.today()), surface)

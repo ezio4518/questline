@@ -1,6 +1,7 @@
 package io.github.ezio4518.questline.core.words
 
 import io.github.ezio4518.questline.core.model.Outcome
+import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,8 @@ class CopyDeckTest {
             },
         "empty.today" to
             Row("Nothing planned. What's the main quest?", "No tasks today") { emptyToday },
+        "ritual.am" to Row("Lock in", "Plan your day") { rituals.name(Ritual.LOCK_IN) },
+        "ritual.pm" to Row("Wrap-up", "Review your day") { rituals.name(Ritual.WRAP_UP) },
         "cal.expired" to
             Row("Calendar needs reconnecting", "Calendar needs reconnecting") { calendarExpired }
     )
