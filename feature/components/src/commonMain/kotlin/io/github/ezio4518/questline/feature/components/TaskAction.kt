@@ -12,6 +12,9 @@ import io.github.ezio4518.questline.core.words.sendToVault
 sealed interface TaskAction {
     val id: TaskId
 
+    /** Shows everything about the task. */
+    data class Open(override val id: TaskId) : TaskAction
+
     data class ChangeDone(override val id: TaskId, val done: Boolean) : TaskAction
 
     data class Push(override val id: TaskId) : TaskAction
@@ -34,7 +37,7 @@ sealed interface TaskAction {
 /** Where a task is, which decides what can be done to it. */
 enum class Place { TODAY, UPCOMING, VAULT, DONE }
 
-/** The menu of a row, from top to bottom. TalkBack offers the same. */
+/** The menu of a task, from top to bottom. */
 internal val TaskRowState.menu: List<TaskAction>
     get() = buildList {
         if (place == Place.TODAY) add(TaskAction.Push(id))
@@ -59,6 +62,7 @@ internal val TaskRowState.swipeLeft: TaskAction?
     get() = TaskAction.Push(id).takeIf { place == Place.TODAY }
 
 internal fun Words.label(action: TaskAction): String = when (action) {
+    is TaskAction.Open -> openDetails
     is TaskAction.ChangeDone -> done
     is TaskAction.Push -> push
     is TaskAction.PlanToday -> doItToday

@@ -23,9 +23,15 @@ import io.github.ezio4518.questline.core.model.WordingMode
 import io.github.ezio4518.questline.core.words.SettingsTexts
 import io.github.ezio4518.questline.core.words.settings
 import io.github.ezio4518.questline.core.words.text
+import io.github.ezio4518.questline.feature.components.ChoiceRow
 import io.github.ezio4518.questline.feature.components.Notice
+import io.github.ezio4518.questline.feature.components.NumberRow
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
+import io.github.ezio4518.questline.feature.components.RowGroup
 import io.github.ezio4518.questline.feature.components.ScreenHeader
+import io.github.ezio4518.questline.feature.components.SwitchRow
+import io.github.ezio4518.questline.feature.components.TimeDialog
+import io.github.ezio4518.questline.feature.components.ValueRow
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import kotlinx.datetime.LocalTime
@@ -54,7 +60,7 @@ fun SettingsScreen(
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
             Appearance(state.settings, state.about.hasWallpaperColors, texts, onChange)
-            SettingGroup(texts.about) {
+            RowGroup(texts.about) {
                 Text(
                     text = texts.version(state.about.version),
                     modifier = Modifier.padding(Spacing.l),
@@ -71,7 +77,7 @@ private enum class DayTime { BOUNDARY, WAKE, SLEEP }
 @Composable
 private fun Day(settings: Settings, texts: SettingsTexts, onChange: OnChange) {
     var editing by rememberSaveable { mutableStateOf<DayTime?>(null) }
-    SettingGroup(texts.day) {
+    RowGroup(texts.day) {
         for (time in DayTime.entries) {
             ValueRow(
                 title = texts.of(time),
@@ -126,7 +132,7 @@ private fun Settings.with(time: DayTime, value: LocalTime) = when (time) {
 
 @Composable
 private fun Behaviour(settings: Settings, texts: SettingsTexts, onChange: OnChange) {
-    SettingGroup(texts.behaviour) {
+    RowGroup(texts.behaviour) {
         SwitchRow(
             title = texts.escalation,
             checked = settings.escalation,
@@ -149,7 +155,7 @@ private fun Appearance(
     texts: SettingsTexts,
     onChange: OnChange
 ) {
-    SettingGroup(texts.appearance) {
+    RowGroup(texts.appearance) {
         ChoiceRow(
             title = texts.theme,
             choices = ThemeMode.entries,

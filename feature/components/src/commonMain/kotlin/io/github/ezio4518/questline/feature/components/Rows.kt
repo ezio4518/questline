@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.settings
+package io.github.ezio4518.questline.feature.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,15 +27,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 
+/** Rows that belong together, below a heading. */
 @Composable
-internal fun SettingGroup(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
+fun RowGroup(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
             text = title,
@@ -53,19 +49,21 @@ internal fun SettingGroup(
     }
 }
 
-/** A row that opens something to change [value]. */
+/** A row that opens something to change [value]. Without [enabled] it only shows it. */
 @Composable
-internal fun ValueRow(
+fun ValueRow(
     title: String,
     value: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    detail: String? = null
+    detail: String? = null,
+    enabled: Boolean = true
 ) {
-    SettingRow(title, detail, modifier.clickable(role = Role.Button, onClick = onClick)) {
+    val tap = Modifier.clickable(enabled, role = Role.Button, onClick = onClick)
+    RowFrame(title, detail, modifier.then(tap)) {
         Text(
             text = value,
-            color = MaterialTheme.colorScheme.primary,
+            color = with(MaterialTheme.colorScheme) { if (enabled) primary else onSurfaceVariant },
             style = MaterialTheme.typography.titleMedium
         )
     }
@@ -73,7 +71,7 @@ internal fun ValueRow(
 
 /** The whole row switches, and the switch itself only shows the state. */
 @Composable
-internal fun SwitchRow(
+fun SwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -81,14 +79,14 @@ internal fun SwitchRow(
     detail: String? = null
 ) {
     val toggle = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
-    SettingRow(title, detail, modifier.then(toggle)) {
+    RowFrame(title, detail, modifier.then(toggle)) {
         Switch(checked = checked, onCheckedChange = null)
     }
 }
 
 /** @param fewer what TalkBack says for the minus, and [more] for the plus. */
 @Composable
-internal fun NumberRow(
+fun NumberRow(
     title: String,
     value: Int,
     range: IntRange,
@@ -98,7 +96,7 @@ internal fun NumberRow(
     modifier: Modifier = Modifier,
     detail: String? = null
 ) {
-    SettingRow(title, detail, modifier) {
+    RowFrame(title, detail, modifier) {
         IconButton(onClick = { onValueChange(value - 1) }, enabled = value > range.first) {
             Icon(QuestlineIcons.Remove, contentDescription = fewer)
         }
@@ -115,7 +113,7 @@ internal fun NumberRow(
 
 /** One of [choices]. The chips go on in the next line when a large font needs the room. */
 @Composable
-internal fun <T> ChoiceRow(
+fun <T> ChoiceRow(
     title: String,
     choices: List<T>,
     chosen: T,
@@ -142,7 +140,7 @@ internal fun <T> ChoiceRow(
 }
 
 @Composable
-private fun SettingRow(
+private fun RowFrame(
     title: String,
     detail: String?,
     modifier: Modifier = Modifier,

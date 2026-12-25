@@ -49,6 +49,7 @@ private fun Decision.textAfter(command: Command): ((Words) -> String)? = when (c
     is Command.SendToVault -> { words -> words.wasSentToVault() }
     is Command.LetGo -> { words -> words.wasLetGo }
     is Command.Delete -> { words -> words.wasDeleted }
+    is Command.RemoveItem -> { words -> words.stepWasRemoved }
     is Command.Duplicate -> { words -> words.wasDuplicated }
     else -> null
 }

@@ -45,6 +45,9 @@ class PromptsViewModel(
 
     val message: StateFlow<Message?> = mutableMessage.asStateFlow()
 
+    /** The task whose details are open. */
+    val openTask: StateFlow<String?> = saved.getStateFlow(OPEN, null)
+
     /**
      * Final Boss comes from the task itself. It is there again after a restart, and it can't be
      * closed without a choice. The calendar opens above it, and closing that leads back to it.
@@ -66,6 +69,7 @@ class PromptsViewModel(
 
     fun act(action: TaskAction) {
         when (action) {
+            is TaskAction.Open -> saved[OPEN] = action.id.value
             is TaskAction.ChangeDone ->
                 send(if (action.done) Command.Complete(action.id) else Command.Reopen(action.id))
 
@@ -104,6 +108,10 @@ class PromptsViewModel(
         saved[CONFIRMING] = null
     }
 
+    fun closeTask() {
+        saved[OPEN] = null
+    }
+
     fun undo(message: Message) {
         val decision = message.undo ?: return
         forget(message)
@@ -136,6 +144,7 @@ class PromptsViewModel(
         quests.pushHistory(id).map { copy(since = it.startOfLast(pushCount)) }
 
     private companion object {
+        const val OPEN = "open"
         const val PICKING = "picking"
         const val CONFIRMING = "confirming"
     }

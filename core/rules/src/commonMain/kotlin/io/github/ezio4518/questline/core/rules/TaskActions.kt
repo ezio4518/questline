@@ -147,16 +147,8 @@ internal fun add(new: NewTask, state: State, context: RuleContext): List<Effect>
 
 /** A copy is a new task: open, with no count, and not on a day that is over. */
 internal fun duplicate(task: Task, state: State, context: RuleContext): List<Effect> {
-    val details = TaskDetails(
-        title = task.title,
-        notes = task.notes,
-        dueDate = task.dueDate,
-        reminderTime = task.reminderTime,
-        estimateMin = task.estimateMin,
-        repeatRule = task.repeatRule
-    )
     val date = task.plannedDate?.let { maxOf(it, context.now.today) }
-    val added = add(NewTask(details, date, task.tier, task.linkedEventId), state, context)
+    val added = add(NewTask(task.details, date, task.tier, task.linkedEventId), state, context)
     return added + added.filterIsInstance<SaveTask>()
         .flatMap { state.freshChecklist(task.id, it.task.id, context) }
 }

@@ -1,5 +1,10 @@
 package io.github.ezio4518.questline.feature.shell
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,49 +12,93 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.TaskAction
+import io.github.ezio4518.questline.feature.details.DetailsRoute
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
 import io.github.ezio4518.questline.feature.vault.VaultRoute
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** What can be on the screen. */
+private sealed interface Screen {
+    data class OfTab(val tab: Tab) : Screen
+
+    data class Details(val id: String) : Screen
+}
 
 /** The whole app below the theme: the screens, the questions above them and the message bar. */
 @Composable
 fun QuestlineShell(modifier: Modifier = Modifier, prompts: PromptsViewModel = koinViewModel()) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    val openTask by prompts.openTask.collectAsStateWithLifecycle()
     val message by prompts.message.collectAsStateWithLifecycle()
-    val messageBar = @Composable { MessageBar(message, prompts::undo, prompts::forget) }
+    val screen = @Composable { screen: Screen ->
+        ScreenContent(screen, onAction = prompts::act, onTaskClose = prompts::closeTask) {
+            MessageBar(message, prompts::undo, prompts::forget)
+        }
+    }
 
     // Every tab has its own entry all the time, so it is as the user left it after a visit to
     // another one.
-    val entries = Tab.entries.associateWith { each ->
-        entriesOf(each) {
-            when (it) {
-                Tab.TODAY -> TodayRoute(koinViewModel(), prompts::act, messageBar)
-                Tab.UPCOMING -> UpcomingRoute(koinViewModel(), prompts::act, messageBar)
-                Tab.VAULT -> VaultRoute(koinViewModel(), prompts::act, messageBar)
-                Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)
-            }
-        }
-    }
-    TabFrame(tab, onTabChange = { tab = it }, modifier) {
+    val tabs = Tab.entries.associateWith { entriesOf(Screen.OfTab(it), screen) }
+    val details = entriesOf(openTask?.let(Screen::Details), screen)
+    TabFrame(tab, onTabChange = { tab = it }, modifier, showsTabs = openTask == null) {
         NavDisplay(
             // Today is below every other tab, so that Back leads there first and then out.
-            entries = setOf(Tab.TODAY, tab).flatMap(entries::getValue),
-            onBack = { tab = Tab.TODAY }
+            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + details,
+            transitionSpec = { fade() },
+            popTransitionSpec = { fade() },
+            predictivePopTransitionSpec = { fade() },
+            onBack = { if (openTask == null) tab = Tab.TODAY else prompts.closeTask() }
         )
     }
     Prompts()
 }
 
 @Composable
-private fun entriesOf(tab: Tab, screen: @Composable (Tab) -> Unit): List<NavEntry<Tab>> =
-    rememberDecoratedNavEntries(
-        backStack = listOf(tab),
-        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-        entryProvider = { NavEntry(it) { tab -> screen(tab) } }
+private fun ScreenContent(
+    screen: Screen,
+    onAction: (TaskAction) -> Unit,
+    onTaskClose: () -> Unit,
+    messageBar: @Composable () -> Unit
+) = when (screen) {
+    is Screen.Details -> DetailsRoute(
+        viewModel = koinViewModel { parametersOf(TaskId(screen.id)) },
+        onAction = onAction,
+        onBack = onTaskClose,
+        messageBar = messageBar
     )
+
+    is Screen.OfTab -> when (screen.tab) {
+        Tab.TODAY -> TodayRoute(koinViewModel(), onAction, messageBar)
+        Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
+        Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
+        Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)
+    }
+}
+
+/** The entry of [screen], or none. What the screen remembers goes away together with its entry. */
+@Composable
+private fun entriesOf(
+    screen: Screen?,
+    content: @Composable (Screen) -> Unit
+): List<NavEntry<Screen>> = rememberDecoratedNavEntries(
+    backStack = listOfNotNull(screen),
+    entryDecorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator(),
+        rememberViewModelStoreNavEntryDecorator()
+    ),
+    entryProvider = { NavEntry(it) { key -> content(key) } }
+)
+
+private const val FADE_MS = 200
+
+private fun fade(): ContentTransform = fadeIn(tween(FADE_MS)) togetherWith fadeOut(tween(FADE_MS))
