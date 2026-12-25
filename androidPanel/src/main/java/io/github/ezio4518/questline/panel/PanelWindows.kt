@@ -22,10 +22,6 @@ import io.github.ezio4518.questline.feature.panel.panelWidth
 
 private const val FIRST_FRAME = "panel_first_frame"
 
-/** Android tells a window without focus about the keyboard only with the second flag. */
-private const val HANDLE_FLAGS =
-    LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_ALT_FOCUSABLE_IM
-
 /**
  * The two windows above all apps: the handle, which is always there, and the panel.
  *
@@ -96,12 +92,16 @@ internal class PanelWindows(
     }
 
     @SuppressLint("RtlHardcoded") // The side is one of the phone, in every language.
-    private fun handleParams() = overlay(HANDLE_FLAGS).apply {
+    private fun handleParams() = overlay(LayoutParams.FLAG_NOT_FOCUSABLE).apply {
         val metrics = context.resources.displayMetrics
         width = (place.touchWidth * metrics.density).toInt()
         height = (place.length * metrics.density).toInt()
         gravity = Gravity.TOP or if (place.side == PanelSide.LEFT) Gravity.LEFT else Gravity.RIGHT
         y = handleTop(metrics.heightPixels, height, place.position)
+        // On a window without focus, this flag puts the keyboard above it. See KeyboardWatch.
+        if (handle.needsKeyboardInsets) {
+            this.flags = this.flags or LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        }
         if (handle.isHidden) {
             alpha = 0f
             this.flags = this.flags or LayoutParams.FLAG_NOT_TOUCHABLE

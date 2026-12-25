@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.model.HandleSettings
@@ -122,11 +124,30 @@ class PanelFlowTest {
             allow(isAllowed = true)
             turn(isOn = true)
             waitFor { handleIsHidden() }
+            // With the keyboard above the handle, it would cover the popups of the app as well.
+            waitFor { !keyboardIsAboveTheHandle() }
             app.onNodeWithText("Cancel").performClick()
             waitFor { isRunning() && !handleIsHidden() }
+            waitFor { keyboardIsAboveTheHandle() }
         } finally {
             shell("settings put $setting $before")
         }
+    }
+
+    @Test
+    fun theHandleHidesInFullScreenAlsoWhenItStaysWithTheKeyboard() {
+        allow(isAllowed = true)
+        val settings = PanelSettings(isOn = true, hideWithKeyboard = false)
+        runBlocking {
+            GlobalContext.get().get<SettingsRepository>().update { it.copy(panel = settings) }
+        }
+        waitFor { isRunning() && !handleIsHidden() && !keyboardIsAboveTheHandle() }
+        app.runOnUiThread {
+            val window = app.activity.window
+            WindowCompat.getInsetsController(window, window.decorView)
+                .hide(WindowInsetsCompat.Type.statusBars())
+        }
+        waitFor { handleIsHidden() }
     }
 
     @Test
@@ -168,6 +189,10 @@ class PanelFlowTest {
         return shell("dumpsys window windows").lines()
             .any { "(${width}x" in it && "alpha=0.0" in it }
     }
+
+    /** The windows of the panel have the name of the app and not of an activity. */
+    private fun keyboardIsAboveTheHandle() = shell("dumpsys window").lines()
+        .any { "mImeLayeringTarget" in it && it.endsWith(" ${context.packageName}}") }
 
     private fun pullOut(side: PanelSide = PanelSide.RIGHT) {
         val screen = context.resources.displayMetrics
