@@ -14,6 +14,7 @@ kotlin {
             // api and not implementation: the repository speaks in State, Command and Effect
             api(project(":core:model"))
             api(project(":core:rules"))
+            api(project(":core:logging"))
             api(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)

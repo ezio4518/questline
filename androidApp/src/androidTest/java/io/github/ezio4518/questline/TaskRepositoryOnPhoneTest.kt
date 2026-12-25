@@ -25,7 +25,7 @@ class TaskRepositoryOnPhoneTest {
     @Before
     @After
     fun startEmpty() {
-        context.deleteDatabase("questline.db")
+        context.deleteDatabase(FILE)
     }
 
     @Test
@@ -34,12 +34,17 @@ class TaskRepositoryOnPhoneTest {
         val now = Now(Clock.System.now(), TimeZone.currentSystemDefault(), Settings().dayBoundary)
         val rules = RuleContext(now) { UUID.randomUUID().toString() }
 
-        openTaskRepository(context).run(
+        openTaskRepository(context, FILE).run(
             Command.Add(NewTask(TaskDetails(title), now.today)),
             rules
         )
 
-        val tasks = openTaskRepository(context).state.first().tasks
+        val tasks = openTaskRepository(context, FILE).state.first().tasks
         assertEquals(1, tasks.count { it.title == title })
+    }
+
+    private companion object {
+        /** Not the file of the app, which is open while this runs. */
+        const val FILE = "test.db"
     }
 }

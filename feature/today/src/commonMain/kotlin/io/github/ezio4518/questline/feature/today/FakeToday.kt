@@ -1,12 +1,9 @@
 package io.github.ezio4518.questline.feature.today
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import io.github.ezio4518.questline.core.model.CalendarId
 import io.github.ezio4518.questline.core.model.DayRecord
 import io.github.ezio4518.questline.core.model.EventId
@@ -27,8 +24,6 @@ import io.github.ezio4518.questline.core.rules.RuleContext
 import io.github.ezio4518.questline.core.rules.State
 import io.github.ezio4518.questline.core.rules.after
 import io.github.ezio4518.questline.core.rules.decide
-import io.github.ezio4518.questline.core.rules.toNewTask
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.DateTimeUnit
@@ -40,28 +35,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 
-// Made-up data, so that the screen can be used before there is a database and a calendar. The
-// changes go through the real rules. All of this file goes away once the database is there.
-
-/**
- * [TodayScreen] with the fake data of the current day. Turning the phone keeps the changes, and a
- * restart brings the first state back.
- */
-@Composable
-fun FakeTodayScreen(modifier: Modifier = Modifier) {
-    val fake = retain {
-        val now = Now(Clock.System.now(), TimeZone.currentSystemDefault(), Settings().dayBoundary)
-        FakeToday(now)
-    }
-    TodayScreen(
-        today = fake.today,
-        onDoneChange = { id, done ->
-            fake.send(if (done) Command.Complete(id) else Command.Reopen(id))
-        },
-        onAdd = { fake.send(Command.Add(it.toNewTask())) },
-        modifier = modifier
-    )
-}
+// Made-up data for the previews and the screenshots.
 
 /** Holds the state and sends every change through [decide]. The clock stands still. */
 @Stable

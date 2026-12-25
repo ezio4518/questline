@@ -1,9 +1,15 @@
 package io.github.ezio4518.questline
 
 import android.app.Application
-import io.github.ezio4518.questline.core.logging.Logger
-import io.github.ezio4518.questline.logging.LogcatLogger
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
 
 class QuestlineApp : Application() {
-    val logger: Logger = LogcatLogger()
+    override fun onCreate() {
+        super.onCreate()
+        startKoin {
+            androidContext(this@QuestlineApp)
+            modules(appModule)
+        }
+    }
 }

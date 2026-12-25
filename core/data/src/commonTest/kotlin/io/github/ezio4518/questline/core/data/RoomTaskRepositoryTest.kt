@@ -45,10 +45,10 @@ import kotlinx.datetime.TimeZone
 private val TODAY = LocalDate(2026, 12, 25)
 private val NOON = Instant.parse("2026-12-25T12:00:00Z")
 
-class TaskRepositoryTest {
+class RoomTaskRepositoryTest {
     private val database = Room.inMemoryDatabaseBuilder<QuestlineDatabase>().open()
     private val dao = database.taskDao()
-    private val repository = TaskRepository(database)
+    private val repository = RoomTaskRepository(database)
     private var ids = 0
 
     @AfterTest
