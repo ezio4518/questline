@@ -99,7 +99,7 @@ class QuestsTest {
         val heard = watch(quests)
         repository.beforeSaving = { error("disk full") }
 
-        assertEquals(CommandResult.Failed, quests.send(add("Gym")))
+        assertEquals(CommandResult.Failed(Surface.APP), quests.send(add("Gym")))
         repository.beforeSaving = {}
         assertIs<CommandResult.Saved>(quests.send(add("Bank")))
         runCurrent()

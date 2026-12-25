@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Surface

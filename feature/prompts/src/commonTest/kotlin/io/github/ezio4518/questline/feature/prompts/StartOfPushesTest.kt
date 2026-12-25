@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import io.github.ezio4518.questline.core.model.PushEvent
 import io.github.ezio4518.questline.core.model.PushEventId

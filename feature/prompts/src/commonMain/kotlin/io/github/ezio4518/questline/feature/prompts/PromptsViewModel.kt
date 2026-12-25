@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -28,11 +28,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 
 /**
  * Carries out what the user does to a task on any screen, asks when the rules need an answer, and
  * says what happened.
+ *
+ * @param surface who this one speaks for. It stays silent about what another surface did.
  *
  * [saved] outlives the app being closed by the system, so an open question comes back with it.
  */
@@ -40,6 +41,7 @@ import kotlinx.datetime.LocalDate
 class PromptsViewModel(
     private val quests: Quests,
     private val saved: SavedStateHandle,
+    private val surface: Surface,
     worker: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
     private val mutableMessage = MutableStateFlow<Message?>(null)
@@ -76,7 +78,9 @@ class PromptsViewModel(
 
             is TaskAction.Push -> send(Command.Push(action.id))
             is TaskAction.PlanToday ->
-                viewModelScope.launch { quests.send(Command.PickDate(action.id, quests.today())) }
+                viewModelScope.launch {
+                    quests.send(Command.PickDate(action.id, quests.today()), surface)
+                }
 
             is TaskAction.PickDate -> when (val date = action.date) {
                 null -> saved[PICKING] = action.id.value
@@ -90,27 +94,23 @@ class PromptsViewModel(
         }
     }
 
-    fun confirmPush(id: TaskId) {
-        close()
-        send(Command.Push(id, confirmed = true))
+    /** An open question closes with any answer. Only the choice of a day leads on to one. */
+    fun answer(answer: PromptAnswer) {
+        saved[PICKING] = null
+        saved[CONFIRMING] = null
+        when (answer) {
+            is PromptAnswer.Push -> send(Command.Push(answer.id, confirmed = true))
+            is PromptAnswer.Date -> send(Command.PickDate(answer.id, answer.date))
+            is PromptAnswer.Choose -> decide(answer.id, answer.choice)
+            PromptAnswer.Close -> Unit
+        }
     }
 
-    fun pickDate(id: TaskId, date: LocalDate) {
-        close()
-        send(Command.PickDate(id, date))
-    }
-
-    fun decide(id: TaskId, choice: FinalBossChoice) = when (choice) {
+    private fun decide(id: TaskId, choice: FinalBossChoice) = when (choice) {
         FinalBossChoice.DO_IT_TODAY -> send(Command.DoItToday(id))
         FinalBossChoice.PICK_DATE -> act(TaskAction.PickDate(id))
         FinalBossChoice.SEND_TO_VAULT -> send(Command.SendToVault(id))
         FinalBossChoice.LET_GO -> send(Command.LetGo(id))
-    }
-
-    /** Closes the open question without an answer. Final Boss stays. */
-    fun close() {
-        saved[PICKING] = null
-        saved[CONFIRMING] = null
     }
 
     fun closeTask() {
@@ -120,7 +120,12 @@ class PromptsViewModel(
     fun undo(message: Message) {
         val decision = message.undo ?: return
         forget(message)
-        viewModelScope.launch { if (!quests.undo(decision)) mutableMessage.value = notSaved() }
+        viewModelScope.launch {
+            if (!quests.undo(decision, surface)) {
+                mutableMessage.value =
+                    notSaved()
+            }
+        }
     }
 
     /** A newer message stays. */
@@ -129,26 +134,21 @@ class PromptsViewModel(
     }
 
     private fun send(command: Command) {
-        viewModelScope.launch { quests.send(command) }
+        viewModelScope.launch { quests.send(command, surface) }
     }
 
     private fun react(result: CommandResult) {
-        when (result) {
-            CommandResult.Failed -> mutableMessage.value = notSaved()
-            is CommandResult.Saved -> if (result.surface == Surface.APP) {
-                val question = result.decision.effects.firstNotNullOfOrNull {
-                    it as? AskToConfirmPush
-                }
-                if (question != null) saved[CONFIRMING] = question.id.value
-                val undo = mutableMessage.value?.undo
-                val message = result.decision.message()
-                when {
-                    message != null -> mutableMessage.value = message
-                    undo == null -> Unit
-                    undoWouldLose(result.decision.effects, undo.effects) ->
-                        mutableMessage.value = null
-                }
-            }
+        val isOurs = result.surface == surface
+        val decision = (result as? CommandResult.Saved)?.decision
+        val question = decision?.effects?.firstNotNullOfOrNull { it as? AskToConfirmPush }
+        if (isOurs && question != null) saved[CONFIRMING] = question.id.value
+
+        val news = if (decision == null) notSaved() else decision.message()
+        val undo = mutableMessage.value?.undo
+        if (isOurs && news != null) {
+            mutableMessage.value = news
+        } else if (decision != null && undo != null) {
+            if (undoWouldLose(decision.effects, undo.effects)) mutableMessage.value = null
         }
     }
 

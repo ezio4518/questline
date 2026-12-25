@@ -75,8 +75,9 @@ questline/
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
 ├── feature/       # shared Compose UI (screens + components)
 │   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
-│   ├── shell      # tabs and navigation, and what is above every screen: Undo bar, push confirm,
-│   │              # Final Boss, calendar
+│   ├── prompts    # what happens to a task and is said about it, for the app and the panel:
+│   │              # Undo bar, push confirm, Final Boss, calendar
+│   ├── shell      # tabs and navigation
 │   ├── details    # everything about one task, above the tabs
 │   ├── today / vault / upcoming / rituals / onboarding / settings
 ├── androidApp/    # activity, DI wiring

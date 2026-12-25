@@ -41,10 +41,12 @@ enum class Surface { APP, PANEL, SHARE, NOTIFICATION }
 
 /** How a command ended. Everybody who cares hears of it through [Quests.results]. */
 sealed interface CommandResult {
-    data class Saved(val decision: Decision, val surface: Surface) : CommandResult
+    val surface: Surface
+
+    data class Saved(val decision: Decision, override val surface: Surface) : CommandResult
 
     /** Nothing was saved, for example because the phone's storage is full. */
-    data object Failed : CommandResult
+    data class Failed(override val surface: Surface) : CommandResult
 }
 
 /**
@@ -79,37 +81,44 @@ class Quests(
     suspend fun today(): LocalDate = now(ruleSettings.first()).today
 
     /** Commands are carried out in the order in which they were sent. */
-    suspend fun send(command: Command, surface: Surface = Surface.APP): CommandResult = finish {
-        val settings = ruleSettings.first()
-        val context = RuleContext(now(settings)) { Uuid.random().toString() }
-        CommandResult.Saved(repository.run(command, settings, context), surface)
-    }.also { mutableResults.emit(it) }
+    suspend fun send(command: Command, surface: Surface = Surface.APP): CommandResult =
+        finish(surface) {
+            val settings = ruleSettings.first()
+            val context = RuleContext(now(settings)) { Uuid.random().toString() }
+            CommandResult.Saved(repository.run(command, settings, context), surface)
+        }.also { mutableResults.emit(it) }
 
     /** Takes [decision] back. It fits only a short time after it, as the 5 second Undo does. */
-    suspend fun undo(decision: Decision): Boolean = finish {
-        repository.save(undo(decision.before, decision.effects), clock.now())
-        CommandResult.Saved(decision, Surface.APP)
-    } != CommandResult.Failed
+    suspend fun undo(decision: Decision, surface: Surface = Surface.APP): Boolean =
+        finish(surface) {
+            repository.save(undo(decision.before, decision.effects), clock.now())
+            CommandResult.Saved(decision, surface)
+        } is CommandResult.Saved
 
     /** Opens the day now, and again at each day boundary for as long as the caller waits. */
     suspend fun keepDayOpen() = snapshots.map { it.now.today }.distinctUntilChanged()
         .collect { send(Command.OpenApp) }
 
     // Undispatched, so that the place in the queue is taken before the caller goes on.
-    private suspend fun finish(change: suspend () -> CommandResult): CommandResult =
-        scope.async(start = CoroutineStart.UNDISPATCHED) {
-            oneAtATime.withLock { attempt(change) }
-        }.await()
+    private suspend fun finish(
+        surface: Surface,
+        change: suspend () -> CommandResult
+    ): CommandResult = scope.async(start = CoroutineStart.UNDISPATCHED) {
+        oneAtATime.withLock { attempt(surface, change) }
+    }.await()
 
     // Room has no common exception type for all the ways in which saving can fail.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun attempt(change: suspend () -> CommandResult): CommandResult = try {
+    private suspend fun attempt(
+        surface: Surface,
+        change: suspend () -> CommandResult
+    ): CommandResult = try {
         change()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         logger.error(Event.CHANGE_NOT_SAVED, e)
-        CommandResult.Failed
+        CommandResult.Failed(surface)
     }
 
     private fun now(settings: Settings) = Now(clock.now(), zone(), settings.dayBoundary)

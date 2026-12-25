@@ -1,7 +1,8 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.Rank
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
@@ -58,7 +59,7 @@ class PromptsViewModelTest {
     private fun TestScope.start(task: Task, saved: SavedStateHandle = SavedStateHandle()) {
         repository = InMemoryTaskRepository(State(tasks = listOf(task)))
         quests = testQuests(repository, backgroundScope, FakeClock(NOON))
-        viewModel = PromptsViewModel(quests, saved, main)
+        viewModel = PromptsViewModel(quests, saved, Surface.APP, main)
         backgroundScope.launch { viewModel.prompt.collect() }
         runCurrent()
     }
@@ -102,6 +103,29 @@ class PromptsViewModelTest {
     }
 
     @Test
+    fun whatAnotherSurfaceDidIsNotAnnounced() = runTest(main) {
+        start(gym)
+
+        quests.send(Command.Push(ID), Surface.PANEL)
+        runCurrent()
+
+        assertEquals(TOMORROW, task.plannedDate)
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun undoIsAlsoGoneWhenAnotherSurfaceChangedTheTask() = runTest(main) {
+        start(gym)
+        act(TaskAction.Push(ID))
+
+        quests.send(Command.SendToVault(ID), Surface.PANEL)
+        runCurrent()
+
+        assertNull(viewModel.message.value)
+        assertNull(task.plannedDate)
+    }
+
+    @Test
     fun undoStaysAfterAChangeOfSomethingElse() = runTest(main) {
         start(gym)
         act(TaskAction.Push(ID))
@@ -131,13 +155,13 @@ class PromptsViewModelTest {
         assertEquals(Prompt.ConfirmPush(ID, "Gym"), viewModel.prompt.value)
         assertEquals(TODAY, task.plannedDate)
 
-        viewModel.close()
+        viewModel.answer(PromptAnswer.Close)
         runCurrent()
         assertNull(viewModel.prompt.value)
         assertEquals(TODAY, task.plannedDate)
 
         act(TaskAction.Push(ID))
-        viewModel.confirmPush(ID)
+        viewModel.answer(PromptAnswer.Push(ID))
         runCurrent()
         assertNull(viewModel.prompt.value)
         assertEquals(TOMORROW, task.plannedDate)
@@ -162,11 +186,11 @@ class PromptsViewModelTest {
         assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
         assertNull(viewModel.message.value)
 
-        viewModel.close()
+        viewModel.answer(PromptAnswer.Close)
         runCurrent()
         assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
 
-        viewModel.decide(ID, FinalBossChoice.DO_IT_TODAY)
+        viewModel.answer(PromptAnswer.Choose(ID, FinalBossChoice.DO_IT_TODAY))
         runCurrent()
         assertNull(viewModel.prompt.value)
         assertEquals(Tier.MAIN, task.tier)
@@ -176,16 +200,16 @@ class PromptsViewModelTest {
     fun closingTheCalendarLeadsBackToFinalBoss() = runTest(main) {
         start(gym.copy(pushCount = 3, needsDecision = true))
 
-        viewModel.decide(ID, FinalBossChoice.PICK_DATE)
+        viewModel.answer(PromptAnswer.Choose(ID, FinalBossChoice.PICK_DATE))
         runCurrent()
         assertEquals(Prompt.PickDate(ID, TODAY, TODAY), viewModel.prompt.value)
 
-        viewModel.close()
+        viewModel.answer(PromptAnswer.Close)
         runCurrent()
         assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
 
-        viewModel.decide(ID, FinalBossChoice.PICK_DATE)
-        viewModel.pickDate(ID, TOMORROW)
+        viewModel.answer(PromptAnswer.Choose(ID, FinalBossChoice.PICK_DATE))
+        viewModel.answer(PromptAnswer.Date(ID, TOMORROW))
         runCurrent()
         assertNull(viewModel.prompt.value)
         assertEquals("Moved to tomorrow", text)
@@ -196,7 +220,7 @@ class PromptsViewModelTest {
     fun lettingGoClosesTheTask() = runTest(main) {
         start(gym.copy(pushCount = 3, needsDecision = true))
 
-        viewModel.decide(ID, FinalBossChoice.LET_GO)
+        viewModel.answer(PromptAnswer.Choose(ID, FinalBossChoice.LET_GO))
         runCurrent()
 
         assertIs<TaskStatus.Dropped>(task.status)

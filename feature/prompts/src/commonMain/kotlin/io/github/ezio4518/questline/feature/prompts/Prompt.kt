@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.shell
+package io.github.ezio4518.questline.feature.prompts
 
 import androidx.compose.runtime.Immutable
 import io.github.ezio4518.questline.core.model.PushEvent
@@ -28,6 +28,17 @@ sealed interface Prompt {
 
 /** The four ways out of Final Boss. */
 enum class FinalBossChoice { DO_IT_TODAY, PICK_DATE, SEND_TO_VAULT, LET_GO }
+
+sealed interface PromptAnswer {
+    data class Push(val id: TaskId) : PromptAnswer
+
+    data class Choose(val id: TaskId, val choice: FinalBossChoice) : PromptAnswer
+
+    data class Date(val id: TaskId, val date: LocalDate) : PromptAnswer
+
+    /** No answer. Final Boss doesn't take it. */
+    data object Close : PromptAnswer
+}
 
 /**
  * The day that the last [count] pushes started from. The history also holds the pushes before an
