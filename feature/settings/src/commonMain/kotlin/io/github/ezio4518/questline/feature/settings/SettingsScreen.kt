@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -15,11 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
+import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.core.words.SettingsTexts
 import io.github.ezio4518.questline.core.words.settings
 import io.github.ezio4518.questline.core.words.text
@@ -42,6 +45,7 @@ private typealias OnChange = ((AppSettings) -> AppSettings) -> Unit
 fun SettingsScreen(
     state: SettingsState,
     onChange: ((AppSettings) -> AppSettings) -> Unit,
+    onPanelAsk: () -> Unit,
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
 ) {
@@ -59,6 +63,7 @@ fun SettingsScreen(
             if (state.notSaved) Notice(words.notSaved, QuestlineIcons.Warning)
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
+            Panel(state, onChange, onPanelAsk)
             Appearance(state.settings, state.about.hasWallpaperColors, texts, onChange)
             RowGroup(texts.data) {
                 SwitchRow(
@@ -157,6 +162,31 @@ private fun Behaviour(settings: Settings, texts: SettingsTexts, onChange: OnChan
 }
 
 @Composable
+private fun Panel(state: SettingsState, onChange: OnChange, onAsk: () -> Unit) {
+    val isOn = state.settings.panel.isOn
+    RowGroup(PanelTexts.TITLE) {
+        SwitchRow(
+            title = PanelTexts.TITLE,
+            checked = isOn,
+            onCheckedChange = { on ->
+                onChange { it.copy(panel = it.panel.copy(isOn = on)) }
+                if (on && !state.panelIsAllowed) onAsk()
+            },
+            detail = PanelTexts.DETAIL
+        )
+        if (isOn && !state.panelIsAllowed) {
+            Notice(
+                text = PanelTexts.NOT_ALLOWED,
+                icon = QuestlineIcons.Warning,
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onAsk)
+                    .padding(Spacing.l)
+            )
+        }
+    }
+}
+
+@Composable
 private fun Appearance(
     settings: AppSettings,
     hasWallpaperColors: Boolean,
@@ -195,7 +225,8 @@ private fun SettingsPreview() {
     QuestlineTheme {
         SettingsScreen(
             state = SettingsState(AppSettings(), AboutApp("1.0", hasWallpaperColors = true)),
-            onChange = {}
+            onChange = {},
+            onPanelAsk = {}
         )
     }
 }

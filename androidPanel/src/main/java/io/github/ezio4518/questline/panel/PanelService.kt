@@ -1,0 +1,144 @@
+package io.github.ezio4518.questline.panel
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.os.IBinder
+import android.view.Display
+import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.data.Surface
+import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
+import io.github.ezio4518.questline.feature.components.theme.colorScheme
+import io.github.ezio4518.questline.feature.components.theme.isDark
+import io.github.ezio4518.questline.feature.panel.PanelRoute
+import io.github.ezio4518.questline.feature.panel.PanelState
+import io.github.ezio4518.questline.feature.prompts.Prompt
+import io.github.ezio4518.questline.feature.prompts.PromptAnswer
+import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.today.TodayViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
+
+private const val NOTIFICATION = 1
+
+/** Keeps the edge panel above all apps for as long as the user has it on. */
+class PanelService : Service() {
+    private val quests: Quests by inject()
+    private val settings: SettingsRepository by inject()
+    private val links: PanelLinks by inject()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var windows: PanelWindows? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android stops the app when this doesn't come within seconds, so it comes first.
+        val notification = panelNotification(onTap = links.intentFor(null))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            startForeground(NOTIFICATION, notification, type)
+        } else {
+            startForeground(NOTIFICATION, notification)
+        }
+        if (canShowPanel()) showWindows() else stopSelf()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        windows?.placeHandle()
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        windows?.remove()
+        super.onDestroy()
+    }
+
+    private fun showWindows() {
+        val windows = PanelWindows(overlayContext()).also { this.windows = it }
+        val models = ViewModelProvider(
+            windows.viewModelStoreOwner,
+            viewModelFactory {
+                initializer { TodayViewModel(quests) }
+                initializer { PromptsViewModel(quests, SavedStateHandle(), Surface.PANEL) }
+            }
+        )
+        val prompts = models[PromptsViewModel::class]
+        windows.show(onBack = { back(windows.state, prompts) }) {
+            val current by settings.settings.collectAsStateWithLifecycle(null)
+            current?.let {
+                QuestlineTheme(it) {
+                    PanelRoute(
+                        state = windows.state,
+                        todayViewModel = models[TodayViewModel::class],
+                        promptsViewModel = prompts,
+                        onAppOpen = ::openApp
+                    )
+                }
+            }
+        }
+        scope.launch {
+            settings.settings.collect { if (it.panel.isOn) windows.recolor(it) else stopSelf() }
+        }
+    }
+
+    /** Closes the question first. Final Boss wants an answer, but must not hold the other app. */
+    private fun back(panel: PanelState, prompts: PromptsViewModel) {
+        val prompt = prompts.prompt.value
+        if (prompt == null || prompt is Prompt.FinalBoss) {
+            panel.close()
+        } else {
+            prompts.answer(PromptAnswer.Close)
+        }
+    }
+
+    private fun PanelWindows.recolor(settings: AppSettings) {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val dark = settings.isDark(isSystemDark = night == Configuration.UI_MODE_NIGHT_YES)
+        setHandleColor(colorScheme(settings, dark).primary.toArgb())
+    }
+
+    private fun openApp(task: TaskId?) {
+        windows?.state?.close()
+        startActivity(links.intentFor(task).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** The size of the screen is only right in a context that belongs to this kind of window. */
+    private fun overlayContext(): Context = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val display = getSystemService(DisplayManager::class.java)
+            .getDisplay(Display.DEFAULT_DISPLAY)
+        createDisplayContext(display)
+            .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+    } else {
+        this
+    }
+
+    companion object {
+        /** Only while the app is on the screen. Android refuses it in the background. */
+        fun start(context: Context) =
+            ContextCompat.startForegroundService(context, Intent(context, PanelService::class.java))
+    }
+}

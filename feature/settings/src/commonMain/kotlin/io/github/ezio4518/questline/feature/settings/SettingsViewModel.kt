@@ -22,21 +22,31 @@ data class AboutApp(val version: String, val hasWallpaperColors: Boolean)
 data class SettingsState(
     val settings: AppSettings,
     val about: AboutApp,
-    val notSaved: Boolean = false
+    val notSaved: Boolean = false,
+    val panelIsAllowed: Boolean = true
 )
 
 /** A change is stored at once. There is no save button. */
 class SettingsViewModel(
     private val repository: SettingsRepository,
+    private val panelPermission: PanelPermission,
     about: AboutApp,
     worker: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
     private val notSaved = MutableStateFlow(false)
+    private val panelIsAllowed = MutableStateFlow(panelPermission.isGranted)
 
     val state: StateFlow<SettingsState?> =
-        combine(repository.settings, notSaved) { settings, notSaved ->
-            SettingsState(settings, about, notSaved)
+        combine(repository.settings, notSaved, panelIsAllowed) { settings, notSaved, allowed ->
+            SettingsState(settings, about, notSaved, allowed)
         }.asScreenState(viewModelScope, worker)
+
+    fun askForPanel() = panelPermission.ask()
+
+    /** Android doesn't say when the user changed it, so this is for every return to the screen. */
+    fun checkPanel() {
+        panelIsAllowed.value = panelPermission.isGranted
+    }
 
     fun change(change: (AppSettings) -> AppSettings) {
         viewModelScope.launch { notSaved.value = !repository.update(change) }

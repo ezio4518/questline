@@ -81,6 +81,7 @@ kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-pl
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -93,6 +94,7 @@ detekt = { id = "dev.detekt", version.ref = "detekt" }
 
 # Our own plugins, defined in build-logic
 questline-code-quality = { id = "questline.code.quality" }
+questline-android-library = { id = "questline.android.library" }
 questline-android-application = { id = "questline.android.application" }
 questline-kmp-library = { id = "questline.kmp.library" }
 questline-kmp-feature = { id = "questline.kmp.feature" }

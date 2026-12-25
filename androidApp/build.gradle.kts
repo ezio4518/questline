@@ -23,6 +23,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":androidPanel"))
     implementation(project(":feature:components"))
     implementation(project(":feature:prompts"))
     implementation(project(":feature:settings"))

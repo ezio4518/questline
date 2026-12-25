@@ -54,7 +54,8 @@ internal class FakeToday(private val now: Now) {
 }
 
 /** The same day on every run, for previews and screenshots: Thursday 24 December, 1:22 pm. */
-internal fun sampleToday(): TodayState = FakeToday(sampleNow()).today
+/** Also for the pictures of the edge panel. */
+fun sampleToday(): TodayState = FakeToday(sampleNow()).today
 
 internal fun sampleNow(): Now {
     val zone = TimeZone.of("Asia/Kolkata")

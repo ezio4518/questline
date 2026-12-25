@@ -1,0 +1,44 @@
+package io.github.ezio4518.questline.feature.panel
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.TaskAction
+import io.github.ezio4518.questline.feature.prompts.MessageBar
+import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.today.TodayViewModel
+
+/**
+ * [PanelScreen] on real data.
+ *
+ * @param onAppOpen gets the task to show, or null for the app as it is.
+ */
+@Composable
+fun PanelRoute(
+    state: PanelState,
+    todayViewModel: TodayViewModel,
+    promptsViewModel: PromptsViewModel,
+    onAppOpen: (TaskId?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val today by todayViewModel.state.collectAsStateWithLifecycle()
+    val prompt by promptsViewModel.prompt.collectAsStateWithLifecycle()
+    val message by promptsViewModel.message.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.goal) { state.goal?.let { state.moveTo(it) } }
+    PanelScreen(
+        openness = { state.openness },
+        today = today,
+        prompt = prompt,
+        onAnswer = promptsViewModel::answer,
+        onAction = { if (it is TaskAction.Open) onAppOpen(it.id) else promptsViewModel.act(it) },
+        onAppOpen = { onAppOpen(null) },
+        onClose = state::close,
+        modifier = modifier
+    ) {
+        MessageBar(message, promptsViewModel::undo, promptsViewModel::forget)
+    }
+}

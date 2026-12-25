@@ -33,7 +33,7 @@ jobs:
         run: ./gradlew ktlintCheck detekt lint --continue --stacktrace
 
       - name: Build the debug app and run unit tests
-        run: ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest testAndroidHostTest --stacktrace
+        run: ./gradlew :androidApp:assembleDebug testDebugUnitTest testAndroidHostTest --stacktrace
 
       # Only the release build runs R8, so a broken R8 setting can't show up in the debug app.
       - name: Build the release app

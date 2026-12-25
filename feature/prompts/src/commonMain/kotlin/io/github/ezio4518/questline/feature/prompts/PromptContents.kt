@@ -36,7 +36,7 @@ import kotlinx.datetime.LocalDate
 
 /** Four choices and no way around them. */
 @Composable
-internal fun FinalBossContent(
+fun FinalBossContent(
     prompt: Prompt.FinalBoss,
     onChoice: (FinalBossChoice) -> Unit,
     modifier: Modifier = Modifier
@@ -71,7 +71,7 @@ internal fun FinalBossContent(
 }
 
 @Composable
-internal fun ConfirmPushContent(
+fun ConfirmPushContent(
     title: String,
     onPush: () -> Unit,
     onKeep: () -> Unit,

@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** [SettingsScreen] on the stored settings. It is empty for the moment of the first read. */
@@ -13,5 +14,11 @@ fun SettingsRoute(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    state?.let { SettingsScreen(it, viewModel::change, modifier, messageBar) }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.checkPanel()
+        onPauseOrDispose {}
+    }
+    state?.let {
+        SettingsScreen(it, viewModel::change, viewModel::askForPanel, modifier, messageBar)
+    }
 }

@@ -78,6 +78,7 @@ questline/
 │   ├── prompts    # what happens to a task and is said about it, for the app and the panel:
 │   │              # Undo bar, push confirm, Final Boss, calendar
 │   ├── shell      # tabs and navigation
+│   ├── panel      # what the edge panel shows; androidPanel owns its window
 │   ├── details    # everything about one task, above the tabs
 │   ├── today / vault / upcoming / rituals / onboarding / settings
 ├── androidApp/    # activity, DI wiring
@@ -119,8 +120,8 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 ### 4.1 Architecture
 - **Foreground service** (`specialUse` FGS type, verify policy) owning two overlay windows (`TYPE_APPLICATION_OVERLAY`):
   1. **Handle window** — few-dp always-on strip; the only touchable region; moves/resizes per settings.
-  2. **Panel window** — created lazily but **pre-measured/pre-composed** at service start and on data change, so open = attach + animate, not inflate.
-- Panel hosts a `ComposeView` (needs Lifecycle/SavedStateRegistry owner shims — known pattern). Renders the same `TaskRow`/`TierList` composables as the app.
+  2. **Panel window** — added and **pre-composed** at service start, then hidden with `GONE`, so open = show + animate, not inflate.
+- Panel hosts a `ComposeView` (needs Lifecycle/SavedStateRegistry owner shims — known pattern). Renders the same `TaskRow`/`TierList` composables as the app. Sheets and dialogs need an activity, so the panel draws the questions inside itself; menus work.
 
 ### 4.2 Hitting <200 ms (E1)
 - Same process as service; Room read via in-memory `StateFlow` cache that the service keeps hot (observes DB; panel open never touches disk synchronously).
@@ -128,6 +129,7 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - No network, no sync trigger on open; calendar refresh is a side effect *after* first frame.
 
 ### 4.3 Gesture
+- The handle's strip is excluded from the Back gesture (`systemGestureExclusionRects`, Android 10+).
 - Handle intercepts touch; swipe must travel 24 dp inward to commit (else pass through / fling ignored) per §7.
 - Panel follows finger during drag (window translate), release animates 250 ms.
 - Config guard: handle placement clamped to 15–85 % vertical (keeps out of back-gesture corners).
