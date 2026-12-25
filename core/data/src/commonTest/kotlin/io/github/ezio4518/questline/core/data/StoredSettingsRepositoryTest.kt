@@ -44,7 +44,8 @@ private val CHANGED = AppSettings(
     ),
     theme = ThemeMode.SYSTEM,
     wallpaperColors = false,
-    wording = WordingMode.CLASSIC
+    wording = WordingMode.CLASSIC,
+    shareUsage = false
 )
 
 class StoredSettingsRepositoryTest {
