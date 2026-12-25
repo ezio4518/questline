@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":feature:components"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:shell"))
+    implementation(project(":feature:details"))
     implementation(project(":feature:today"))
     implementation(project(":feature:upcoming"))
     implementation(project(":feature:vault"))

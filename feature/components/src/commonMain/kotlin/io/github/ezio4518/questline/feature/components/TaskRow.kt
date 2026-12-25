@@ -2,6 +2,7 @@ package io.github.ezio4518.questline.feature.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val words = QuestlineTheme.words
     val isMain = task.tier == Tier.MAIN && !task.isDone
+    val open = TaskAction.Open(task.id)
     val changeDone = { onAction(TaskAction.ChangeDone(task.id, !task.isDone)) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -89,13 +91,15 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
                         changeDone()
                         true
                     }
-                    customActions = task.menu.map { action ->
+                    customActions = (listOf(open) + task.menu).map { action ->
                         CustomAccessibilityAction(words.label(action)) {
                             onAction(action)
                             true
                         }
                     }
                 }
+                // For TalkBack the tap stays the checkbox, because the semantics above win.
+                .clickable { onAction(open) }
                 .heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -118,7 +122,7 @@ private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
                 )
                 if (task.hasBadges) TaskBadges(task)
             }
-            TaskMenu(task.menu, onAction)
+            TaskMenu(task, onAction)
         }
     }
 }
@@ -149,18 +153,21 @@ private fun DoneCheckbox(done: Boolean, outline: Color, onDoneChange: (Boolean) 
     }
 }
 
+/** What is special about a task, at a glance. It draws nothing for a plain one. */
 @Composable
-private fun TaskBadges(task: TaskRowState) {
+fun TaskBadges(task: TaskRowState, modifier: Modifier = Modifier) {
     val words = QuestlineTheme.words
     val signals = QuestlineTheme.signals
     if (task.outcome != null) {
         Badge(
             text = words.outcome(task.outcome),
+            modifier = modifier,
             color = signals.done,
             background = signals.doneContainer
         )
     } else {
         FlowRow(
+            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             itemVerticalAlignment = Alignment.CenterVertically

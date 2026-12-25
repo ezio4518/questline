@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,8 @@ private val LOW = 480.dp
 /**
  * The tabs below [content], or beside it on a phone held sideways, where the height is short.
  *
+ * @param showsTabs false for a screen that takes up the whole window.
+ *
  * [content] stays at one place in the tree for both, because what a screen remembers across a
  * rotation is tied to that place.
  */
@@ -35,21 +38,24 @@ internal fun TabFrame(
     tab: Tab,
     onTabChange: (Tab) -> Unit,
     modifier: Modifier = Modifier,
+    showsTabs: Boolean = true,
     content: @Composable () -> Unit
 ) {
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW
         // The tabs already keep clear of these sides, so the screens must not do it again.
-        val handled = if (isLow) {
+        val handled = if (!showsTabs) {
+            WindowInsets()
+        } else if (isLow) {
             NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
         } else {
             NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)
         }
         Row(Modifier.fillMaxSize()) {
-            if (isLow) Rail(tab, onTabChange)
+            if (isLow && showsTabs) Rail(tab, onTabChange)
             Column(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f).consumeWindowInsets(handled)) { content() }
-                if (!isLow) Bar(tab, onTabChange)
+                if (!isLow && showsTabs) Bar(tab, onTabChange)
             }
         }
     }

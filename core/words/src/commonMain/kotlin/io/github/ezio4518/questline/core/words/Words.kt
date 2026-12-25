@@ -66,7 +66,13 @@ interface Words {
         get() = "A title can have ${Task.MAX_TITLE_LENGTH} characters at most"
     val add: String get() = "Add"
     val cancel: String get() = "Cancel"
+    val save: String get() = "Save"
+    val remove: String get() = "Remove"
+    val back: String get() = "Back"
+    val more: String get() = "More"
+    val openDetails: String get() = "Open details"
     val done: String get() = "Done"
+    val notDone: String get() = "Not done yet"
     val push: String get() = "Push"
     val keep: String get() = "Keep"
     val doItToday: String get() = "Do it today"
@@ -78,6 +84,7 @@ interface Words {
     val confirmPushDetail: String get() = "It moves to the top of tomorrow, with an Overdue tag."
     val notSaved: String get() = "That couldn't be saved. Please try again."
     val wasDeleted: String get() = "Deleted"
+    val stepWasRemoved: String get() = "Step removed"
     val wasDuplicated: String get() = "Copied"
 
     /** What TalkBack says for the badge, which shows only an arrow and a number. */

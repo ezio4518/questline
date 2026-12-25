@@ -1,4 +1,4 @@
-package io.github.ezio4518.questline.feature.settings
+package io.github.ezio4518.questline.feature.components
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,15 +17,20 @@ import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import kotlinx.datetime.LocalTime
 
-/** A clock to pick a time of the day. All times in the app are written with am and pm. */
+/**
+ * A clock to pick a time of the day. All times in the app are written with am and pm.
+ *
+ * @param onRemove for a time that can also be none.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TimeDialog(
+fun TimeDialog(
     title: String,
     time: LocalTime,
     onPick: (LocalTime) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRemove: (() -> Unit)? = null
 ) {
     val words = QuestlineTheme.words
     val picker = rememberTimePickerState(time.hour, time.minute, is24Hour = false)
@@ -37,7 +42,7 @@ internal fun TimeDialog(
             }
         },
         modifier = modifier,
-        dismissButton = { TextButton(onClick = onDismiss) { Text(words.cancel) } },
+        dismissButton = { DismissButtons(onDismiss, onRemove) },
         title = { Text(title) },
         text = {
             val scrolling = Modifier.verticalScroll(rememberScrollState())

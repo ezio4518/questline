@@ -18,16 +18,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 
-/** The three dots of a row. TalkBack doesn't stop here, because it has the actions on the row. */
+/**
+ * The three dots with everything that can be done to [task].
+ *
+ * @param description what TalkBack says. Without one it doesn't stop here, which fits a row that
+ * offers the same actions itself.
+ */
 @Composable
-internal fun TaskMenu(
-    actions: List<TaskAction>,
+fun TaskMenu(
+    task: TaskRowState,
     onAction: (TaskAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    description: String? = null
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -35,19 +42,19 @@ internal fun TaskMenu(
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .clearAndSetSemantics {}
-                .clickable { isOpen = true },
+                .then(if (description == null) Modifier.clearAndSetSemantics {} else Modifier)
+                .clickable(role = Role.Button) { isOpen = true },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = QuestlineIcons.More,
-                contentDescription = null,
+                contentDescription = description,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            for (action in actions) {
+            for (action in task.menu) {
                 DropdownMenuItem(
                     text = { Text(QuestlineTheme.words.label(action)) },
                     onClick = {
@@ -63,6 +70,7 @@ internal fun TaskMenu(
 
 private val TaskAction.icon: ImageVector
     get() = when (this) {
+        is TaskAction.Open -> QuestlineIcons.Forward
         is TaskAction.ChangeDone -> QuestlineIcons.Check
         is TaskAction.Push -> QuestlineIcons.Forward
         is TaskAction.PlanToday -> QuestlineIcons.Bolt

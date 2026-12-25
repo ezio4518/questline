@@ -89,6 +89,9 @@ data class TaskDetails(
     }
 }
 
+val Task.details: TaskDetails
+    get() = TaskDetails(title, notes, dueDate, reminderTime, estimateMin, repeatRule)
+
 /** @property plannedDate null adds it to the Vault. */
 data class NewTask(
     val details: TaskDetails,

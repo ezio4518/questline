@@ -75,6 +75,7 @@ questline/
 │   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
 │   ├── shell      # tabs and navigation, and what is above every screen: Undo bar, push confirm,
 │   │              # Final Boss, calendar
+│   ├── details    # everything about one task, above the tabs
 │   ├── today / vault / upcoming / rituals / onboarding / settings
 ├── androidApp/    # activity, DI wiring
 ├── androidPanel/  # overlay service, handle window, panel window, panel health
