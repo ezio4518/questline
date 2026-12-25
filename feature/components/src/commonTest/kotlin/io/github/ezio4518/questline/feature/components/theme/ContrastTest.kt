@@ -38,6 +38,8 @@ class ContrastTest {
                 check("done chip, dark=$dark", signals.done, doneChip, TEXT)
             }
             check("button, dark=$dark", scheme.onPrimary, scheme.primary, TEXT)
+            val quietButton = scheme.secondaryContainer
+            check("quiet button, dark=$dark", scheme.onSecondaryContainer, quietButton, TEXT)
         }
     }
 

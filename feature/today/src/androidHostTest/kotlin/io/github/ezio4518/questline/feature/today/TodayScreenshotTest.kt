@@ -25,7 +25,7 @@ class TodayScreenshotTest {
         dark: Boolean = true
     ) = paparazzi.snapshot {
         QuestlineTheme(dark = dark, words = words) {
-            TodayScreen(today, onDoneChange = { _, _ -> }, onAdd = {})
+            TodayScreen(today, onAction = {}, onAdd = {})
         }
     }
 

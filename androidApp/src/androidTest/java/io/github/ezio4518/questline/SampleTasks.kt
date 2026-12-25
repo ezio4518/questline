@@ -1,9 +1,13 @@
 package io.github.ezio4518.questline
 
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.TaskRepository
+import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.core.rules.SaveTask
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
 import io.github.ezio4518.questline.core.rules.toNewTask
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.rules.ExternalResource
@@ -27,7 +31,7 @@ class SampleTasks : ExternalResource() {
         )) {
             add(title)
         }
-        quests.send(Command.Complete(idOf("Pay the bill")))
+        quests.send(Command.Complete(taskOf("Pay the bill").id))
         add("Order protein ?")
     }
 
@@ -37,6 +41,12 @@ class SampleTasks : ExternalResource() {
         quests.send(Command.Add(parseQuickAdd(typed + mark, today).toNewTask()))
     }
 
-    suspend fun idOf(title: String) =
-        quests.snapshots.first().state.tasks.single { it.title == title }.id
+    /** A real task gets there only over two nights. */
+    fun changeTo(title: String, change: Task.() -> Task) = runBlocking {
+        val task = taskOf(title).change()
+        GlobalContext.get().get<TaskRepository>().save(listOf(SaveTask(task)), Clock.System.now())
+    }
+
+    private suspend fun taskOf(title: String) =
+        quests.snapshots.first().state.tasks.single { it.title == title }
 }

@@ -54,21 +54,6 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun aTickCountsAndCanBeTakenBack() = runTest(main) {
-        val viewModel = openViewModel()
-        runCurrent()
-        val id = viewModel.shown.tiers.first().tasks.first().id
-
-        viewModel.changeDone(id, true)
-        runCurrent()
-        assertEquals(2, viewModel.shown.mainDone)
-
-        viewModel.changeDone(id, false)
-        runCurrent()
-        assertEquals(1, viewModel.shown.mainDone)
-    }
-
-    @Test
     fun anAddedTaskShowsUp() = runTest(main) {
         val viewModel = openViewModel()
         runCurrent()

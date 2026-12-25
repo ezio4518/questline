@@ -1,0 +1,159 @@
+package io.github.ezio4518.questline.feature.shell
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.ezio4518.questline.core.data.CommandResult
+import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.Snapshot
+import io.github.ezio4518.questline.core.data.Surface
+import io.github.ezio4518.questline.core.model.Task
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.TaskStatus
+import io.github.ezio4518.questline.core.rules.AskToConfirmPush
+import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.feature.components.TaskAction
+import io.github.ezio4518.questline.feature.components.asScreenState
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+
+/**
+ * Carries out what the user does to a task on any screen, asks when the rules need an answer, and
+ * says what happened.
+ *
+ * [saved] outlives the app being closed by the system, so an open question comes back with it.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PromptsViewModel(
+    private val quests: Quests,
+    private val saved: SavedStateHandle,
+    worker: CoroutineDispatcher = Dispatchers.Default
+) : ViewModel() {
+    private val mutableMessage = MutableStateFlow<Message?>(null)
+
+    val message: StateFlow<Message?> = mutableMessage.asStateFlow()
+
+    /**
+     * Final Boss comes from the task itself. It is there again after a restart, and it can't be
+     * closed without a choice. The calendar opens above it, and closing that leads back to it.
+     */
+    val prompt: StateFlow<Prompt?> = combine(
+        quests.snapshots,
+        saved.getStateFlow<String?>(PICKING, null),
+        saved.getStateFlow<String?>(CONFIRMING, null)
+    ) { snapshot, picking, confirming ->
+        snapshot.pickDate(picking) ?: snapshot.confirmPush(confirming) ?: snapshot.finalBoss()
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { if (it is Prompt.FinalBoss) it.withHistory() else flowOf(it) }
+        .asScreenState(viewModelScope, worker)
+
+    init {
+        viewModelScope.launch { quests.results.collect(::react) }
+    }
+
+    fun act(action: TaskAction) {
+        when (action) {
+            is TaskAction.ChangeDone ->
+                send(if (action.done) Command.Complete(action.id) else Command.Reopen(action.id))
+
+            is TaskAction.Push -> send(Command.Push(action.id))
+            is TaskAction.PlanToday ->
+                viewModelScope.launch { quests.send(Command.PickDate(action.id, quests.today())) }
+
+            is TaskAction.PickDate -> saved[PICKING] = action.id.value
+            is TaskAction.SendToVault -> send(Command.SendToVault(action.id))
+            is TaskAction.Move -> send(Command.Move(action.id, action.tier, action.below))
+            is TaskAction.Duplicate -> send(Command.Duplicate(action.id))
+            is TaskAction.Delete -> send(Command.Delete(action.id))
+        }
+    }
+
+    fun confirmPush(id: TaskId) {
+        close()
+        send(Command.Push(id, confirmed = true))
+    }
+
+    fun pickDate(id: TaskId, date: LocalDate) {
+        close()
+        send(Command.PickDate(id, date))
+    }
+
+    fun decide(id: TaskId, choice: FinalBossChoice) = when (choice) {
+        FinalBossChoice.DO_IT_TODAY -> send(Command.DoItToday(id))
+        FinalBossChoice.PICK_DATE -> act(TaskAction.PickDate(id))
+        FinalBossChoice.SEND_TO_VAULT -> send(Command.SendToVault(id))
+        FinalBossChoice.LET_GO -> send(Command.LetGo(id))
+    }
+
+    /** Closes the open question without an answer. Final Boss stays. */
+    fun close() {
+        saved[PICKING] = null
+        saved[CONFIRMING] = null
+    }
+
+    fun undo(message: Message) {
+        val decision = message.undo ?: return
+        forget(message)
+        viewModelScope.launch { if (!quests.undo(decision)) mutableMessage.value = notSaved() }
+    }
+
+    /** A newer message stays. */
+    fun forget(message: Message) {
+        mutableMessage.compareAndSet(message, null)
+    }
+
+    private fun send(command: Command) {
+        viewModelScope.launch { quests.send(command) }
+    }
+
+    private fun react(result: CommandResult) {
+        when (result) {
+            CommandResult.Failed -> mutableMessage.value = notSaved()
+            is CommandResult.Saved -> if (result.surface == Surface.APP) {
+                val question = result.decision.effects.firstNotNullOfOrNull {
+                    it as? AskToConfirmPush
+                }
+                if (question != null) saved[CONFIRMING] = question.id.value
+                result.decision.message()?.let { mutableMessage.value = it }
+            }
+        }
+    }
+
+    private fun Prompt.FinalBoss.withHistory(): Flow<Prompt> =
+        quests.pushHistory(id).map { copy(since = it.startOfLast(pushCount)) }
+
+    private companion object {
+        const val PICKING = "picking"
+        const val CONFIRMING = "confirming"
+    }
+}
+
+private fun notSaved() = Message(undo = null) { it.notSaved }
+
+private fun Snapshot.open(id: String?): Task? =
+    state.tasks.find { it.id.value == id && it.status == TaskStatus.Open }
+
+private fun Snapshot.pickDate(id: String?): Prompt? = open(id)?.let {
+    Prompt.PickDate(it.id, planned = maxOf(it.plannedDate ?: now.today, now.today), now.today)
+}
+
+private fun Snapshot.confirmPush(id: String?): Prompt? =
+    open(id)?.let { Prompt.ConfirmPush(it.id, it.title) }
+
+private fun Snapshot.finalBoss(): Prompt? = state.tasks
+    .filter { it.needsDecision && it.status == TaskStatus.Open }
+    .minByOrNull { it.createdAt }
+    ?.let { Prompt.FinalBoss(it.id, it.title, it.pushCount, since = null, now.today) }

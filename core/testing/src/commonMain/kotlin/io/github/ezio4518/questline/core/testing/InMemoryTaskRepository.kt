@@ -28,7 +28,7 @@ class InMemoryTaskRepository(start: State = State()) : TaskRepository {
         val before = state.value
         val effects = decide(before, command, context)
         save(effects.filterIsInstance<Effect.Change>(), context.now.instant)
-        return Decision(command, before, effects)
+        return Decision(command, before, effects, context.now.today)
     }
 
     override suspend fun save(changes: List<Effect.Change>, at: Instant) {

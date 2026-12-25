@@ -68,11 +68,13 @@ questline/
 │   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
 │   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
 │   ├── logging    # Logger interface; androidApp binds the implementation
+│   ├── testing    # repository without a database, clock that a test moves; only for tests
 │   └── words      # copy keys → Gen Z / Classic strings (one map per mode per locale)
 ├── feature/       # shared Compose UI (screens + components)
 │   ├── components # TaskRow, TierList, ProgressRing, QuickAdd, sheets — shared app↔panel
+│   ├── shell      # what is above every screen: Undo bar, push confirm, Final Boss, calendar
 │   ├── today / vault / upcoming / rituals / onboarding / settings
-├── androidApp/    # app shell, nav, DI wiring
+├── androidApp/    # activity, DI wiring
 ├── androidPanel/  # overlay service, handle window, panel window, panel health
 ├── androidSystem/ # alarms, notifications, boot receiver, share-to-app, backup hooks
 └── iosApp/        # V1.5: CMP shell + Swift widgets/Live Activities target

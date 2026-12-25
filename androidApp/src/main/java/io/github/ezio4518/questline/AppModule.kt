@@ -3,6 +3,7 @@ package io.github.ezio4518.questline
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.openTaskRepository
 import io.github.ezio4518.questline.core.logging.Logger
+import io.github.ezio4518.questline.feature.shell.PromptsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.logging.LogcatLogger
 import kotlinx.coroutines.CoroutineScope
@@ -19,4 +20,5 @@ val appModule = module {
     single { openTaskRepository(androidContext()) }
     single { Quests(get(), get(), get()) }
     viewModel { TodayViewModel(get()) }
+    viewModel { PromptsViewModel(get(), get()) }
 }

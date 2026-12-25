@@ -39,4 +39,9 @@ object ClassicWords : Words {
     override val emptyMain = "No musts yet"
     override val addTask = "Add a task…"
     override val newTask = "New task"
+    override val vault = "Later"
+    override val letGo = "Remove it"
+    override val wasLetGo = "Removed"
+    override val finalBossTitle = "Pushed 3 times. Decide what to do"
+    override val finalBossHint = "Choose what happens to it:"
 }

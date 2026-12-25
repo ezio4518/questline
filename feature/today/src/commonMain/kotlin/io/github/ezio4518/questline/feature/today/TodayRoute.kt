@@ -4,12 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ezio4518.questline.feature.components.TaskAction
 
 /** [TodayScreen] on real data. It is empty for the moment of the first read. */
 @Composable
-fun TodayRoute(viewModel: TodayViewModel, modifier: Modifier = Modifier) {
+fun TodayRoute(
+    viewModel: TodayViewModel,
+    onAction: (TaskAction) -> Unit,
+    messageBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val today by viewModel.state.collectAsStateWithLifecycle()
-    today?.let {
-        TodayScreen(it, viewModel::changeDone, viewModel::add, modifier)
-    }
+    today?.let { TodayScreen(it, onAction, viewModel::add, modifier, messageBar) }
 }

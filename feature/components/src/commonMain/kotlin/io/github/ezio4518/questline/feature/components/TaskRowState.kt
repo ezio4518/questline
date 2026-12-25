@@ -25,7 +25,8 @@ data class TaskRowState(
     val overdue: Boolean = false,
     val reminderTime: LocalTime? = null,
     val estimateMin: Int? = null,
-    val outcome: Outcome? = null
+    val outcome: Outcome? = null,
+    val place: Place = if (outcome == null) Place.TODAY else Place.DONE
 ) {
     val isDone: Boolean get() = outcome != null
 
@@ -43,5 +44,16 @@ fun Task.toRowState(today: LocalDate): TaskRowState = TaskRowState(
     overdue = showsOverdue(today),
     reminderTime = reminderTime,
     estimateMin = estimateMin,
-    outcome = (status as? TaskStatus.Done)?.outcome
+    outcome = (status as? TaskStatus.Done)?.outcome,
+    place = place(today)
 )
+
+private fun Task.place(today: LocalDate): Place {
+    val planned = plannedDate
+    return when {
+        status != TaskStatus.Open -> Place.DONE
+        planned == null -> Place.VAULT
+        planned > today -> Place.UPCOMING
+        else -> Place.TODAY
+    }
+}
