@@ -8,6 +8,7 @@ kotlin {
             implementation(project(":core:model"))
             implementation(project(":core:rules"))
             implementation(project(":core:words"))
+            implementation(libs.reorderable)
         }
     }
 }

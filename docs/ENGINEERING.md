@@ -32,6 +32,7 @@
 | Local DB | **Room 3** (`androidx.room3`; Room 2 is deprecated) | Source of truth; KMP-ready; best Android tooling | SQLDelight (fine too — fallback if Room-KMP irritates) |
 | Prefs | DataStore (KMP) | Settings + wording mode + day boundary | SharedPreferences |
 | Navigation | Navigation 3 (JetBrains' multiplatform build) | The open screens are a plain list that we own; each tab keeps its state | Navigation 2 (routes as strings, the list is hidden inside) |
+| Drag to re-rank | `sh.calvin.reorderable` | Rows that move while the finger does, and a list that scrolls at its edges | Our own on `detectDragGesturesAfterLongPress` (a lot of code for the same) |
 | Time | kotlinx-datetime | All day-boundary/TZ math in shared, testable code | java.time directly in shared code |
 | Networking | Ktor client | KMP-native; used for Calendar REST | Retrofit (Android-only) |
 | DI | Koin (or manual DI in core) | Lightweight, KMP-compatible | Hilt (Android-only, blocks shared modules) |

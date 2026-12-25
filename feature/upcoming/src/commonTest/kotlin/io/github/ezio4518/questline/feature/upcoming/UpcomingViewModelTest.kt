@@ -47,7 +47,7 @@ class UpcomingViewModelTest {
 
         val days = assertNotNull(viewModel.state.value).days
         assertEquals(7, days.size)
-        assertEquals(LocalDate(2026, 12, 25), days.first().date)
+        assertEquals(LocalDate(2026, 12, 25), days.first().key)
         assertEquals(listOf("Pay rent"), days.flatMap { it.tasks }.map { it.title })
     }
 }

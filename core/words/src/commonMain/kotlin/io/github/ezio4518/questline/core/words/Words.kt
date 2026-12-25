@@ -50,7 +50,7 @@ interface Words {
 
     val today: String get() = "Today"
     val upcoming: String get() = "Upcoming"
-    val upcomingDetail: String get() = "The next 7 days, and what is planned after them"
+    val upcomingDetail: String get() = "The next 7 days and later. Hold a task to drag it."
     val freeDay: String get() = "Free day"
     val search: String get() = "Search"
     val clearSearch: String get() = "Clear the search"
@@ -70,6 +70,8 @@ interface Words {
     val remove: String get() = "Remove"
     val back: String get() = "Back"
     val more: String get() = "More"
+    val moveUp: String get() = "Move up"
+    val moveDown: String get() = "Move down"
     val openDetails: String get() = "Open details"
     val done: String get() = "Done"
     val notDone: String get() = "Not done yet"

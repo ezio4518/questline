@@ -16,8 +16,8 @@ import io.github.ezio4518.questline.core.rules.openToday
 import io.github.ezio4518.questline.core.rules.streak
 import io.github.ezio4518.questline.core.rules.upNext
 import io.github.ezio4518.questline.core.rules.visibleStreak
+import io.github.ezio4518.questline.feature.components.Section
 import io.github.ezio4518.questline.feature.components.TaskRowState
-import io.github.ezio4518.questline.feature.components.TierListState
 import io.github.ezio4518.questline.feature.components.UpNextState
 import io.github.ezio4518.questline.feature.components.toRowState
 import kotlin.time.Duration
@@ -53,12 +53,12 @@ data class TodayState(
     val mainDone: Int,
     val mainTotal: Int,
     val stackedCap: Int?,
-    val tiers: List<TierListState>,
+    val tiers: List<Section<Tier>>,
     val done: List<TaskRowState>
 ) {
     val isSwept: Boolean
         get() {
-            val nothingLeft = tiers.none { it.tier == Tier.MAIN && it.tasks.isNotEmpty() }
+            val nothingLeft = tiers.none { it.key == Tier.MAIN && it.tasks.isNotEmpty() }
             return nothingLeft && mainTotal > 0 && mainDone == mainTotal
         }
 
@@ -83,7 +83,7 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
         mainTotal = record.mainTotal,
         stackedCap = state.settings.mainQuestCap.takeIf { isStacked },
         tiers = Tier.entries.map { tier ->
-            TierListState(tier, state.tasks.openToday(tier, today).map { it.toRowState(today) })
+            Section(tier, state.tasks.openToday(tier, today).map { it.toRowState(today) })
         },
         done = state.tasks.doneToday(now).map { it.toRowState(today) }
     )
