@@ -7,11 +7,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.HandleSettings
+import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.Settings
@@ -55,7 +57,8 @@ private val CHANGED = AppSettings(
         handle = HandleSettings(PanelSide.LEFT, 60, 80, 30, 6, 90, HandleColor.GREY),
         hideWithKeyboard = false,
         hideInFullScreen = false
-    )
+    ),
+    mutedNotices = setOf(NoticeKind.LOCK_IN, NoticeKind.WRAP_UP)
 )
 
 class StoredSettingsRepositoryTest {
@@ -118,12 +121,14 @@ class StoredSettingsRepositoryTest {
                 it[stringPreferencesKey("theme")] = "SEPIA"
                 it[intPreferencesKey("handle_position")] = 0
                 it[stringPreferencesKey("handle_side")] = "TOP"
+                it[stringSetPreferencesKey("muted_notices")] = setOf("LOCK_IN", "WEATHER")
             }
 
             assertEquals(
                 AppSettings(
                     rules = Settings(mainQuestCap = Settings.MAX_MAIN_QUEST_CAP),
-                    panel = PanelSettings(handle = HandleSettings(position = 15))
+                    panel = PanelSettings(handle = HandleSettings(position = 15)),
+                    mutedNotices = setOf(NoticeKind.LOCK_IN)
                 ),
                 repository(store).settings.first()
             )

@@ -6,9 +6,7 @@ import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
 import io.github.ezio4518.questline.core.rules.toNewTask
 import io.github.ezio4518.questline.core.testing.FakeClock
-import io.github.ezio4518.questline.core.testing.InMemorySettingsRepository
 import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
-import io.github.ezio4518.questline.core.testing.RecordingLogger
 import io.github.ezio4518.questline.core.testing.testQuests
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +21,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoticeEngineTest {
     private val clock = FakeClock(at("10:00"))
-    private val settings = InMemorySettingsRepository()
+    private val settings = onlyReminders()
     private val phone = FakePhone()
     private lateinit var quests: Quests
     private lateinit var engine: NoticeEngine
@@ -32,7 +30,7 @@ class NoticeEngineTest {
 
     private fun runEngine(test: suspend TestScope.() -> Unit) = runTest {
         quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock, settings = settings)
-        engine = NoticeEngine(quests, settings, phone, phone, phone, RecordingLogger()).also {
+        engine = testEngine(quests, settings, phone).also {
             it.startIn(backgroundScope)
         }
         quests.send(Command.OpenApp)
@@ -150,7 +148,7 @@ class NoticeEngineTest {
     fun aTaskThatIsDoneTakesItsReminderAway() = runEngine {
         val gym = add("Gym 7pm")
         ringAt("19:00")
-        assertEquals(setOf(gym), phone.kept)
+        assertEquals(setOf(gym.value), phone.kept)
         send(Command.Complete(gym))
         assertEquals(emptySet(), phone.kept)
     }

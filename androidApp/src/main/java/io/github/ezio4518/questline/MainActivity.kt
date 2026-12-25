@@ -1,7 +1,6 @@
 package io.github.ezio4518.questline
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -19,20 +18,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
+import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.NoticeProblem
 import io.github.ezio4518.questline.core.model.Task
-import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
+import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.shell.QuestlineShell
 import io.github.ezio4518.questline.panel.PanelService
 import io.github.ezio4518.questline.panel.canShowPanel
@@ -54,7 +55,9 @@ class MainActivity : ComponentActivity() {
     private val settingsRepository: SettingsRepository by inject()
     private val panelCare: PanelCare by inject()
     private val noticeCare: NoticeCare by inject()
+    private val analytics: AnalyticsTracker by inject()
     private val prompts: PromptsViewModel by viewModel()
+    private val rituals: OpenRitual by viewModel()
 
     private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
         noticeCare.check()
@@ -111,14 +114,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun follow(intent: Intent) {
-        val id = TaskId(intent.getStringExtra(TASK) ?: return)
-        prompts.act(if (intent.action == PUSH) TaskAction.Push(id) else TaskAction.Open(id))
+        intent.notice?.let { kind -> lifecycleScope.launch { analytics.noticeOpened(kind) } }
+        intent.task?.let { id ->
+            prompts.act(if (intent.asksForPush) TaskAction.Push(id) else TaskAction.Open(id))
+        }
+        intent.ritual?.let { ritual ->
+            // The details would lie on top of it.
+            prompts.closeTask()
+            rituals.show(ritual)
+        }
     }
 
     /** Only a user with a reminder has something to lose. */
     private val noticeProblem: Flow<NoticeProblem?> by lazy {
-        combine(quests.snapshots, noticeCare.health) { snapshot, health ->
-            health.problem.takeIf { snapshot.state.tasks.any { it.hasReminder } }
+        combine(
+            quests.snapshots,
+            settingsRepository.settings,
+            noticeCare.health
+        ) { snapshot, settings, health ->
+            val isWanted = NoticeKind.REMINDER !in settings.mutedNotices
+            health.problem.takeIf { isWanted && snapshot.state.tasks.any { it.hasReminder } }
         }.distinctUntilChanged()
     }
 
@@ -144,15 +159,5 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val TASK = "task"
-private const val PUSH = "push"
-
 private val Task.hasReminder: Boolean
     get() = status == TaskStatus.Open && plannedDate != null && reminderTime != null
-
-/** Opens the app, above it the details of [task] when there is one. */
-internal fun Context.appIntent(task: TaskId?): Intent =
-    Intent(this, MainActivity::class.java).putExtra(TASK, task?.value)
-
-/** Pushes [task] in the app, which can ask back. */
-internal fun Context.pushIntent(task: TaskId): Intent = appIntent(task).setAction(PUSH)

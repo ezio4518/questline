@@ -191,6 +191,8 @@ task changed · alarm rings · boot · update · clock or time zone changed · p
 - Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user has to give. Google Play keeps `USE_EXACT_ALARM` for alarm clocks and calendars. Without it the alarm still comes (`setAndAllowWhileIdle`), only later.
 - What was said and what is snoozed is in the file `notices`, which the backup leaves out.
 - Rollover job: run at boundary; on any app/service start, `ensureRolledOver(today)` (covers killed alarms, 2+ missed days → catch-up path).
+- **What is said besides reminders**: Lock in (wake + 30 min), Wrap-up (sleep − 1 h), Final Boss (at wake), panel stopped (once in 24 h). Each has a switch in Settings and its own Android channel, and none comes in the night or long after its time.
+- **At most 6 a day** (`Thresholds.noticesPerDay`). Reminders always come and count towards it. After 3 days without the user, only reminders are left.
 
 ## 8. Testing & quality gates
 

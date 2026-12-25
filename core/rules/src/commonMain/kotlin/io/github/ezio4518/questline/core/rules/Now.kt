@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.Settings
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -43,6 +44,13 @@ data class Now(val instant: Instant, val zone: TimeZone, val dayBoundary: LocalT
     fun instantAt(date: LocalDate, time: LocalTime): Instant {
         val onDate = if (time < dayBoundary) date.plus(1, DateTimeUnit.DAY) else date
         return onDate.atTime(time).toInstant(zone)
+    }
+
+    /** Whether the user sleeps, going by [settings]. */
+    fun isNight(settings: Settings): Boolean {
+        val wake = instantAt(today, settings.wake)
+        val sleep = instantAt(today, settings.sleep)
+        return if (wake < sleep) instant !in wake..<sleep else instant in sleep..<wake
     }
 
     private fun dayStart(date: LocalDate): Instant = date.atTime(dayBoundary).toInstant(zone)

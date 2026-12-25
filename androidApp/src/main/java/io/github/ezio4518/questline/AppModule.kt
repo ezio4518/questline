@@ -15,6 +15,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.notices.AlarmClock
 import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.core.notices.NoticeLogStore
+import io.github.ezio4518.questline.core.notices.NoticeReports
 import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
@@ -59,6 +60,7 @@ val appModule = module {
     single<NoticeLogStore> { StoredNoticeLog(androidContext()) }
     single<AlarmClock> { SystemAlarm(androidContext()) }
     single<Notifier> { PhoneNotifier(androidContext(), get()) }
+    single { NoticeReports(get(), get()) }
     single { NoticeEngine(get(), get(), get(), get(), get(), get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get()) }
@@ -70,12 +72,6 @@ val appModule = module {
     viewModel { OpenRitual(get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
     viewModel { SettingsViewModel(get(), get(), get(), get()) }
-}
-
-private class LinksToApp(private val context: Context) : NoticeLinks {
-    override fun toTask(id: TaskId) = context.appIntent(id)
-
-    override fun toPush(id: TaskId) = context.pushIntent(id)
 }
 
 /** The release app has nowhere to send events to yet. */

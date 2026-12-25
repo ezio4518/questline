@@ -98,6 +98,15 @@ class RitualsTest {
     }
 
     @Test
+    fun theNightGoesFromSleepToWake() {
+        val times = listOf("24T06:59:00", "24T07:00:00", "24T23:29:00", "24T23:30:00")
+        assertEquals(listOf(true, false, false, true), times.map { at(it).isNight(Settings()) })
+        val nightShift = Settings(wake = LocalTime(16, 0), sleep = LocalTime(8, 0))
+        val shift = listOf("24T07:59:00", "24T08:00:00", "24T15:59:00", "24T16:00:00")
+        assertEquals(listOf(false, true, true, false), shift.map { at(it).isNight(nightShift) })
+    }
+
+    @Test
     fun mainTomorrowIsAPushAndStillCounts() {
         fun pushed(count: Int): Task {
             val before = state(task("a").copy(pushCount = count))

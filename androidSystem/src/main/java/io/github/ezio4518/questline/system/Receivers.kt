@@ -44,7 +44,7 @@ class NoticeButtonReceiver :
                 NoticeAction.PUSH ->
                     quests.send(Command.Push(id, confirmed = true), Surface.NOTIFICATION)
 
-                NoticeAction.PUSH_IN_APP -> Unit
+                NoticeAction.PUSH_IN_APP, NoticeAction.OPEN -> Unit
             }
             engine.tick()
         }

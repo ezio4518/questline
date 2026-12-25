@@ -65,7 +65,9 @@ fun SettingsScreen(
             Behaviour(state.settings.rules, texts, onChange)
             NoticeRows(
                 health = state.noticeHealth,
+                muted = state.settings.mutedNotices,
                 alarmsNeedPermission = state.about.alarmsNeedPermission,
+                onChange = onChange,
                 onOpen = onNoticesOpen,
                 onAlarmsOpen = onAlarmsOpen
             )

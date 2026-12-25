@@ -24,6 +24,7 @@ import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.colorScheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
@@ -49,6 +50,7 @@ class PanelService : Service() {
     private val links: PanelLinks by inject()
     private val care: PanelCareOnPhone by inject()
     private val analytics: AnalyticsTracker by inject()
+    private val notices: NoticeEngine by inject()
     private val appScope: CoroutineScope by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val guard by lazy {
@@ -80,6 +82,7 @@ class PanelService : Service() {
         if (isRunning && !isGuarded) {
             isGuarded = true
             guard.begin()
+            notices.panelIsBack()
         }
         return START_STICKY
     }

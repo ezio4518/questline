@@ -84,16 +84,22 @@ class ReminderFlowTest {
         waitFor { app.onNodeWithText("Reminder").isDisplayed() }
     }
 
+    @Test
+    fun aNudgeOpensItsRitual() {
+        show(Notice.LockIn(main = 3))
+        reminder().contentIntent.sendFromHere()
+        waitFor { app.onNodeWithText("Let's go").isDisplayed() }
+    }
+
     private fun remindOf(title: String, action: NoticeAction) {
         data.changeTo(title) { copy(reminderTime = DAY_START) }
         // A tick from before the change would take the notification away again.
         runBlocking { GlobalContext.get().get<NoticeEngine>().tick() }
-        val card = NoticeCard(
-            notice = Notice.Reminder(task(title)),
-            title = title,
-            text = "",
-            buttons = listOf(NoticeButton(action, action.name))
-        )
+        show(Notice.Reminder(task(title)), NoticeButton(action, action.name))
+    }
+
+    private fun show(notice: Notice, vararg buttons: NoticeButton) {
+        val card = NoticeCard(notice, "Test", notice.key, text = "", buttons.toList())
         GlobalContext.get().get<Notifier>().show(card, isSilent = false)
         waitFor { reminders().size == 1 }
     }

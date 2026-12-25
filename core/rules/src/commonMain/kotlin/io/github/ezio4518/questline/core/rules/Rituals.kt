@@ -8,8 +8,8 @@ import io.github.ezio4518.questline.core.model.Tier
 import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.LocalDate
 
-/** Today offers Lock in for this long after waking up. */
-private val MORNING = 6.hours
+/** Lock in is offered for this long after waking up. */
+internal val MORNING = 6.hours
 
 /** Today offers Wrap-up from this long before going to sleep. */
 private val EVENING = 3.hours

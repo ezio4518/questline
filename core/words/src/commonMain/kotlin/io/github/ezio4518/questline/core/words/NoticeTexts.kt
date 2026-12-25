@@ -1,11 +1,16 @@
 package io.github.ezio4518.questline.core.words
 
+import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.NoticeProblem
+import io.github.ezio4518.questline.core.model.Ritual
 
 /** The texts around notifications. They are plain in every wording mode. */
 object NoticeTexts {
     const val TITLE = "Notifications"
     const val REMINDERS = "Reminders"
+    const val PANEL = "Edge panel stopped"
+    const val PANEL_STOPPED = "Panel got switched off by your phone. Fix it?"
+    const val FIX = "Fix"
     const val SNOOZE = "Snooze 1h"
 
     const val ALLOWED = "Allowed"
@@ -17,6 +22,22 @@ object NoticeTexts {
     const val EXACT_ON = "Yes"
     const val EXACT_OFF = "Can be late"
     const val EXACT_DETAIL = "Allow alarms, or a reminder can be 10 minutes late."
+
+    fun name(kind: NoticeKind, words: Words): String = when (kind) {
+        NoticeKind.REMINDER -> REMINDERS
+        NoticeKind.LOCK_IN -> words.rituals.name(Ritual.LOCK_IN)
+        NoticeKind.WRAP_UP -> words.rituals.name(Ritual.WRAP_UP)
+        NoticeKind.FINAL_BOSS -> words.notices.finalBoss
+        NoticeKind.PANEL_STOPPED -> PANEL
+    }
+
+    fun detail(kind: NoticeKind): String = when (kind) {
+        NoticeKind.REMINDER -> "At the time that you set for a task"
+        NoticeKind.LOCK_IN -> "Half an hour after you wake up"
+        NoticeKind.WRAP_UP -> "An hour before you sleep"
+        NoticeKind.FINAL_BOSS -> "In the morning, when a task needs a decision"
+        NoticeKind.PANEL_STOPPED -> "Once a day at most"
+    }
 
     fun problem(problem: NoticeProblem): String = when (problem) {
         NoticeProblem.BLOCKED -> "Your reminders can't ring. Tap to allow notifications."

@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:rules"))
     implementation(project(":core:analytics"))
+    implementation(project(":core:notices"))
     implementation(project(":feature:components"))
     implementation(project(":feature:panel"))
 

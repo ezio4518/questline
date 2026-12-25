@@ -5,7 +5,6 @@ import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
 import io.github.ezio4518.questline.core.rules.toNewTask
 import io.github.ezio4518.questline.core.testing.FakeClock
-import io.github.ezio4518.questline.core.testing.InMemorySettingsRepository
 import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
 import io.github.ezio4518.questline.core.testing.RecordingLogger
 import kotlin.test.Test
@@ -25,11 +24,11 @@ class ClockChangeTest {
     private lateinit var engine: NoticeEngine
 
     private fun startAt(time: String, test: suspend TestScope.() -> Unit) = runTest {
-        val settings = InMemorySettingsRepository()
+        val settings = onlyReminders()
         val logger = RecordingLogger()
         clock.instant = Instant.parse(time)
         quests = Quests(InMemoryTaskRepository(), settings, backgroundScope, logger, clock) { zone }
-        engine = NoticeEngine(quests, settings, phone, phone, phone, logger)
+        engine = testEngine(quests, settings, phone)
         quests.send(Command.OpenApp)
         test()
     }

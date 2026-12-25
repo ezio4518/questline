@@ -50,8 +50,7 @@ interface Words {
 
     val rituals: RitualWords
 
-    /** The headline of a reminder. */
-    fun reminder(title: String): String
+    val notices: NoticeWords
 
     val mainTomorrow: String get() = "${tier(Tier.MAIN)} tomorrow"
     val today: String get() = "Today"

@@ -34,7 +34,7 @@ object GenZWords : Words {
 
     override val rituals: RitualWords = GenZRitualWords
 
-    override fun reminder(title: String): String = "$title, now."
+    override val notices: NoticeWords = GenZNoticeWords
 
     override val doneToday = "W's today"
     override val cleanSweep = "Clean sweep"

@@ -23,7 +23,9 @@ data class Thresholds(
     val finalBossAtPush: Int = Task.MAX_PUSH_COUNT,
     val bonusToVaultAfterDays: Int = 3,
     val catchUpAfterMissedDays: Int = 2,
-    val showStreakFrom: Int = 3
+    val showStreakFrom: Int = 3,
+    val noticesPerDay: Int = 6,
+    val nudgesStopAfterDays: Int = 3
 ) {
     init {
         require(promoteAtPush in 1 until finalBossAtPush) { "Promotion comes before Final Boss" }

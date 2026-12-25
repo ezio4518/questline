@@ -11,6 +11,7 @@ import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.model.PanelProblem
+import io.github.ezio4518.questline.core.notices.NoticeEngine
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
@@ -25,6 +26,7 @@ class PanelCheck(private val context: Context, parameters: WorkerParameters) :
     private val settings: SettingsRepository by inject()
     private val care: PanelCare by inject()
     private val analytics: AnalyticsTracker by inject()
+    private val notices: NoticeEngine by inject()
 
     override suspend fun doWork(): Result {
         val isOn = settings.settings.first().panel.isOn
@@ -34,9 +36,10 @@ class PanelCheck(private val context: Context, parameters: WorkerParameters) :
                 PanelService.start(context)
             } catch (_: IllegalStateException) {
                 // Without the battery exception, Android lets no service start from here. The next
-                // start of the app brings the panel back.
+                // start of the app brings the panel back, so the user is asked for one.
                 val brand = care.health.value.brand
                 analytics.panelHasProblem(PanelProblem.START_REFUSED, brand)
+                notices.panelStopped()
             }
         }
         return Result.success()
