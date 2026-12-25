@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 private enum class Event { CHANGE_NOT_SAVED }
@@ -73,6 +74,8 @@ class Quests(
 
     fun pushHistory(id: TaskId): Flow<List<PushEvent>> = repository.pushHistory(id)
 
+    suspend fun today(): LocalDate = now(settings()).today
+
     /** Commands are carried out in the order in which they were sent. */
     suspend fun send(command: Command, surface: Surface = Surface.APP): CommandResult = finish {
         val context = RuleContext(now(settings())) { Uuid.random().toString() }
@@ -106,7 +109,7 @@ class Quests(
         CommandResult.Failed
     }
 
-    private fun settings() = Settings()
+    private suspend fun settings() = Settings()
 
     private fun now(settings: Settings) = Now(clock.now(), zone(), settings.dayBoundary)
 

@@ -24,6 +24,7 @@ android {
 
 dependencies {
     implementation(project(":feature:components"))
+    implementation(project(":feature:shell"))
     implementation(project(":feature:today"))
     implementation(project(":core:model"))
     implementation(project(":core:rules"))
@@ -40,7 +41,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.koin.android)
-    implementation(libs.koin.compose.viewmodel)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

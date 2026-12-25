@@ -1,0 +1,247 @@
+package io.github.ezio4518.questline.feature.shell
+
+import androidx.lifecycle.SavedStateHandle
+import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.model.Rank
+import io.github.ezio4518.questline.core.model.Task
+import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.core.model.TaskStatus
+import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.core.rules.NewTask
+import io.github.ezio4518.questline.core.rules.State
+import io.github.ezio4518.questline.core.rules.TaskDetails
+import io.github.ezio4518.questline.core.testing.FakeClock
+import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
+import io.github.ezio4518.questline.core.testing.testQuests
+import io.github.ezio4518.questline.core.words.GenZWords
+import io.github.ezio4518.questline.feature.components.TaskAction
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+
+private val NOON = Instant.parse("2026-12-25T12:00:00Z")
+private val TODAY = LocalDate(2026, 12, 25)
+private val TOMORROW = LocalDate(2026, 12, 26)
+private val ID = TaskId("gym")
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PromptsViewModelTest {
+    private val main = StandardTestDispatcher()
+    private val gym = Task(ID, "Gym", Tier.SIDE, Rank("i"), NOON, plannedDate = TODAY)
+    private lateinit var repository: InMemoryTaskRepository
+    private lateinit var quests: Quests
+    private lateinit var viewModel: PromptsViewModel
+
+    @BeforeTest
+    fun setMain() = Dispatchers.setMain(main)
+
+    @AfterTest
+    fun resetMain() = Dispatchers.resetMain()
+
+    private fun TestScope.start(task: Task, saved: SavedStateHandle = SavedStateHandle()) {
+        repository = InMemoryTaskRepository(State(tasks = listOf(task)))
+        quests = testQuests(repository, backgroundScope, FakeClock(NOON))
+        viewModel = PromptsViewModel(quests, saved, main)
+        backgroundScope.launch { viewModel.prompt.collect() }
+        runCurrent()
+    }
+
+    private fun TestScope.act(action: TaskAction) {
+        viewModel.act(action)
+        runCurrent()
+    }
+
+    private val task: Task get() = repository.state.value.tasks.single()
+    private val text: String? get() = viewModel.message.value?.text?.invoke(GenZWords)
+
+    private fun TestScope.undo() {
+        viewModel.undo(assertNotNull(viewModel.message.value))
+        runCurrent()
+    }
+
+    @Test
+    fun aPushSaysWhatHappenedAndCanBeTakenBack() = runTest(main) {
+        start(gym)
+
+        act(TaskAction.Push(ID))
+        assertEquals("↻1 Snoozed 😴", text)
+        assertEquals(TOMORROW, task.plannedDate)
+
+        undo()
+        assertEquals(gym, task)
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun theSecondPushSaysThatTheTaskWentUp() = runTest(main) {
+        start(gym.copy(pushCount = 1))
+
+        act(TaskAction.Push(ID))
+
+        assertEquals("↻2 Ghosting it 👀 · now in Main Quest", text)
+    }
+
+    @Test
+    fun aMainQuestIsPushedOnlyAfterAYes() = runTest(main) {
+        start(gym.copy(tier = Tier.MAIN))
+
+        act(TaskAction.Push(ID))
+        assertEquals(Prompt.ConfirmPush(ID, "Gym"), viewModel.prompt.value)
+        assertEquals(TODAY, task.plannedDate)
+
+        viewModel.close()
+        runCurrent()
+        assertNull(viewModel.prompt.value)
+        assertEquals(TODAY, task.plannedDate)
+
+        act(TaskAction.Push(ID))
+        viewModel.confirmPush(ID)
+        runCurrent()
+        assertNull(viewModel.prompt.value)
+        assertEquals(TOMORROW, task.plannedDate)
+    }
+
+    @Test
+    fun aQuestionComesBackAfterTheSystemClosedTheApp() = runTest(main) {
+        val saved = SavedStateHandle()
+        start(gym.copy(tier = Tier.MAIN), saved)
+        act(TaskAction.Push(ID))
+
+        start(gym.copy(tier = Tier.MAIN), saved)
+
+        assertEquals(Prompt.ConfirmPush(ID, "Gym"), viewModel.prompt.value)
+    }
+
+    @Test
+    fun theThirdPushOpensFinalBossWhichOnlyAChoiceCloses() = runTest(main) {
+        start(gym.copy(pushCount = 2))
+
+        act(TaskAction.Push(ID))
+        assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
+        assertNull(viewModel.message.value)
+
+        viewModel.close()
+        runCurrent()
+        assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
+
+        viewModel.decide(ID, FinalBossChoice.DO_IT_TODAY)
+        runCurrent()
+        assertNull(viewModel.prompt.value)
+        assertEquals(Tier.MAIN, task.tier)
+    }
+
+    @Test
+    fun closingTheCalendarLeadsBackToFinalBoss() = runTest(main) {
+        start(gym.copy(pushCount = 3, needsDecision = true))
+
+        viewModel.decide(ID, FinalBossChoice.PICK_DATE)
+        runCurrent()
+        assertEquals(Prompt.PickDate(ID, TODAY, TODAY), viewModel.prompt.value)
+
+        viewModel.close()
+        runCurrent()
+        assertIs<Prompt.FinalBoss>(viewModel.prompt.value)
+
+        viewModel.decide(ID, FinalBossChoice.PICK_DATE)
+        viewModel.pickDate(ID, TOMORROW)
+        runCurrent()
+        assertNull(viewModel.prompt.value)
+        assertEquals("Moved to tomorrow", text)
+        assertEquals(0, task.pushCount)
+    }
+
+    @Test
+    fun lettingGoClosesTheTask() = runTest(main) {
+        start(gym.copy(pushCount = 3, needsDecision = true))
+
+        viewModel.decide(ID, FinalBossChoice.LET_GO)
+        runCurrent()
+
+        assertIs<TaskStatus.Dropped>(task.status)
+        assertNull(viewModel.prompt.value)
+        assertEquals("Let it go", text)
+    }
+
+    @Test
+    fun theVaultAndBack() = runTest(main) {
+        start(gym)
+
+        act(TaskAction.SendToVault(ID))
+        assertEquals("Moved to The Vault", text)
+        assertNull(task.plannedDate)
+
+        act(TaskAction.PlanToday(ID))
+        assertEquals("Moved to today", text)
+        assertEquals(TODAY, task.plannedDate)
+    }
+
+    @Test
+    fun aDeletedTaskComesBackWithUndo() = runTest(main) {
+        start(gym)
+
+        act(TaskAction.Delete(ID))
+        assertEquals("Deleted", text)
+        assertEquals(emptyList(), repository.state.value.tasks)
+
+        undo()
+        assertEquals(gym, task)
+    }
+
+    @Test
+    fun anAddedTaskIsOnlyMentionedWhenTheScreenDoesNotShowIt() = runTest(main) {
+        start(gym)
+        suspend fun add(title: String, day: LocalDate?) {
+            quests.send(Command.Add(NewTask(TaskDetails(title), day)))
+            runCurrent()
+        }
+
+        add("Today", TODAY)
+        assertNull(text)
+        add("Friday", LocalDate(2027, 1, 1))
+        assertEquals("Added to Fri 1 Jan", text)
+        add("Some day", null)
+        assertEquals("Added to The Vault", text)
+        add(" ", TODAY)
+        assertEquals("A title can't be empty", text)
+    }
+
+    @Test
+    fun aFailureIsNotKeptFromTheUser() = runTest(main) {
+        start(gym)
+        repository.beforeSaving = { error("disk full") }
+
+        act(TaskAction.ChangeDone(ID, done = true))
+
+        assertEquals(GenZWords.notSaved, text)
+        assertEquals(TaskStatus.Open, task.status)
+    }
+
+    @Test
+    fun anOldTimerLeavesANewMessageAlone() = runTest(main) {
+        start(gym)
+        act(TaskAction.ChangeDone(ID, done = true))
+        val old = assertNotNull(viewModel.message.value)
+        act(TaskAction.Duplicate(ID))
+
+        viewModel.forget(old)
+
+        assertEquals("Copied", text)
+    }
+}

@@ -41,7 +41,7 @@ internal class RoomTaskRepository(private val database: QuestlineDatabase) : Tas
             val before = read()
             val effects = decide(before, command, context)
             effects.filterIsInstance<Effect.Change>().forEach { save(it, context.now.instant) }
-            Decision(command, before, effects)
+            Decision(command, before, effects, context.now.today)
         }
 
     override suspend fun save(changes: List<Effect.Change>, at: Instant) =

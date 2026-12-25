@@ -18,10 +18,9 @@ import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.brandColorScheme
-import io.github.ezio4518.questline.feature.today.TodayRoute
+import io.github.ezio4518.questline.feature.shell.QuestlineShell
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
-import org.koin.compose.viewmodel.koinViewModel
 
 private enum class Event { ACTIVITY_CREATED }
 
@@ -44,7 +43,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = lightIcons, navigationBarStyle = lightIcons)
         setContent {
             QuestlineTheme(dark = true, colorScheme = darkColors(this)) {
-                TodayRoute(koinViewModel())
+                QuestlineShell()
             }
         }
     }

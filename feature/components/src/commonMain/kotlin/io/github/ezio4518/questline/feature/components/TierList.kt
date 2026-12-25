@@ -34,7 +34,7 @@ import io.github.ezio4518.questline.feature.components.theme.Spacing
  *
  * The key ties a row to its task. Without it, a done task would redraw all the rows below it.
  */
-fun LazyListScope.tierList(list: TierListState, onDoneChange: (TaskId, Boolean) -> Unit) {
+fun LazyListScope.tierList(list: TierListState, onAction: (TaskAction) -> Unit) {
     item(key = list.tier.name, contentType = "heading") {
         TierHeading(list.tier, list.tasks.size, moving())
     }
@@ -43,14 +43,14 @@ fun LazyListScope.tierList(list: TierListState, onDoneChange: (TaskId, Boolean) 
             EmptyTier(list.tier, moving())
         }
     }
-    taskRows(list.tasks, onDoneChange)
+    taskRows(list.tasks, onAction)
 }
 
-fun LazyListScope.taskRows(tasks: List<TaskRowState>, onDoneChange: (TaskId, Boolean) -> Unit) {
+fun LazyListScope.taskRows(tasks: List<TaskRowState>, onAction: (TaskAction) -> Unit) {
     items(tasks, key = { it.id.value }, contentType = { "task" }) { task ->
         TaskRow(
             task = task,
-            onDoneChange = { done -> onDoneChange(task.id, done) },
+            onAction = onAction,
             modifier = moving().padding(bottom = Spacing.s)
         )
     }
@@ -119,6 +119,6 @@ private fun TierListPreview() {
         TaskRowState(TaskId(it), it, Tier.MAIN)
     }
     QuestlineTheme {
-        LazyColumn { tierList(TierListState(Tier.MAIN, tasks), onDoneChange = { _, _ -> }) }
+        LazyColumn { tierList(TierListState(Tier.MAIN, tasks), onAction = {}) }
     }
 }

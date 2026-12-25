@@ -39,4 +39,9 @@ object GenZWords : Words {
     override val emptyMain = "No main quest yet"
     override val addTask = "Add a quest…"
     override val newTask = "New quest"
+    override val vault = "The Vault"
+    override val letGo = "Let it go"
+    override val wasLetGo = "Let it go"
+    override val finalBossTitle = "Final Boss: this one's been dodged 3 times"
+    override val finalBossHint = "No more dodging. Pick one:"
 }

@@ -22,9 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -42,35 +44,65 @@ import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import io.github.ezio4518.questline.feature.components.theme.mainRow
 
-/** One task. The app and the edge panel show the same row. */
+/**
+ * One task. The app and the edge panel show the same row. A pull to the side, the menu and TalkBack
+ * offer the same actions.
+ */
 @Composable
-fun TaskRow(task: TaskRowState, onDoneChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun TaskRow(task: TaskRowState, onAction: (TaskAction) -> Unit, modifier: Modifier = Modifier) {
+    val signals = QuestlineTheme.signals
+    val right = task.swipeRight
+    val left = task.swipeLeft
+    SwipeRow(
+        toRight = right?.let {
+            val icon =
+                if (it is TaskAction.PlanToday) QuestlineIcons.Forward else QuestlineIcons.Check
+            SwipeSide(icon, signals.done, signals.doneContainer) { onAction(it) }
+        },
+        toLeft = left?.let {
+            SwipeSide(QuestlineIcons.Forward, signals.push, signals.pushContainer) { onAction(it) }
+        },
+        modifier = modifier
+    ) {
+        RowSurface(task, onAction)
+    }
+}
+
+@Composable
+private fun RowSurface(task: TaskRowState, onAction: (TaskAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val words = QuestlineTheme.words
     val isMain = task.tier == Tier.MAIN && !task.isDone
+    val changeDone = { onAction(TaskAction.ChangeDone(task.id, !task.isDone)) }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
         color = if (isMain) colors.mainRow else colors.surfaceContainer
     ) {
         Row(
-            // One stop for TalkBack: the title, the badges and the checkbox together.
+            // One stop for TalkBack: the title, the badges, the checkbox and the menu together.
             modifier = Modifier
                 .semantics(mergeDescendants = true) {
                     role = Role.Checkbox
                     toggleableState = ToggleableState(task.isDone)
                     onClick {
-                        onDoneChange(!task.isDone)
+                        changeDone()
                         true
                     }
+                    customActions = task.menu.map { action ->
+                        CustomAccessibilityAction(words.label(action)) {
+                            onAction(action)
+                            true
+                        }
+                    }
                 }
-                .heightIn(min = 56.dp)
-                .padding(end = Spacing.m),
+                .heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DoneCheckbox(
                 done = task.isDone,
                 outline = if (isMain) colors.primary else colors.outline,
-                onDoneChange = onDoneChange
+                onDoneChange = { changeDone() }
             )
             Column(
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.s),
@@ -86,6 +118,7 @@ fun TaskRow(task: TaskRowState, onDoneChange: (Boolean) -> Unit, modifier: Modif
                 )
                 if (task.hasBadges) TaskBadges(task)
             }
+            TaskMenu(task.menu, onAction)
         }
     }
 }
@@ -160,7 +193,7 @@ private fun TaskRowPreview() {
                 pushCount = 2,
                 overdue = true
             ),
-            onDoneChange = {}
+            onAction = {}
         )
     }
 }

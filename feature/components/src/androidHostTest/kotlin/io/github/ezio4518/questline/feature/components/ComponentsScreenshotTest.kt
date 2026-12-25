@@ -73,7 +73,7 @@ class ComponentsScreenshotTest {
     @Composable
     private fun Rows() {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            for (row in rows) TaskRow(row, onDoneChange = {})
+            for (row in rows) TaskRow(row, onAction = {})
         }
     }
 

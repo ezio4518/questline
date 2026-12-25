@@ -1,0 +1,23 @@
+plugins {
+    alias(libs.plugins.questline.kmp.feature)
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:model"))
+            implementation(project(":core:rules"))
+            implementation(project(":core:words"))
+            implementation(project(":core:data"))
+            implementation(project(":feature:components"))
+            implementation(project(":feature:today"))
+            api(libs.lifecycle.viewmodel)
+            implementation(libs.lifecycle.viewmodel.savedstate)
+            implementation(libs.lifecycle.runtime.compose)
+            implementation(libs.koin.compose.viewmodel)
+        }
+        commonTest.dependencies {
+            implementation(project(":core:testing"))
+        }
+    }
+}

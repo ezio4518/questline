@@ -36,6 +36,15 @@ interface Words {
     val addTask: String
     val newTask: String
 
+    /** The place for tasks without a date. */
+    val vault: String
+
+    /** The button that closes a task for good, and [wasLetGo] is what the app says after it. */
+    val letGo: String
+    val wasLetGo: String
+    val finalBossTitle: String
+    val finalBossHint: String
+
     val emptyTier: String get() = "Nothing here"
     val overdue: String get() = "Overdue"
     val calendarExpired: String get() = "Calendar needs reconnecting"
@@ -47,6 +56,19 @@ interface Words {
         get() = "A title can have ${Task.MAX_TITLE_LENGTH} characters at most"
     val add: String get() = "Add"
     val cancel: String get() = "Cancel"
+    val done: String get() = "Done"
+    val push: String get() = "Push"
+    val keep: String get() = "Keep"
+    val doItToday: String get() = "Do it today"
+    val pickDate: String get() = "Pick a date"
+    val duplicate: String get() = "Duplicate"
+    val delete: String get() = "Delete"
+    val undo: String get() = "Undo"
+    val confirmPush: String get() = "This was a ${tier(Tier.MAIN)}. Push to tomorrow?"
+    val confirmPushDetail: String get() = "It moves to the top of tomorrow, with an Overdue tag."
+    val notSaved: String get() = "That couldn't be saved. Please try again."
+    val wasDeleted: String get() = "Deleted"
+    val wasDuplicated: String get() = "Copied"
 
     /** What TalkBack says for the badge, which shows only an arrow and a number. */
     fun pushedTimes(count: Int): String = if (count == 1) "Pushed once" else "Pushed $count times"

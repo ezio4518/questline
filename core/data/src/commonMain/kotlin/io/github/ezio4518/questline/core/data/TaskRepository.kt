@@ -8,6 +8,7 @@ import io.github.ezio4518.questline.core.rules.RuleContext
 import io.github.ezio4518.questline.core.rules.State
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** The one way to the stored tasks. Screens don't use it directly, they go through [Quests]. */
 interface TaskRepository {
@@ -30,4 +31,9 @@ interface TaskRepository {
 }
 
 /** @property before the state that [effects] were decided on, which Undo needs. */
-data class Decision(val command: Command, val before: State, val effects: List<Effect>)
+data class Decision(
+    val command: Command,
+    val before: State,
+    val effects: List<Effect>,
+    val today: LocalDate
+)
