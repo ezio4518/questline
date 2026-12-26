@@ -161,7 +161,7 @@ Chrome, WhatsApp ─ share ─► ShareActivity ─► readShared() ─► quick
 
 - **Local-first**: Room is truth; UI never waits on network. Sync engine ships V1 (E8).
 - **Model**: works like a git push ([decision 17](adr/0017-sync.md)). The phone pulls, merges by field against the last synced row, and pushes. The server refuses a push from a phone that is behind. Deletes are tombstones; `PushEvent` log is append-only (push history must survive restore per §6 F11 AC).
-- **What syncs**: tasks, checklist, push events, closed days, settings. **What never syncs**: calendar events, which calendars are shown, whether the panel is on, and whether usage is shared. The text of a deleted task is removed from the server.
+- **What syncs**: tasks, checklist, push events, closed days, settings. **What never syncs**: calendar events, which calendars are shown, whether the panel is on, and whether usage is shared. The text of a deleted task is removed from the server. The empty row stays for good ([decision 17](adr/0017-sync.md)).
 - **What is a change**: a row that differs from `sync_base`, its last synced version. No clock and no list of changes is needed for that.
 - **Who wins when both phones changed one field**: the later change by the user. A rollover doesn't count as one, so a phone that wakes up late never takes a decision back. For settings, the server wins.
 - **A row that this app can't read** (from a newer version) stops the sync with "update the app". Nothing is lost on either side.
@@ -173,7 +173,7 @@ Chrome, WhatsApp ─ share ─► ShareActivity ─► readShared() ─► quick
 - **Sign-out** asks whether the tasks stay on this phone. They are removed only after a backup that worked. **Delete account** removes the login and all rows on the server, and the tasks on the phone stay.
 - **A new phone** goes on with the last day of the backup. The days since then are closed, and Catch-up comes as after a break.
 - **When the server ends the login**, the app says so and keeps all tasks. Without a network it stays signed in.
-- **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
+- **Free-tier keep-alive**: `keep-server-awake.yml` calls `ping()` once a day from GitHub Actions, until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused). GitHub stops a schedule after 60 days without a commit in the repo and sends a mail about it, so the workflow then has to be turned on again.
 - Export: Settings → Data writes a CSV of the tasks (for a spreadsheet) or a JSON of every row that a backup has. The system screen asks where the file goes, so the app has no storage permission. The JSON uses the row format of the sync, and `format` goes up when an old reader would misread it.
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
 
@@ -227,13 +227,13 @@ task or meeting changed · alarm rings · boot · update · clock or time zone c
 | UI components | Paparazzi screenshots (row states, badges, both wording modes, 200% font) | No unreviewed diffs |
 | Accessibility | Google's Accessibility Test Framework on every screen, in the app tests (`enableStrictChecks`). It checks contrast, touch targets and names | No finding, in dark and light |
 | Panel perf | Macrobenchmark (open latency), Baseline Profiles | p90 <200 ms |
-| E2E happy paths | Maestro (onboard → add → push ×3 → Final Boss → complete → sweep) | Green on API 29 + 34 emulators |
+| E2E happy paths | App tests in `androidApp/src/androidTest`, on the real window, database and panel ([decision 19](adr/0019-no-maestro.md)) | Green on the emulator before every PR |
 | Release | crash-free ≥99.5%, `panel_health_issue` rate by brand | Spec §13 exit criteria |
 
 ## 9. CI/CD & environments
 
 - GitHub Actions: PR → lint + unit + screenshot; main → assemble + Play **internal** track (Gradle Play Publisher). Tags → closed beta track.
-- Build types: `debug` (local Firebase emulator suite), `beta`, `release`. Secrets via GitHub OIDC → no keys in repo.
+- Build types: `debug`, `beta`, `release`. Secrets via GitHub OIDC → no keys in repo.
 - Versioning: semver + Play versionCode from CI run number.
 
 ## 10. Milestones
