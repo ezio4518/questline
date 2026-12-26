@@ -57,6 +57,15 @@ class AnalyticsTracker(
         )
     )
 
+    internal suspend fun permissionAnswered(permission: Permission, isGranted: Boolean) = track(
+        listOf(
+            AnalyticsEvent(EventName.PERMISSION_RESULT) {
+                put(Property.PERMISSION, permission)
+                put(Property.GRANTED, isGranted)
+            }
+        )
+    )
+
     suspend fun noticeSent(kind: NoticeKind) = trackNotice(EventName.NOTICE_SENT, kind)
 
     /** @param kind of the notification that led into the app. Its buttons count as commands. */

@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:analytics"))
     implementation(project(":core:model"))
     implementation(project(":core:words"))
     implementation(project(":core:data"))

@@ -19,6 +19,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.analytics.Permission
+import io.github.ezio4518.questline.core.analytics.PermissionAnswers
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
@@ -56,13 +58,18 @@ class MainActivity : ComponentActivity() {
     private val panelCare: PanelCare by inject()
     private val noticeCare: NoticeCare by inject()
     private val analytics: AnalyticsTracker by inject()
+    private val answers: PermissionAnswers by inject()
     private val prompts: PromptsViewModel by viewModel()
     private val rituals: OpenRitual by viewModel()
 
     private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
         noticeCare.check()
         // Android shows its question only twice. After that, only its settings are left.
-        if (!isGiven && !mayAskAgain()) noticeCare.openNotificationSettings()
+        if (isGiven || mayAskAgain()) {
+            answers.decided(Permission.NOTIFICATIONS, isGiven)
+        } else {
+            noticeCare.openNotificationSettings()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,6 +108,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        answers.appLeft()
+        super.onStop()
     }
 
     private fun answerPanelOffer(isWanted: Boolean) {
