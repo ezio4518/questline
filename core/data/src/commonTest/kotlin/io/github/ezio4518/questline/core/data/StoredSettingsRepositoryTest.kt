@@ -56,7 +56,8 @@ private val CHANGED = AppSettings(
         isOn = true,
         handle = HandleSettings(PanelSide.LEFT, 60, 80, 30, 6, 90, HandleColor.GREY),
         hideWithKeyboard = false,
-        hideInFullScreen = false
+        hideInFullScreen = false,
+        isOffered = false
     ),
     mutedNotices = setOf(NoticeKind.LOCK_IN, NoticeKind.WRAP_UP)
 )

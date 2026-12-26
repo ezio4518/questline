@@ -11,6 +11,12 @@ class HandlePlaceTest {
     }
 
     @Test
+    fun withTalkBackTheHandleIsAsWideAsItGets() {
+        assertEquals(20, touchWidth(setting = 20, isFoundByTouch = false))
+        assertEquals(32, touchWidth(setting = 20, isFoundByTouch = true))
+    }
+
+    @Test
     fun aHandleThatIsTooLongStartsAtTheTop() {
         assertEquals(45, handleTop(screen = 300, length = 400, position = 85))
     }

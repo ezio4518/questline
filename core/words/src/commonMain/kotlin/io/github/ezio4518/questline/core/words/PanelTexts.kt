@@ -15,6 +15,11 @@ object PanelTexts {
     const val OPEN_APP = "Open Questline"
     const val IS_ON = "The edge panel is on"
 
+    const val OFFER = "Turn on the edge panel"
+    const val OFFER_DETAIL = "Swipe in from the edge of the screen to see your day above any app."
+    const val TURN_ON = "Turn on"
+    const val NOT_NOW = "Not now"
+
     const val HANDLE = "Handle"
     const val SIDE = "Side"
     const val POSITION = "Position"

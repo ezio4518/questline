@@ -16,6 +16,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
+import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.core.words.Words
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
@@ -93,6 +94,21 @@ class ComponentsScreenshotTest {
         paparazzi.unsafeUpdateConfig(page)
         shoot { Rows() }
     }
+
+    @Composable
+    private fun Offer() = OfferCard(
+        title = PanelTexts.OFFER,
+        detail = PanelTexts.OFFER_DETAIL,
+        accept = PanelTexts.TURN_ON,
+        decline = PanelTexts.NOT_NOW,
+        onAnswer = {}
+    )
+
+    @Test
+    fun offer() = shoot { Offer() }
+
+    @Test
+    fun offerLight() = shoot(dark = false) { Offer() }
 
     @Composable
     private fun Form(text: String) {

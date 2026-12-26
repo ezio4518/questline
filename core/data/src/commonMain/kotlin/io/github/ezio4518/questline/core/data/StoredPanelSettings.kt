@@ -14,6 +14,7 @@ private object PanelKeys {
     val isOn = booleanPreferencesKey("panel_is_on")
     val hideWithKeyboard = booleanPreferencesKey("handle_hide_with_keyboard")
     val hideInFullScreen = booleanPreferencesKey("handle_hide_in_full_screen")
+    val isOffered = booleanPreferencesKey("panel_is_offered")
     val side = stringPreferencesKey("handle_side")
     val position = intPreferencesKey("handle_position")
     val length = intPreferencesKey("handle_length")
@@ -29,7 +30,8 @@ internal fun Preferences.toPanelSettings(): PanelSettings {
         isOn = this[PanelKeys.isOn] ?: default.isOn,
         handle = toHandleSettings(),
         hideWithKeyboard = this[PanelKeys.hideWithKeyboard] ?: default.hideWithKeyboard,
-        hideInFullScreen = this[PanelKeys.hideInFullScreen] ?: default.hideInFullScreen
+        hideInFullScreen = this[PanelKeys.hideInFullScreen] ?: default.hideInFullScreen,
+        isOffered = this[PanelKeys.isOffered] ?: default.isOffered
     )
 }
 
@@ -53,6 +55,7 @@ internal fun MutablePreferences.savePanel(settings: PanelSettings) {
     this[PanelKeys.isOn] = settings.isOn
     this[PanelKeys.hideWithKeyboard] = settings.hideWithKeyboard
     this[PanelKeys.hideInFullScreen] = settings.hideInFullScreen
+    this[PanelKeys.isOffered] = settings.isOffered
     this[PanelKeys.side] = settings.handle.side.name
     this[PanelKeys.position] = settings.handle.position
     this[PanelKeys.length] = settings.handle.length

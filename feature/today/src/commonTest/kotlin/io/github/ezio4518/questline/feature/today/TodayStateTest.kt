@@ -57,6 +57,7 @@ class TodayStateTest {
         assertEquals("water plants", fake.today.titles(Tier.SIDE).last())
         assertEquals("call the bank", fake.today.titles(Tier.MAIN).last())
         assertFalse(fake.today.tiers.any { list -> list.tasks.any { it.title == "pay rent" } })
+        assertEquals(listOf("pay rent"), fake.today.tomorrow.map { it.title })
     }
 
     @Test

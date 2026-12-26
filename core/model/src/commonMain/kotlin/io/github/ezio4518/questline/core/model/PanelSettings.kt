@@ -1,12 +1,20 @@
 package io.github.ezio4518.questline.core.model
 
-/** @property isOn off until the user asks for it, because it needs a permission first. */
+/**
+ * @property isOn off until the user asks for it, because it needs a permission first.
+ * @property isOffered whether Today tells a user who has it off that there is one. It ends with the
+ * first answer.
+ */
 data class PanelSettings(
     val isOn: Boolean = false,
     val handle: HandleSettings = HandleSettings(),
     val hideWithKeyboard: Boolean = true,
-    val hideInFullScreen: Boolean = true
-)
+    val hideInFullScreen: Boolean = true,
+    val isOffered: Boolean = true
+) {
+    /** The user knows about the panel from now on, whatever the answer is. */
+    fun answered(isOn: Boolean): PanelSettings = copy(isOn = isOn, isOffered = false)
+}
 
 /**
  * The strip at the edge that the panel is pulled out by. The sizes are in dp.

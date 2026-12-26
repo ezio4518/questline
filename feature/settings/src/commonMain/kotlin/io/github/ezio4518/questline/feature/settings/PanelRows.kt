@@ -36,7 +36,7 @@ internal fun PanelRows(
             title = PanelTexts.TITLE,
             checked = panel.isOn,
             onCheckedChange = { on ->
-                onChange.panel { it.copy(isOn = on) }
+                onChange.panel { it.answered(isOn = on) }
                 if (on && !health.isAllowed) onAsk()
             },
             detail = PanelTexts.DETAIL

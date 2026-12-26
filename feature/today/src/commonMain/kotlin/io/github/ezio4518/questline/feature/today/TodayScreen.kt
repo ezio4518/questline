@@ -1,6 +1,5 @@
 package io.github.ezio4518.questline.feature.today
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,10 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +38,7 @@ import io.github.ezio4518.questline.core.rules.QuickAdd
 import io.github.ezio4518.questline.core.words.freeTimeText
 import io.github.ezio4518.questline.core.words.longText
 import io.github.ezio4518.questline.feature.components.CleanSweepCard
+import io.github.ezio4518.questline.feature.components.Fold
 import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.ProgressRing
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
@@ -102,10 +99,11 @@ fun TodayScreen(
             tasks(today, drag, onAction)
             if (today.done.isNotEmpty()) {
                 item(key = "done", contentType = "fold") {
-                    DoneFold(
-                        count = today.done.size,
+                    Fold(
+                        text = "${QuestlineTheme.words.doneToday} · ${today.done.size}",
                         isOpen = showDone,
                         onToggle = { showDone = !showDone },
+                        color = QuestlineTheme.signals.done,
                         modifier = Modifier.animateItem()
                     )
                 }
@@ -269,46 +267,6 @@ private fun EmptyDay(modifier: Modifier = Modifier) {
         Text(QuestlineTheme.words.emptyToday, style = MaterialTheme.typography.titleLarge)
     }
 }
-
-@Composable
-private fun DoneFold(
-    count: Int,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val green = QuestlineTheme.signals.done
-    val turn by animateFloatAsState(if (isOpen) OPEN_TURN else 0f)
-    Row(
-        modifier = modifier
-            .padding(top = Spacing.s)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics {
-                val toggle = {
-                    onToggle()
-                    true
-                }
-                if (isOpen) collapse(action = toggle) else expand(action = toggle)
-            }
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = QuestlineIcons.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.rotate(turn),
-            tint = green
-        )
-        Text(
-            text = "${QuestlineTheme.words.doneToday} · $count",
-            color = green,
-            style = MaterialTheme.typography.titleSmall
-        )
-    }
-}
-
-private const val OPEN_TURN = 90f
 
 @Preview
 @Composable
