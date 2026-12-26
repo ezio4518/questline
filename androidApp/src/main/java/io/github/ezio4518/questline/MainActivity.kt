@@ -92,11 +92,21 @@ class MainActivity : ComponentActivity() {
                 QuestlineTheme(it) {
                     QuestlineShell(
                         panelProblem = health.problem(it.panel),
+                        onPanelOffer = ::answerPanelOffer.takeIf { _ ->
+                            it.panel.isOffered && !it.panel.isOn
+                        },
                         noticeProblem = noticeProblem,
                         onNoticeFix = ::fix
                     )
                 }
             }
+        }
+    }
+
+    private fun answerPanelOffer(isWanted: Boolean) {
+        lifecycleScope.launch {
+            settingsRepository.update { it.copy(panel = it.panel.answered(isOn = isWanted)) }
+            if (isWanted && !canShowPanel()) panelCare.askToShow()
         }
     }
 

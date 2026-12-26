@@ -28,6 +28,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.NoticeTexts
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.feature.components.Notice
+import io.github.ezio4518.questline.feature.components.OfferCard
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.Spacing
@@ -63,12 +64,14 @@ private sealed interface Screen {
  * The whole app below the theme: the screens, the questions above them and the message bar.
  *
  * @param panelProblem is shown on Today and leads to Settings.
+ * @param onPanelOffer gets the answer to the offer of the panel. Null when there is none to make.
  * @param noticeProblem is shown on Today, and a tap on it calls [onNoticeFix].
  */
 @Composable
 fun QuestlineShell(
     modifier: Modifier = Modifier,
     panelProblem: PanelProblem? = null,
+    onPanelOffer: ((Boolean) -> Unit)? = null,
     noticeProblem: NoticeProblem? = null,
     onNoticeFix: (NoticeProblem) -> Unit = {},
     prompts: PromptsViewModel = koinViewModel(),
@@ -89,6 +92,7 @@ fun QuestlineShell(
         ScreenContent(
             screen = screen,
             banners = banners,
+            onPanelOffer = onPanelOffer,
             onAction = prompts::act,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
@@ -130,6 +134,7 @@ fun QuestlineShell(
 private fun ScreenContent(
     screen: Screen,
     banners: List<Banner>,
+    onPanelOffer: ((Boolean) -> Unit)?,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
@@ -157,7 +162,7 @@ private fun ScreenContent(
             onAction = onAction,
             onRitualOpen = onRitualOpen,
             messageBar = messageBar,
-            banner = banners.content()
+            banner = bannersAbove(banners, onPanelOffer)
         )
 
         Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
@@ -169,16 +174,30 @@ private fun ScreenContent(
 /** Something on the phone that the user can put right with a tap. */
 private class Banner(val text: String, val onClick: () -> Unit)
 
-private fun List<Banner>.content(): (@Composable () -> Unit)? = takeIf { isNotEmpty() }?.let {
-    {
+private fun bannersAbove(
+    banners: List<Banner>,
+    onPanelOffer: ((Boolean) -> Unit)?
+): (@Composable () -> Unit)? {
+    if (banners.isEmpty() && onPanelOffer == null) return null
+    return {
         Column {
-            for (banner in this@content) {
+            for (banner in banners) {
                 Notice(
                     text = banner.text,
                     icon = QuestlineIcons.Warning,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = banner.onClick)
                         .padding(bottom = Spacing.l)
+                )
+            }
+            if (onPanelOffer != null) {
+                OfferCard(
+                    title = PanelTexts.OFFER,
+                    detail = PanelTexts.OFFER_DETAIL,
+                    accept = PanelTexts.TURN_ON,
+                    decline = PanelTexts.NOT_NOW,
+                    onAnswer = onPanelOffer,
+                    modifier = Modifier.padding(bottom = Spacing.l)
                 )
             }
         }

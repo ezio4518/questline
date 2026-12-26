@@ -75,6 +75,20 @@ class PanelScreenshotTest {
         shoot(today.copy(tiers = nothing, done = emptyList(), mainDone = 0, mainTotal = 0))
     }
 
+    /** The line for tomorrow is closed until somebody taps it. */
+    @Test
+    fun allDone() {
+        val today = sampleToday()
+        val rest = today.tiers.map { it.copy(tasks = emptyList()) }
+        shoot(
+            today.copy(
+                tiers = rest,
+                mainDone = today.mainTotal,
+                tomorrow = today.tiers.first().tasks
+            )
+        )
+    }
+
     @Test
     fun finalBoss() = shoot(
         prompt = Prompt.FinalBoss(TASK, "Submit visa form", pushCount = 3, since = null, TODAY)
@@ -86,7 +100,7 @@ class PanelScreenshotTest {
     @Test
     fun aDateOnASmallPhone() {
         paparazzi.unsafeUpdateConfig(SMALL_PHONE)
-        shoot(prompt = Prompt.PickDate(TASK, planned = TODAY, today = TODAY))
+        shoot(prompt = Prompt.PickDate(TASK, planned = LONG_AGO, today = LONG_AGO))
     }
 
     @Test
@@ -98,7 +112,7 @@ class PanelScreenshotTest {
     @Test
     fun aDateSideways() {
         paparazzi.unsafeUpdateConfig(PHONE.copy(orientation = ScreenOrientation.LANDSCAPE))
-        shoot(prompt = Prompt.PickDate(TASK, planned = TODAY, today = TODAY))
+        shoot(prompt = Prompt.PickDate(TASK, planned = LONG_AGO, today = LONG_AGO))
     }
 
     @Test
@@ -110,6 +124,9 @@ class PanelScreenshotTest {
     private companion object {
         val TASK = TaskId("visa")
         val TODAY = LocalDate(2026, 12, 24)
+
+        /** The calendar of Material circles the real day, so its month must not be on a picture. */
+        val LONG_AGO = LocalDate(2025, 5, 15)
         val PHONE = DeviceConfig.PIXEL_6A
 
         /** 360 by 640 dp. */

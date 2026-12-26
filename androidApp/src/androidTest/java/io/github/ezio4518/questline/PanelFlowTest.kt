@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,6 +26,8 @@ import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -33,6 +36,7 @@ import org.koin.core.context.GlobalContext
 
 private const val VISA = "Submit visa form"
 private const val NOT_ALLOWED = "The edge panel needs your permission."
+private const val OFFER = "Turn on the edge panel"
 private const val WAIT_MS = 5_000L
 
 /** The edge panel above the home screen, moved by touches of the system. */
@@ -101,6 +105,41 @@ class PanelFlowTest {
         app.onNodeWithText(VISA).performClick()
         waitFor { app.onNodeWithText("Add notes").isDisplayed() }
         app.onNodeWithText("Add notes").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSweptDayLeadsToTomorrow() {
+        for (title in listOf(VISA, "Plan the week", "Gym")) {
+            data.changeTo(title) { copy(plannedDate = plannedDate?.plus(1, DateTimeUnit.DAY)) }
+        }
+        allow(isAllowed = true)
+        turn(isOn = true)
+        waitFor { isRunning() }
+        shell("input keyevent KEYCODE_HOME")
+        pullOut(until = "Tomorrow · 3")
+
+        app.onNodeWithText("Tomorrow · 3").performClick()
+        waitFor { app.onNodeWithText(VISA).isDisplayed() }
+    }
+
+    @Test
+    fun theOfferOnTodayGoesAwayForGood() {
+        app.waitForText(OFFER)
+        app.onNodeWithText("Not now").performClick()
+        waitFor { app.onAllNodesWithText(OFFER).fetchSemanticsNodes().isEmpty() }
+        app.activityRule.scenario.recreate()
+        app.waitForText(VISA)
+        app.onNodeWithText(OFFER).assertDoesNotExist()
+        assertFalse(isRunning())
+    }
+
+    @Test
+    fun theOfferTurnsThePanelOn() {
+        allow(isAllowed = true)
+        app.waitForText(OFFER)
+        app.onNodeWithText("Turn on").performClick()
+        waitFor { isRunning() }
+        waitFor { app.onAllNodesWithText(OFFER).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
@@ -194,14 +233,14 @@ class PanelFlowTest {
     private fun keyboardIsAboveTheHandle() = shell("dumpsys window").lines()
         .any { "mImeLayeringTarget" in it && it.endsWith(" ${context.packageName}}") }
 
-    private fun pullOut(side: PanelSide = PanelSide.RIGHT) {
+    private fun pullOut(side: PanelSide = PanelSide.RIGHT, until: String = VISA) {
         val screen = context.resources.displayMetrics
         val y = (screen.heightPixels * 0.4f).toInt()
         val start = if (side == PanelSide.LEFT) 5 else screen.widthPixels - 5
         // The home screen needs a moment before the touches go to the right window.
         Thread.sleep(1_000)
         shell("input swipe $start $y ${screen.widthPixels / 2} $y 250")
-        waitFor { app.onNodeWithText(VISA).isDisplayed() }
+        waitFor { app.onNodeWithText(until).isDisplayed() }
     }
 
     private fun turn(isOn: Boolean, handle: HandleSettings = HandleSettings()) = runBlocking {

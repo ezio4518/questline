@@ -12,6 +12,7 @@ import io.github.ezio4518.questline.core.rules.dayRecord
 import io.github.ezio4518.questline.core.rules.doneToday
 import io.github.ezio4518.questline.core.rules.freeTime
 import io.github.ezio4518.questline.core.rules.mainQuestIsStacked
+import io.github.ezio4518.questline.core.rules.openIn
 import io.github.ezio4518.questline.core.rules.openToday
 import io.github.ezio4518.questline.core.rules.ritualFor
 import io.github.ezio4518.questline.core.rules.streak
@@ -41,6 +42,7 @@ sealed interface CalendarSnapshot {
  * @property freeTime null without a calendar.
  * @property stackedCap the user's cap when the first tier holds more tasks than that.
  * @property ritual the one that Today offers now, or null.
+ * @property tomorrow what is planned for the next day already.
  * @property isSwept true once every task of the first tier is done.
  */
 @Immutable
@@ -57,7 +59,8 @@ data class TodayState(
     val stackedCap: Int?,
     val tiers: List<Section<Tier>>,
     val done: List<TaskRowState>,
-    val ritual: Ritual? = null
+    val ritual: Ritual? = null,
+    val tomorrow: List<TaskRowState> = emptyList()
 ) {
     val isSwept: Boolean
         get() {
@@ -89,7 +92,9 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
             Section(tier, state.tasks.openToday(tier, today).map { it.toRowState(today) })
         },
         done = state.tasks.doneToday(now).map { it.toRowState(today) },
-        ritual = ritualFor(state, now)
+        ritual = ritualFor(state, now),
+        tomorrow = Tier.entries.flatMap { state.tasks.openIn(it, now.tomorrow) }
+            .map { it.toRowState(today) }
     )
 }
 
