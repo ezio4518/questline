@@ -58,6 +58,19 @@ class RolloverTest {
     }
 
     @Test
+    fun aTaskThatASyncBringsLateComesAlongWithoutClosingTheDayAgain() {
+        val opened = usedToday(task("a", Tier.MAIN).copy(status = done)).alarm(1)
+        assertEquals(listOf(DayRecord(TODAY, 1, 1)), opened.records)
+
+        val synced = opened.copy(tasks = opened.tasks + task("late", Tier.MAIN)).open(1)
+
+        assertEquals(day(1), synced.task("late").plannedDate)
+        assertEquals(1, synced.task("late").pushCount)
+        assertEquals(opened.records, synced.records)
+        assertEquals(synced, synced.open(1))
+    }
+
+    @Test
     fun aRolloverRunsOnceADayHoweverOftenItIsCalled() {
         val first = usedToday(task("a")).alarm(1)
 

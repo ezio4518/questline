@@ -49,12 +49,19 @@ internal class RoomTaskRepository(private val database: QuestlineDatabase) : Tas
         database.withWriteTransaction {
             val before = read().copy(settings = settings)
             val effects = decide(before, command, context)
-            effects.filterIsInstance<Effect.Change>().forEach { save(it, context.now.instant) }
+            for (change in effects.filterIsInstance<Effect.Change>()) {
+                val lastChange = if (command is Command.ByUser) null else change.lastChange()
+                save(change, lastChange ?: context.now.instant)
+            }
             Decision(command, before, effects, context.now.today)
         }
 
     override suspend fun save(changes: List<Effect.Change>, at: Instant) =
         database.withWriteTransaction { changes.forEach { save(it, at) } }
+
+    /** A rollover is no change by the user, so the task keeps the time of the last one. */
+    private suspend fun Effect.Change.lastChange(): Instant? =
+        (this as? SaveTask)?.let { taskDao.anyTask(it.task.id.value)?.updatedAt }
 
     /** Leaves out what was closed long ago. No rule asks for it, and there is more of it each day. */
     private suspend fun read(): State {

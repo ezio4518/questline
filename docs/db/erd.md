@@ -75,10 +75,14 @@ erDiagram
         int mainTotal
         int mainDone
     }
+    SYNC_BASE {
+        text kind PK "the table"
+        text id PK
+        text body "the row as the server has it, as JSON"
+    }
     SYNC_STATE {
-        text source PK "a calendar id, or a Supabase table"
-        text cursor "where the next sync goes on"
-        instant syncedAt
+        text userId "the account that SYNC_BASE belongs to"
+        int revision "the newest push that this phone has seen"
     }
 ```
 
@@ -111,7 +115,7 @@ Two phones that add items before they sync can still end up with more than 20. T
 
 ## How it is stored
 
-- `EVENT_ITEM` has no table, because Android keeps the events ([decision 16](../adr/0016-phone-calendar.md)). `SYNC_STATE` comes in Stage 8. The other tables are in version 1. Version 2 adds `idx_task_closed`.
+- `EVENT_ITEM` has no table, because Android keeps the events ([decision 16](../adr/0016-phone-calendar.md)). The other tables of the app are in version 1. Version 2 adds `idx_task_closed`. Version 4 adds the two tables of the sync, and drops `idx_task_updated`, because the sync compares rows and not times.
 - A date is text (`2026-12-25`), so it sorts by day. An instant is a number of milliseconds.
 - Each version of the tables is saved as JSON in `core/data/schemas`. A released version never changes. A change to the tables is a new version with a migration.
 
@@ -119,7 +123,6 @@ Two phones that add items before they sync can still end up with more than 20. T
 |---|---|---|
 | Task (`plannedDate`, `tier`, `rank`) | `idx_task_day_tier_rank` | `tasksInUse`: what is planned since the last rollover |
 | Task (`closedAt`) | `idx_task_closed` | `tasksInUse`: the open tasks, and those closed since the last rollover |
-| Task (`updatedAt`) | `idx_task_updated` | What the sync has to upload (Stage 8) |
 | Task (`repeatOf`) | `idx_task_repeat_of` | The foreign key: SQLite looks for repeats when a task's row is replaced |
 | PushEvent (`taskId`, `at`) | `idx_pushevent_task_at` | The push history of a task, and its foreign key |
 | ChecklistItem (`taskId`, `rank`) | `idx_checklist_task_rank` | The checklist of a task, and its foreign key |
@@ -135,6 +138,6 @@ Postgres must sort `rank` with `COLLATE "C"`, as SQLite does by default.
 | `status`, `outcome?`, `completedAt?` | one sealed `TaskStatus` | The three can't disagree |
 | `start`, `end`, `allDay` | one sealed `EventTime` | All-day events hold dates, and the others hold instants |
 | none | `needsDecision`, `overdue`, `untouchedDays`, `repeatOf` | Final Boss, the red tag, Bonus to Vault, and Undo of a repeat need them |
-| none | `SyncState` | A sync that knows its place asks only for what changed. It has no class in `core/model`, because no rule reads it. It comes in Stage 8 |
+| none | `SyncState`, `SyncBase` | A sync that knows its place asks only for what changed, and the last synced row shows who changed what. They have no class in `core/model`, because no rule reads them |
 | none | `DayState`, `DayRecord` | Rollover once a day, Catch-up and the streak need them |
 | `updatedAt`, `deletedAt` | not in the model | They belong to storage and sync, so only the Room entities have them |

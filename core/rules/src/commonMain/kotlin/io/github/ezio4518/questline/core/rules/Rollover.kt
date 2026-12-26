@@ -15,20 +15,24 @@ import kotlinx.datetime.daysUntil
  * The alarm waits when the user was away for the whole last day. Otherwise a week away would push
  * every task seven times. The gap is settled in one go when the user is back, with one push for
  * each task, and after two missed days the user sees Catch-up.
+ *
+ * On a day that is open already, a sync can still bring tasks from before it. They come along too,
+ * but the closed days stay as they are.
  */
 internal fun openDay(userIsHere: Boolean, state: State, context: RuleContext): List<Effect> {
     val today = context.now.today
     val day = if (userIsHere) state.day.seenOn(today) else state.day
     val missedDays = state.day.lastActiveDate?.let { it.daysUntil(today) - 1 }
     val isOpen = state.day.lastRolloverDate?.let { it >= today } ?: false
+    val left = state.tasks.filter { it.isLeftFromBefore(today) }.sortedWith(LIST_ORDER)
+    val rolled = if (state.settings.autoRollover) rollOver(left, state, context) else emptyList()
 
     return when {
-        isOpen -> if (day == state.day) emptyList() else listOf(SaveDay(day))
+        isOpen -> if (day == state.day) rolled else rolled + SaveDay(day)
         !userIsHere && (missedDays == null || missedDays > 0) -> emptyList()
         else -> {
-            val left = state.tasks.filter { it.isLeftFromBefore(today) }.sortedWith(LIST_ORDER)
             closeDays(state, context.now) +
-                (if (state.settings.autoRollover) rollOver(left, state, context) else emptyList()) +
+                rolled +
                 SaveDay(day.copy(lastRolloverDate = today)) +
                 catchUp(left, missedDays, context.thresholds)
         }
