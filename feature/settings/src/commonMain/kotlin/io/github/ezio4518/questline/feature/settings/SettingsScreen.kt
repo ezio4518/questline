@@ -18,6 +18,7 @@ import io.github.ezio4518.questline.core.model.Intro
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
+import io.github.ezio4518.questline.core.words.ExportTexts
 import io.github.ezio4518.questline.core.words.SettingsTexts
 import io.github.ezio4518.questline.core.words.onboarding
 import io.github.ezio4518.questline.core.words.settings
@@ -47,6 +48,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     account: AccountState = AccountState(),
     accountActions: AccountActions = AccountActions(),
+    onExport: (ExportFormat) -> Unit = {},
     messageBar: @Composable () -> Unit = {}
 ) {
     val words = QuestlineTheme.words
@@ -81,27 +83,8 @@ fun SettingsScreen(
             )
             PanelRows(state, onChange, onPanelAsk, onBatteryOpen)
             Appearance(state.settings, state.about.hasWallpaperColors, texts, onChange)
-            RowGroup(texts.data) {
-                SwitchRow(
-                    title = texts.shareUsage,
-                    checked = state.settings.shareUsage,
-                    onCheckedChange = { on -> onChange { it.copy(shareUsage = on) } },
-                    detail = texts.shareUsageDetail
-                )
-            }
-            RowGroup(texts.about) {
-                ValueRow(
-                    title = words.onboarding.again,
-                    value = "",
-                    onClick = { onChange { it.copy(intro = Intro.OPEN) } },
-                    detail = words.onboarding.againDetail
-                )
-                Text(
-                    text = texts.version(state.about.version),
-                    modifier = Modifier.padding(Spacing.l),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+            DataRows(state.settings.shareUsage, texts, onChange, onExport)
+            About(state.about, texts, onChange)
         }
     }
 }
@@ -156,6 +139,53 @@ private fun Appearance(
             chosen = settings.wording,
             onChoose = { wording -> onChange { it.copy(wording = wording) } },
             label = texts::wording
+        )
+    }
+}
+
+@Composable
+private fun DataRows(
+    shareUsage: Boolean,
+    texts: SettingsTexts,
+    onChange: OnChange,
+    onExport: (ExportFormat) -> Unit
+) {
+    RowGroup(texts.data) {
+        ValueRow(
+            title = ExportTexts.CSV,
+            value = "",
+            onClick = { onExport(ExportFormat.CSV) },
+            detail = ExportTexts.CSV_DETAIL
+        )
+        ValueRow(
+            title = ExportTexts.JSON,
+            value = "",
+            onClick = { onExport(ExportFormat.JSON) },
+            detail = ExportTexts.JSON_DETAIL
+        )
+        SwitchRow(
+            title = texts.shareUsage,
+            checked = shareUsage,
+            onCheckedChange = { on -> onChange { it.copy(shareUsage = on) } },
+            detail = texts.shareUsageDetail
+        )
+    }
+}
+
+@Composable
+private fun About(about: AboutApp, texts: SettingsTexts, onChange: OnChange) {
+    val words = QuestlineTheme.words
+    RowGroup(texts.about) {
+        ValueRow(
+            title = words.onboarding.again,
+            value = "",
+            onClick = { onChange { it.copy(intro = Intro.OPEN) } },
+            detail = words.onboarding.againDetail
+        )
+        Text(
+            text = texts.version(about.version),
+            modifier = Modifier.padding(Spacing.l),
+            style = MaterialTheme.typography.bodyLarge
         )
     }
 }

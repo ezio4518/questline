@@ -174,6 +174,7 @@ Chrome, WhatsApp ─ share ─► ShareActivity ─► readShared() ─► quick
 - **A new phone** goes on with the last day of the backup. The days since then are closed, and Catch-up comes as after a break.
 - **When the server ends the login**, the app says so and keeps all tasks. Without a network it stays signed in.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
+- Export: Settings → Data writes a CSV of the tasks (for a spreadsheet) or a JSON of every row that a backup has. The system screen asks where the file goes, so the app has no storage permission. The JSON uses the row format of the sync, and `format` goes up when an old reader would misread it.
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
 
 ## 6. Calendar

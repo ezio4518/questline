@@ -47,6 +47,7 @@ import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpRoute
 import io.github.ezio4518.questline.feature.settings.AccountState
 import io.github.ezio4518.questline.feature.settings.AccountViewModel
+import io.github.ezio4518.questline.feature.settings.ExportFormat
 import io.github.ezio4518.questline.feature.settings.GoogleLogin
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.settings.text
@@ -82,6 +83,7 @@ private sealed interface Screen {
 fun QuestlineShell(
     calendar: CalendarActions,
     google: GoogleLogin,
+    onExport: (ExportFormat) -> Unit,
     modifier: Modifier = Modifier,
     showsIntro: Boolean = false,
     panelProblem: PanelProblem? = null,
@@ -113,6 +115,7 @@ fun QuestlineShell(
             meetings = meetings,
             onAction = prompts::act,
             onNoticeFix = onNoticeFix,
+            onExport = onExport,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
             onRitualClose = rituals::close,
@@ -162,6 +165,7 @@ private fun ScreenContent(
     meetings: MeetingActions,
     onAction: (TaskAction) -> Unit,
     onNoticeFix: (NoticeProblem) -> Unit,
+    onExport: (ExportFormat) -> Unit,
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
     onRitualClose: () -> Unit,
@@ -214,6 +218,7 @@ private fun ScreenContent(
                 google = google,
                 onCalendarConnect = calendar::connect,
                 onCalendarFix = calendar::fix,
+                onExport = onExport,
                 messageBar = messageBar
             )
     }
