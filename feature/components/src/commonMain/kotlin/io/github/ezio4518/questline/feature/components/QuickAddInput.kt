@@ -40,6 +40,17 @@ data class QuickAddInput(val text: String = "", val ignored: Set<IntRange> = emp
     }
 
     companion object {
+        /** [text] as it is. No word of it is taken for a day or a tier. */
+        fun plain(text: String, today: LocalDate): QuickAddInput {
+            var input = QuickAddInput(text)
+            // Without the first `9am`, a second one counts, so one round is not enough.
+            while (true) {
+                val tokens = input.read(today).tokens
+                if (tokens.isEmpty()) return input
+                input = tokens.fold(input, QuickAddInput::without)
+            }
+        }
+
         /** Android can keep only simple values, such as a list of texts and numbers. */
         val Saver: Saver<QuickAddInput, Any> = listSaver<QuickAddInput, Any>(
             save = { input ->

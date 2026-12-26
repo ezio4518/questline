@@ -146,7 +146,14 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - Full-screen app: the same insets say whether the status bar is there (API 30+). Below Android 11 the handle always stays. Chosen apps would need the UsageStats permission, so they are not in V1 so far.
 
 ### 4.6 Share-to-app
-- `ACTION_SEND` text/URL → new Side Quest with payload in notes (§6 F3 AC); handled in `androidSystem`, writes through the same repository.
+```
+Chrome, WhatsApp ─ share ─► ShareActivity ─► readShared() ─► quick-add sheet ─► Quests ─► back in that app
+                            (see-through)    title + notes    the user can edit
+```
+
+- `readShared` (`core/rules`) takes the subject as the title and the text as the notes. Without a subject, the title is the first line without its link, or the name of the site.
+- No word of a shared text is taken for a day or a tier (`QuickAddInput.plain`), or "Sale tomorrow!" would become a Main Quest for tomorrow. What the user types after it counts as always.
+- Any app can send anything here, so the text is cut to the limits of a task, and control characters go. The server would refuse them, and the whole backup with them.
 
 ---
 

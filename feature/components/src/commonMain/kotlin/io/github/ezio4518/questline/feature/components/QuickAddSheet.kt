@@ -99,18 +99,25 @@ fun QuickAddBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Keeps what the user types, also when the phone is turned, and opens the keyboard at once. */
+/**
+ * Keeps what the user types, also when the phone is turned, and opens the keyboard at once.
+ *
+ * @param start stands in the field at first.
+ * @param notes come with the task and can't be changed here.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickAddSheet(
+fun QuickAddSheet(
     today: LocalDate,
-    hint: String,
     onAdd: (QuickAdd) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hint: String = QuestlineTheme.words.quickAddDefault,
+    start: QuickAddInput = QuickAddInput(),
+    notes: String? = null
 ) {
     var input by rememberSaveable(stateSaver = QuickAddInput.Saver) {
-        mutableStateOf(QuickAddInput())
+        mutableStateOf(start)
     }
     val focus = remember { FocusRequester() }
     ModalBottomSheet(
@@ -126,6 +133,7 @@ private fun QuickAddSheet(
             onAdd = onAdd,
             onCancel = onDismiss,
             hint = hint,
+            notes = notes,
             modifier = Modifier.padding(bottom = Spacing.l),
             fieldModifier = Modifier.focusRequester(focus)
         )

@@ -45,6 +45,15 @@ class QuickAddInputTest {
     }
 
     @Test
+    fun aPlainTextKeepsAllOfItsWords() {
+        val text = "Wow! Sale tomorrow 9am or 10am, every mon fri?"
+        val plain = QuickAddInput.plain(text, today)
+        assertEquals(text, plain.title())
+        assertEquals(text, plain.edited("$text sun").title())
+        assertEquals(LocalDate(2026, 12, 27), plain.edited("$text sun").read(today).plannedDate)
+    }
+
+    @Test
     fun onlyATitleThatFitsCanBeAdded() {
         assertFalse(QuickAddInput("tmrw 9am !").read(today).canBeAdded)
         assertTrue(QuickAddInput("a".repeat(140) + " tmrw").read(today).canBeAdded)

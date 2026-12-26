@@ -111,10 +111,11 @@ class ComponentsScreenshotTest {
     fun offerLight() = shoot(dark = false) { Offer() }
 
     @Composable
-    private fun Form(text: String) {
+    private fun Form(text: String, notes: String? = null) {
         QuickAddForm(
             input = QuickAddInput(text),
             today = LocalDate(2026, 12, 24),
+            notes = notes,
             onInputChange = {},
             onAdd = {},
             onCancel = {}
@@ -129,6 +130,9 @@ class ComponentsScreenshotTest {
 
     @Test
     fun quickAddClassic() = shoot(words = ClassicWords) { Form("water plants every mon ?") }
+
+    @Test
+    fun quickAddShared() = shoot { Form("Best pasta", notes = "https://example.com/pasta") }
 
     @Test
     fun quickAddTooLong() = shoot { Form("a very long title ".repeat(9)) }
