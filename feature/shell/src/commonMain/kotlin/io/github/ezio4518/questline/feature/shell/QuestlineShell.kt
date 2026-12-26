@@ -28,7 +28,6 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.NoticeTexts
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.feature.components.Notice
-import io.github.ezio4518.questline.feature.components.OfferCard
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.Spacing
@@ -64,14 +63,16 @@ private sealed interface Screen {
  * The whole app below the theme: the screens, the questions above them and the message bar.
  *
  * @param panelProblem is shown on Today and leads to Settings.
- * @param onPanelOffer gets the answer to the offer of the panel. Null when there is none to make.
+ * @param offer stands on Today until [onOfferAnswer] gets the answer.
  * @param noticeProblem is shown on Today, and a tap on it calls [onNoticeFix].
  */
 @Composable
 fun QuestlineShell(
+    calendar: CalendarActions,
     modifier: Modifier = Modifier,
     panelProblem: PanelProblem? = null,
-    onPanelOffer: ((Boolean) -> Unit)? = null,
+    offer: Offer? = null,
+    onOfferAnswer: (Offer, Boolean) -> Unit = { _, _ -> },
     noticeProblem: NoticeProblem? = null,
     onNoticeFix: (NoticeProblem) -> Unit = {},
     prompts: PromptsViewModel = koinViewModel(),
@@ -91,8 +92,8 @@ fun QuestlineShell(
     val screen = @Composable { screen: Screen ->
         ScreenContent(
             screen = screen,
-            banners = banners,
-            onPanelOffer = onPanelOffer,
+            banner = bannersAbove(banners, offer, onOfferAnswer),
+            calendar = calendar,
             onAction = prompts::act,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
@@ -133,8 +134,8 @@ fun QuestlineShell(
 @Composable
 private fun ScreenContent(
     screen: Screen,
-    banners: List<Banner>,
-    onPanelOffer: ((Boolean) -> Unit)?,
+    banner: (@Composable () -> Unit)?,
+    calendar: CalendarActions,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
@@ -161,13 +162,16 @@ private fun ScreenContent(
             viewModel = koinViewModel(),
             onAction = onAction,
             onRitualOpen = onRitualOpen,
+            onEventOpen = calendar::open,
+            onCalendarFix = calendar::fix,
             messageBar = messageBar,
-            banner = bannersAbove(banners, onPanelOffer)
+            banner = banner
         )
 
         Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
         Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
-        Tab.SETTINGS -> SettingsRoute(koinViewModel(), messageBar)
+        Tab.SETTINGS ->
+            SettingsRoute(koinViewModel(), calendar::connect, calendar::fix, messageBar)
     }
 }
 
@@ -176,9 +180,10 @@ private class Banner(val text: String, val onClick: () -> Unit)
 
 private fun bannersAbove(
     banners: List<Banner>,
-    onPanelOffer: ((Boolean) -> Unit)?
+    offer: Offer?,
+    onOfferAnswer: (Offer, Boolean) -> Unit
 ): (@Composable () -> Unit)? {
-    if (banners.isEmpty() && onPanelOffer == null) return null
+    if (banners.isEmpty() && offer == null) return null
     return {
         Column {
             for (banner in banners) {
@@ -190,13 +195,10 @@ private fun bannersAbove(
                         .padding(bottom = Spacing.l)
                 )
             }
-            if (onPanelOffer != null) {
+            if (offer != null) {
                 OfferCard(
-                    title = PanelTexts.OFFER,
-                    detail = PanelTexts.OFFER_DETAIL,
-                    accept = PanelTexts.TURN_ON,
-                    decline = PanelTexts.NOT_NOW,
-                    onAnswer = onPanelOffer,
+                    offer = offer,
+                    onAnswer = { onOfferAnswer(offer, it) },
                     modifier = Modifier.padding(bottom = Spacing.l)
                 )
             }

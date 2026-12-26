@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.ezio4518.questline.core.logging.LogEntry
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.CalendarId
+import io.github.ezio4518.questline.core.model.CalendarSettings
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.NoticeKind
@@ -57,6 +59,11 @@ private val CHANGED = AppSettings(
         handle = HandleSettings(PanelSide.LEFT, 60, 80, 30, 6, 90, HandleColor.GREY),
         hideWithKeyboard = false,
         hideInFullScreen = false,
+        isOffered = false
+    ),
+    calendar = CalendarSettings(
+        isOn = true,
+        chosen = setOf(CalendarId("me/family")),
         isOffered = false
     ),
     mutedNotices = setOf(NoticeKind.LOCK_IN, NoticeKind.WRAP_UP)

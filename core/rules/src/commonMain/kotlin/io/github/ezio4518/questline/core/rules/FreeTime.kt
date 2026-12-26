@@ -1,9 +1,7 @@
 package io.github.ezio4518.questline.core.rules
 
 import io.github.ezio4518.questline.core.model.EventItem
-import io.github.ezio4518.questline.core.model.EventResponse
 import io.github.ezio4518.questline.core.model.EventTime
-import io.github.ezio4518.questline.core.model.EventType
 import io.github.ezio4518.questline.core.model.Settings
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -45,6 +43,6 @@ fun freeTime(
     return (free.inWholeMinutes / ROUND_TO_MINUTES * ROUND_TO_MINUTES).minutes
 }
 
-/** Null for an event that takes no time of the day: all-day, declined, or only a work location. */
+/** Null for an event that takes no time of the day. */
 private fun EventItem.busyTime(): EventTime.Timed? = (time as? EventTime.Timed)
-    ?.takeIf { response != EventResponse.DECLINED && type != EventType.WORKING_LOCATION }
+    ?.takeIf { takesTime && isShown }

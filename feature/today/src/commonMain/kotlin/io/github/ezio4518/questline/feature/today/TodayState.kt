@@ -1,7 +1,10 @@
 package io.github.ezio4518.questline.feature.today
 
 import androidx.compose.runtime.Immutable
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.EventItem
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.EventTime
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
@@ -18,6 +21,7 @@ import io.github.ezio4518.questline.core.rules.ritualFor
 import io.github.ezio4518.questline.core.rules.streak
 import io.github.ezio4518.questline.core.rules.upNext
 import io.github.ezio4518.questline.core.rules.visibleStreak
+import io.github.ezio4518.questline.core.words.CalendarTexts
 import io.github.ezio4518.questline.feature.components.Section
 import io.github.ezio4518.questline.feature.components.TaskRowState
 import io.github.ezio4518.questline.feature.components.UpNextState
@@ -26,19 +30,11 @@ import kotlin.time.Duration
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
 
-/** What the app knows of the user's calendar. An expired one must never look like a free day. */
-sealed interface CalendarSnapshot {
-    data object Off : CalendarSnapshot
-
-    data object Expired : CalendarSnapshot
-
-    data class Connected(val events: List<EventItem>) : CalendarSnapshot
-}
-
 /**
  * Everything the Today screen shows, worked out already. The screen only draws it.
  *
  * @property streak null while it is too short to show.
+ * @property calendarProblem why the calendar can't be shown, or null.
  * @property freeTime null without a calendar.
  * @property stackedCap the user's cap when the first tier holds more tasks than that.
  * @property ritual the one that Today offers now, or null.
@@ -51,7 +47,7 @@ data class TodayState(
     val name: String?,
     val streak: Int?,
     val allDay: List<String>,
-    val calendarExpired: Boolean,
+    val calendarProblem: CalendarProblem?,
     val upNext: UpNextState?,
     val freeTime: Duration?,
     val mainDone: Int,
@@ -81,8 +77,8 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
         date = today,
         name = name,
         streak = visibleStreak(streak(state.records, record)),
-        allDay = allDayEvents(events.orEmpty(), today).map { it.title },
-        calendarExpired = calendar == CalendarSnapshot.Expired,
+        allDay = allDayEvents(events.orEmpty(), today).map { it.shownTitle }.distinct(),
+        calendarProblem = (calendar as? CalendarSnapshot.Broken)?.problem,
         upNext = upNext(events.orEmpty(), now.instant)?.toUpNextState(now),
         freeTime = freeTime(events, today, state.settings, now.zone),
         mainDone = record.mainDone,
@@ -100,9 +96,12 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
 
 private fun EventItem.toUpNextState(now: Now): UpNextState? = (time as? EventTime.Timed)?.let {
     UpNextState(
-        title = title,
+        link = EventLink(id, it.start, it.end),
+        title = shownTitle,
         start = it.start.toLocalDateTime(now.zone).time,
         end = it.end.toLocalDateTime(now.zone).time,
         untilStart = it.start - now.instant
     )
 }
+
+private val EventItem.shownTitle: String get() = title.ifBlank { CalendarTexts.NO_TITLE }

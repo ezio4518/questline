@@ -111,7 +111,7 @@ Two phones that add items before they sync can still end up with more than 20. T
 
 ## How it is stored
 
-- `EVENT_ITEM` comes in Stage 7 and `SYNC_STATE` in Stages 7 and 8. The other tables are in version 1. Version 2 adds `idx_task_closed`.
+- `EVENT_ITEM` has no table, because Android keeps the events ([decision 16](../adr/0016-phone-calendar.md)). `SYNC_STATE` comes in Stage 8. The other tables are in version 1. Version 2 adds `idx_task_closed`.
 - A date is text (`2026-12-25`), so it sorts by day. An instant is a number of milliseconds.
 - Each version of the tables is saved as JSON in `core/data/schemas`. A released version never changes. A change to the tables is a new version with a migration.
 
@@ -135,6 +135,6 @@ Postgres must sort `rank` with `COLLATE "C"`, as SQLite does by default.
 | `status`, `outcome?`, `completedAt?` | one sealed `TaskStatus` | The three can't disagree |
 | `start`, `end`, `allDay` | one sealed `EventTime` | All-day events hold dates, and the others hold instants |
 | none | `needsDecision`, `overdue`, `untouchedDays`, `repeatOf` | Final Boss, the red tag, Bonus to Vault, and Undo of a repeat need them |
-| none | `SyncState` | A sync that knows its place asks only for what changed. It has no class in `core/model`, because no rule reads it. Google's cursor is its `syncToken`, and it comes in Stage 7. The cursor for Supabase comes in Stage 8 |
+| none | `SyncState` | A sync that knows its place asks only for what changed. It has no class in `core/model`, because no rule reads it. It comes in Stage 8 |
 | none | `DayState`, `DayRecord` | Rollover once a day, Catch-up and the streak need them |
 | `updatedAt`, `deletedAt` | not in the model | They belong to storage and sync, so only the Room entities have them |

@@ -32,11 +32,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.QuickAdd
 import io.github.ezio4518.questline.core.words.freeTimeText
 import io.github.ezio4518.questline.core.words.longText
+import io.github.ezio4518.questline.feature.components.CalendarNotice
 import io.github.ezio4518.questline.feature.components.CleanSweepCard
 import io.github.ezio4518.questline.feature.components.Fold
 import io.github.ezio4518.questline.feature.components.Notice
@@ -63,6 +66,8 @@ fun TodayScreen(
     onAction: (TaskAction) -> Unit,
     onAdd: (QuickAdd) -> Unit,
     onRitualOpen: (Ritual) -> Unit,
+    onEventOpen: (EventLink) -> Unit,
+    onCalendarFix: (CalendarProblem) -> Unit,
     modifier: Modifier = Modifier,
     banner: (@Composable () -> Unit)? = null,
     messageBar: @Composable () -> Unit = {}
@@ -85,7 +90,9 @@ fun TodayScreen(
             contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.l)
         ) {
             if (banner != null) item(key = "banner", contentType = "banner") { banner() }
-            item(key = "header", contentType = "header") { TodayHeader(today) }
+            item(key = "header", contentType = "header") {
+                TodayHeader(today, onEventOpen, onCalendarFix)
+            }
             today.ritual?.let { ritual ->
                 item(key = "ritual", contentType = "ritual") {
                     RitualCard(
@@ -134,7 +141,11 @@ private fun LazyListScope.tasks(
 }
 
 @Composable
-private fun TodayHeader(today: TodayState) {
+private fun TodayHeader(
+    today: TodayState,
+    onEventOpen: (EventLink) -> Unit,
+    onCalendarFix: (CalendarProblem) -> Unit
+) {
     val words = QuestlineTheme.words
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Column {
@@ -146,8 +157,8 @@ private fun TodayHeader(today: TodayState) {
             )
         }
         if (today.allDay.isNotEmpty()) AllDayEvents(today.allDay)
-        if (today.calendarExpired) Notice(words.calendarExpired, QuestlineIcons.SyncProblem)
-        today.upNext?.let { UpNextChip(it) }
+        today.calendarProblem?.let { CalendarNotice(it, onClick = { onCalendarFix(it) }) }
+        today.upNext?.let { UpNextChip(it, onEventOpen) }
         if (today.mainTotal > 0 || today.freeTime != null) Progress(today)
         today.stackedCap?.let { Notice(words.stacked(it), QuestlineIcons.Warning) }
     }
@@ -272,6 +283,6 @@ private fun EmptyDay(modifier: Modifier = Modifier) {
 @Composable
 private fun TodayScreenPreview() {
     QuestlineTheme {
-        TodayScreen(sampleToday(), onAction = {}, onAdd = {}, onRitualOpen = {})
+        TodayScreen(sampleToday(), {}, {}, {}, {}, {})
     }
 }

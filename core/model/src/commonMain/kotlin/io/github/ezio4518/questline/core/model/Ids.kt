@@ -23,7 +23,7 @@ value class ChecklistItemId(val value: String) {
     }
 }
 
-/** Google Calendar's own id for an event. */
+/** The phone's own id for an event. */
 @JvmInline
 value class EventId(val value: String) {
     init {

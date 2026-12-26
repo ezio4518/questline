@@ -1,18 +1,25 @@
 package io.github.ezio4518.questline.core.analytics
 
+import io.github.ezio4518.questline.core.data.CalendarState
 import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private enum class Connection { GRANTED, REVOKED }
 
 /** Tells [analytics] what happens in the app, for as long as the user agrees to that. */
 class AnalyticsTracker(
@@ -35,6 +42,22 @@ class AnalyticsTracker(
                     )
                 )
             }
+        }
+    }
+
+    /** Counts each time that the calendar comes or goes while the app runs. */
+    fun watch(calendar: Flow<CalendarState>, scope: CoroutineScope) {
+        scope.launch {
+            calendar.filter { it.snapshot != CalendarSnapshot.Reading }
+                .distinctUntilChangedBy { it.isConnected }
+                .drop(1)
+                .collect { state ->
+                    val event = AnalyticsEvent(EventName.CALENDAR_CONNECTED) {
+                        put(Property.STATE, state.connection)
+                        put(Property.CALENDARS_COUNT, state.chosen.size)
+                    }
+                    track(listOf(event))
+                }
         }
     }
 
@@ -83,3 +106,8 @@ class AnalyticsTracker(
         }
     }
 }
+
+private val CalendarState.isConnected: Boolean get() = snapshot is CalendarSnapshot.Connected
+
+private val CalendarState.connection: Connection
+    get() = if (isConnected) Connection.GRANTED else Connection.REVOKED

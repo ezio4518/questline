@@ -36,7 +36,9 @@ import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
+import io.github.ezio4518.questline.feature.shell.Offer
 import io.github.ezio4518.questline.feature.shell.QuestlineShell
+import io.github.ezio4518.questline.feature.shell.offer
 import io.github.ezio4518.questline.panel.PanelService
 import io.github.ezio4518.questline.panel.canShowPanel
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -62,6 +65,8 @@ class MainActivity : ComponentActivity() {
     private val prompts: PromptsViewModel by viewModel()
     private val rituals: OpenRitual by viewModel()
 
+    private lateinit var calendar: CalendarAccess
+
     private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
         noticeCare.check()
         // Android shows its question only twice. After that, only its settings are left.
@@ -74,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        calendar = CalendarAccess(this, get(), settingsRepository, answers)
         logger.debug(Event.ACTIVITY_CREATED) {
             put(Field.RESTORED, savedInstanceState != null)
         }
@@ -83,6 +89,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 noticeCare.check()
+                calendar.check()
                 keepPanelOn()
             }
         }
@@ -98,10 +105,10 @@ class MainActivity : ComponentActivity() {
                 val noticeProblem by noticeProblem.collectAsStateWithLifecycle(null)
                 QuestlineTheme(it) {
                     QuestlineShell(
+                        calendar = calendar,
                         panelProblem = health.problem(it.panel),
-                        onPanelOffer = ::answerPanelOffer.takeIf { _ ->
-                            it.panel.isOffered && !it.panel.isOn
-                        },
+                        offer = it.offer,
+                        onOfferAnswer = ::answer,
                         noticeProblem = noticeProblem,
                         onNoticeFix = ::fix
                     )
@@ -115,9 +122,15 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    private fun answerPanelOffer(isWanted: Boolean) {
+    private fun answer(offer: Offer, isWanted: Boolean) {
+        if (offer == Offer.CALENDAR && isWanted) return calendar.connect()
         lifecycleScope.launch {
-            settingsRepository.update { it.copy(panel = it.panel.answered(isOn = isWanted)) }
+            settingsRepository.update {
+                when (offer) {
+                    Offer.PANEL -> it.copy(panel = it.panel.answered(isOn = isWanted))
+                    Offer.CALENDAR -> it.copy(calendar = it.calendar.answered(isOn = false))
+                }
+            }
             if (isWanted && !canShowPanel()) panelCare.askToShow()
         }
     }

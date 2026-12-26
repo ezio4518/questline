@@ -61,6 +61,7 @@ To do: Play Store + trademark search, domain/handle check, logo, icon (must read
 | 9 | App named **Questline** (alternatives: Flick, Clutch, Ledge, Lockd, Sweep) | Pending availability check |
 | 10 | Two Today tiers not enough → **third tier added (26 Oct 2026): Bonus Quest** (Classic: "If there's time") — zero-guilt extras; never escalates, no push count, rolls over quietly. Quick-add `?` = Bonus | Locked |
 | 11 | **Cross-platform (26 Oct 2026)**: Android stays lead (edge panel is Android-only — iOS has no overlay API); iOS = V1.5 fast-follow on a KMP/Compose Multiplatform shared core; iOS surface = lock-screen widget + Today View + Live Activity. See §14a | Locked |
+| 12 | **Calendar comes from the phone's own store (26 Dec 2026)**, not from the Google Calendar API: one permission, no second login, no review by Google. See `docs/adr/0016-phone-calendar.md` | Locked |
 
 ### Rejected / parked
 - Being a Samsung Edge Panel plugin (Samsung no longer allows third-party panels; we're standalone, any phone).

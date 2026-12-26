@@ -5,8 +5,10 @@ import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.analytics.PermissionAnswers
+import io.github.ezio4518.questline.core.data.CalendarFeed
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
+import io.github.ezio4518.questline.core.data.PhoneCalendar
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.data.openSettingsRepository
@@ -35,6 +37,7 @@ import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
 import io.github.ezio4518.questline.panel.PanelCareOnPhone
 import io.github.ezio4518.questline.panel.PanelLinks
+import io.github.ezio4518.questline.system.CalendarOnPhone
 import io.github.ezio4518.questline.system.NoticeCareOnPhone
 import io.github.ezio4518.questline.system.NoticeLinks
 import io.github.ezio4518.questline.system.PhoneNotifier
@@ -58,10 +61,12 @@ val appModule = module {
     single { openTaskRepository(androidContext()) }
     single { openSettingsRepository(androidContext(), get()) }
     single { Quests(get(), get(), get(), get()) }
+    single<PhoneCalendar> { CalendarOnPhone(androidContext()) }
+    single { CalendarFeed(get(), get(), get()) }
     single { analytics(androidContext()) }
     single { AnalyticsTracker(get(), get(), get()) }
     single { PermissionAnswers(get(), get()) }
-    single<PanelLinks> { PanelLinks { task -> androidContext().appIntent(task) } }
+    single<PanelLinks> { LinksFromPanel(androidContext()) }
     single { PanelCareOnPhone(androidContext(), get()) } bind PanelCare::class
     single<NoticeCare> { NoticeCareOnPhone(androidContext(), get(), get()) }
     single<NoticeLinks> { LinksToApp(androidContext()) }
@@ -72,7 +77,7 @@ val appModule = module {
     single { NoticeEngine(get(), get(), get(), get(), get(), get()) }
     single { MissedDays(get()) }
     single { aboutApp(androidContext()) }
-    viewModel { TodayViewModel(get()) }
+    viewModel { TodayViewModel(get(), get<CalendarFeed>().snapshots) }
     viewModel { UpcomingViewModel(get()) }
     viewModel { VaultViewModel(get()) }
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
@@ -81,7 +86,7 @@ val appModule = module {
     viewModel { CatchUpViewModel(get(), get()) }
     viewModel { OpenRitual(get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
-    viewModel { SettingsViewModel(get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
 }
 
 /** The release app has nowhere to send events to yet. */

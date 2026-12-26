@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.feature.components.QuickAddInput
@@ -25,6 +26,7 @@ fun PanelRoute(
     todayViewModel: TodayViewModel,
     promptsViewModel: PromptsViewModel,
     onAppOpen: (TaskId?) -> Unit,
+    onEventOpen: (EventLink) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val today by todayViewModel.state.collectAsStateWithLifecycle()
@@ -51,6 +53,7 @@ fun PanelRoute(
         },
         onAction = { if (it is TaskAction.Open) onAppOpen(it.id) else promptsViewModel.act(it) },
         onAppOpen = { onAppOpen(null) },
+        onEventOpen = onEventOpen,
         onClose = state::close,
         modifier = modifier
     ) {

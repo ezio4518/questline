@@ -24,5 +24,6 @@ fun allDayEvents(events: List<EventItem>, date: LocalDate): List<EventItem> =
         event.isShown && time != null && date in time.start..<time.end
     }
 
-private val EventItem.isShown: Boolean
+/** Neither declined nor only a place to work at. */
+internal val EventItem.isShown: Boolean
     get() = response != EventResponse.DECLINED && type != EventType.WORKING_LOCATION

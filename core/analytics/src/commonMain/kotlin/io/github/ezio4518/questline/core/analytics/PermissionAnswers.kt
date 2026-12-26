@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the user can allow the app, or not. */
-enum class Permission { OVERLAY, NOTIFICATIONS, EXACT_ALARM, BATTERY }
+enum class Permission { OVERLAY, NOTIFICATIONS, EXACT_ALARM, BATTERY, CALENDAR }
 
 /**
  * Counts what the user decided on a screen of the phone. Android doesn't tell the app, so the answer

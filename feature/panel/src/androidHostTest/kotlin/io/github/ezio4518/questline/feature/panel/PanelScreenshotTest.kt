@@ -9,6 +9,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.ScreenOrientation
+import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.ClassicWords
@@ -50,6 +51,7 @@ class PanelScreenshotTest {
                     onAdd = {},
                     onAction = {},
                     onAppOpen = {},
+                    onEventOpen = {},
                     onClose = {}
                 )
             }
@@ -64,6 +66,12 @@ class PanelScreenshotTest {
 
     @Test
     fun halfOpen() = shoot(openness = 0.5f)
+
+    @Test
+    fun brokenCalendar() {
+        val problem = CalendarProblem.NOT_ALLOWED
+        shoot(sampleToday().copy(upNext = null, calendarProblem = problem))
+    }
 
     @Test
     fun leftSide() = shoot(side = PanelSide.LEFT)

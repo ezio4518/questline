@@ -91,6 +91,7 @@ private fun Preferences.toModel(): AppSettings {
         wording = WordingMode.entries.find { it.name == this[Keys.wording] } ?: default.wording,
         shareUsage = this[Keys.shareUsage] ?: default.shareUsage,
         panel = toPanelSettings(),
+        calendar = toCalendarSettings(),
         mutedNotices = this[Keys.mutedNotices].orEmpty()
             .mapNotNull { name -> NoticeKind.entries.find { it.name == name } }.toSet()
     )
@@ -112,4 +113,5 @@ private fun MutablePreferences.save(settings: AppSettings) {
     this[Keys.shareUsage] = settings.shareUsage
     this[Keys.mutedNotices] = settings.mutedNotices.map { it.name }.toSet()
     savePanel(settings.panel)
+    saveCalendar(settings.calendar)
 }

@@ -1,5 +1,7 @@
 package io.github.ezio4518.questline.feature.today
 
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.model.Tier
@@ -78,13 +80,14 @@ class TodayStateTest {
     }
 
     @Test
-    fun anExpiredCalendarNeverLooksLikeAFreeDay() {
-        val expired = today(fakeState(now), CalendarSnapshot.Expired)
-        assertTrue(expired.calendarExpired)
+    fun aBrokenCalendarNeverLooksLikeAFreeDay() {
+        val problem = CalendarProblem.NOT_ALLOWED
+        val expired = today(fakeState(now), CalendarSnapshot.Broken(problem))
+        assertEquals(problem, expired.calendarProblem)
         assertNull(expired.freeTime)
 
         val connected = today(fakeState(now), CalendarSnapshot.Connected(emptyList()))
-        assertFalse(connected.calendarExpired)
+        assertNull(connected.calendarProblem)
         assertNotNull(connected.freeTime)
     }
 

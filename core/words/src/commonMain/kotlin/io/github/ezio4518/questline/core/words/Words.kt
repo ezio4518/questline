@@ -61,7 +61,6 @@ interface Words {
     val clearSearch: String get() = "Clear the search"
     val emptyTier: String get() = "Nothing here"
     val overdue: String get() = "Overdue"
-    val calendarExpired: String get() = "Calendar needs reconnecting"
     val quickAddExample: String get() = "pay rent tmrw 9am !"
     val quickAddDefault: String get() = "No date word? It lands today, in ${tier(Tier.SIDE)}."
     val quickAddDefaultInVault: String get() = "No date word? It waits in $vault."

@@ -34,13 +34,13 @@
 | Navigation | Navigation 3 (JetBrains' multiplatform build) | The open screens are a plain list that we own; each tab keeps its state | Navigation 2 (routes as strings, the list is hidden inside) |
 | Drag to re-rank | `sh.calvin.reorderable` | Rows that move while the finger does, and a list that scrolls at its edges | Our own on `detectDragGesturesAfterLongPress` (a lot of code for the same) |
 | Time | kotlinx-datetime | All day-boundary/TZ math in shared, testable code | java.time directly in shared code |
-| Networking | Ktor client | KMP-native; used for Calendar REST | Retrofit (Android-only) |
+| Networking | Ktor client | KMP-native; for the sync | Retrofit (Android-only) |
 | DI | Koin (or manual DI in core) | Lightweight, KMP-compatible | Hilt (Android-only, blocks shared modules) |
 | Background work | WorkManager (sync, watchdog) + AlarmManager `setExactAndAllowWhileIdle` (reminders, day boundary) | E3; exact alarms permission already in onboarding | Only WorkManager (not exact enough for reminders) |
 | Auth | **Supabase Auth** — Google provider (V1) + Apple provider (V1.5) | Free (50k MAU), both providers, pairs with the backend | Firebase Auth (equally capable; lost with the backend), hand-rolled OAuth |
 | Sync backend | **Supabase** (Postgres) via `supabase-kt` (KMP, community, verify) behind our own `SyncClient` interface | **Owner's call, 26 Oct**: real SQL (owner is a Postgres backend dev), open source + self-host escape (E9), free tier fits indie scale. We build our own sync engine regardless (Room is truth), which neutralizes Firestore's offline-SDK advantage | Firebase/Firestore (never pauses, most battle-tested — the "boring" alt), custom Ktor server (ops burden), Drive-backup-only (no real sync) |
 | | ↳ Free-tier pause mitigation | Supabase free projects pause after ~7 idle days → daily keep-alive ping via GitHub Actions cron until real traffic exists | — |
-| Calendar | Google Calendar REST v3 via Ktor from shared code | Official API; `eventType` field drives §6 F6 classification | CalendarProvider (device-local only, misses Workspace data), Calendar SDK jar (Android-only) |
+| Calendar | The calendar store of Android, behind the port `PhoneCalendar` | One permission, no login, no review by Google, works offline ([decision 16](adr/0016-phone-calendar.md)) | Google Calendar REST v3 (second login, OAuth review, a company can forbid it) |
 | Ranking | Fractional indexing (LexoRank-style string keys) | Drag = 1 row update, syncs without reindex storms | Integer positions |
 | Analytics | **PostHog** (free tier ~1M events/mo) | Real funnels/retention for §10 dashboards (activation, ghost rate, panel share); open source, self-hostable (E9); opt-out toggle | Firebase Analytics (marketing-style dashboards; §10 questions need BigQuery export + hand-written SQL) |
 | Session replay | **Microsoft Clarity** (Android SDK, fully free) | Only unlimited-free replay; text masking ON everywhere (§10: titles never leave device) | UXCam/Smartlook/Sentry/PostHog replay (caps or cost) |
@@ -68,7 +68,6 @@ questline/
 │   │              # free-time calc, Main Quest cap, quick-add parser. Pure Kotlin, no deps.
 │   ├── data       # Room DB, DAOs, repositories, DataStore
 │   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
-│   ├── calendar   # Ktor Calendar v3 client, incremental sync, classification
 │   ├── analytics  # events from what the rules decided, never with text; port for the vendor
 │   ├── logging    # Logger interface; androidApp binds the implementation
 │   ├── notices    # says what is due and sets the one alarm; ports for the phone
@@ -97,8 +96,6 @@ Task(id PK, title, notes?, tier, rank TEXT, plannedDate, dueDate?, reminderAt?,
      estimateMin?, repeatRule?, pushCount, status, outcome?, linkedEventId?,
      source, sourceId?, createdAt, updatedAt, completedAt?, deletedAt?)   -- tombstone
 PushEvent(id PK, taskId FK, at, fromDate, toDate, auto BOOLEAN)           -- push history
-EventItem(id PK, calendarId, title, start, end, allDay, eventType,        -- calendar cache
-          responseStatus, optional, updatedAt)                            -- LOCAL ONLY, never synced
 ChecklistItem(id PK, taskId FK, title, done, rank)
 ```
 
@@ -157,19 +154,25 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 
 - **Local-first**: Room is truth; UI never waits on network. Sync engine ships V1 (E8).
 - **Model**: per-field LWW using `updatedAt` (client clock + server timestamp sanity check); deletes are tombstones; `PushEvent` log is append-only (merges trivially, and push history must survive restore per §6 F11 AC).
-- **What syncs**: tasks, checklist, push events, settings. **What never syncs**: `EventItem` calendar cache (privacy + Google ToS simplicity — each device syncs calendar itself).
+- **What syncs**: tasks, checklist, push events, settings. **What never syncs**: calendar events, and which calendars are shown.
 - **Server schema**: Postgres tables mirroring the Room schema (tasks, checklist, push_events, settings) + Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
 - **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
 
-## 6. Calendar integration (`core/calendar`)
+## 6. Calendar
 
-- Calendar v3: `calendarList` (picker) + `events.list` with **`syncToken` incremental sync**; full resync on 410.
-- Triggers: app open, panel service start, 15-min periodic while panel active (WorkManager), manual pull-to-refresh.
-- Classification from `eventType` (focusTime/outOfOffice/birthday/fromGmail/…) + attendee/response fields → §6 F6 rules live in `rules`, not in the client.
-- 401/invalid_grant → persistent "expired" state flag → amber UI + 1/24h notification. **Never render an empty day on error** (risk #2): repository exposes `CalendarState = Disconnected | Ok(events) | Expired | Syncing(last)`.
-- OAuth verification (`calendar.readonly` = sensitive scope): start Google verification at closed-beta entry (risk #3); stay <100 test users until approved.
+```
+Google's app, Outlook, ... ─► Android's calendar store ─► PhoneCalendar ─► CalendarFeed ─► Today, panel, Settings
+                                       └── "something changed" ──────────────────┘
+```
+
+- `PhoneCalendar` (`core/data`) is the port. `CalendarOnPhone` (`androidSystem`) reads Android's store with `READ_CALENDAR`.
+- `CalendarFeed` holds the events from yesterday to 9 days ahead. It reads again when the store changes, on every return to the app, and once an hour.
+- The rules for Up Next, all-day events and free time are in `core/rules`, and know nothing of Android.
+- **A calendar that can't be read never looks like a free day.** `CalendarSnapshot` is `Off`, `Reading`, `Broken` (no permission, or no calendar on the phone) or `Connected`, and only `Connected` gives a free time.
+- The user picks the calendars. At first it is the main one of each account.
+- Events are not stored, not synced and not in any log or analytics event.
 
 ## 7. Notifications & day lifecycle plumbing
 

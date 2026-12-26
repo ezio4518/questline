@@ -38,6 +38,12 @@ class FreeTimeTest {
     private fun free(vararg events: EventItem) = freeTime(events.toList(), TODAY, settings, KOLKATA)
 
     @Test
+    fun anEventMarkedAsFreeTakesNoTime() {
+        val lunch = event(LocalTime(13, 0), LocalTime(14, 0)).copy(takesTime = false)
+        assertEquals(10.hours, free(lunch))
+    }
+
+    @Test
     fun takesEventsOutOfTheWakingDay() {
         val at9 = LocalTime(9, 0)
         val at10 = LocalTime(10, 0)

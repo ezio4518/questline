@@ -2,11 +2,15 @@ package io.github.ezio4518.questline
 
 import android.content.Context
 import android.content.Intent
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.rules.Notice
+import io.github.ezio4518.questline.panel.PanelLinks
 import io.github.ezio4518.questline.system.NoticeLinks
+import io.github.ezio4518.questline.system.eventIntent
+import io.github.ezio4518.questline.system.openIfPossible
 
 private const val TASK = "task"
 private const val RITUAL = "ritual"
@@ -24,6 +28,13 @@ internal class LinksToApp(private val context: Context) : NoticeLinks {
     }.putExtra(NOTICE, notice.kind.name)
 
     override fun toPush(id: TaskId): Intent = context.appIntent(id).setAction(PUSH)
+}
+
+/** The ways out of the edge panel. */
+internal class LinksFromPanel(private val context: Context) : PanelLinks {
+    override fun intentFor(task: TaskId?): Intent = context.appIntent(task)
+
+    override fun open(event: EventLink) = context.openIfPossible(eventIntent(event))
 }
 
 /** Opens the app, above it the details of [task] when there is one. */
