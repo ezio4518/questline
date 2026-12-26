@@ -14,6 +14,18 @@ object CalendarTexts {
 
     /** For an event without a title. */
     const val NO_TITLE = "No title"
+    const val MEETINGS = "Meetings"
+    const val NO_MEETINGS = "No meetings today"
+    const val ALL_DAY = "All day"
+    const val OPTIONAL = "Optional"
+    const val ADD_PREP = "Add prep task"
+    const val OPEN = "Open in calendar"
+
+    /** The title of a task that gets the user ready for an event. */
+    fun prep(title: String): String = "Prep: $title"
+
+    /** For TalkBack. */
+    fun actionsFor(title: String): String = "More for $title"
 
     fun problem(problem: CalendarProblem): String = when (problem) {
         CalendarProblem.NOT_ALLOWED -> "Calendar needs reconnecting"

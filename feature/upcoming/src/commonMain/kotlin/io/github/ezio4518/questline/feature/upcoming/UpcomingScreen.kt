@@ -1,8 +1,11 @@
 package io.github.ezio4518.questline.feature.upcoming
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,10 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.words.dayNameSeenFrom
 import io.github.ezio4518.questline.core.words.shortText
+import io.github.ezio4518.questline.feature.components.CalendarNotice
+import io.github.ezio4518.questline.feature.components.MeetingActions
+import io.github.ezio4518.questline.feature.components.MeetingRow
 import io.github.ezio4518.questline.feature.components.Place
 import io.github.ezio4518.questline.feature.components.ScreenHeader
 import io.github.ezio4518.questline.feature.components.Section
@@ -34,6 +41,8 @@ import kotlinx.datetime.LocalDate
 fun UpcomingScreen(
     upcoming: UpcomingState,
     onAction: (TaskAction) -> Unit,
+    meetingActions: MeetingActions,
+    onCalendarFix: (CalendarProblem) -> Unit,
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
 ) {
@@ -54,13 +63,28 @@ fun UpcomingScreen(
             item(key = "header", contentType = "header") {
                 ScreenHeader(words.upcoming, detail = words.upcomingDetail)
             }
+            upcoming.calendarProblem?.let {
+                item(key = "calendar", contentType = "calendar") {
+                    CalendarNotice(it, { onCalendarFix(it) }, Modifier.padding(top = Spacing.l))
+                }
+            }
             for (day in upcoming.days) {
+                val meetings = upcoming.meetings[day.key].orEmpty()
                 section(
                     key = day.key,
                     drag = drag,
                     onAction = onAction,
-                    heading = { (date), modifier -> DayHeading(date, upcoming.today, modifier) },
-                    empty = { FreeDay(it) }
+                    heading = { (date), modifier ->
+                        Column(modifier) {
+                            DayHeading(date, upcoming.today)
+                            for (meeting in meetings) MeetingRow(meeting, meetingActions)
+                            if (meetings.isNotEmpty()) Spacer(Modifier.height(Spacing.s))
+                        }
+                    },
+                    empty = {
+                        // Without the calendar nobody knows whether the day is free.
+                        if (meetings.isEmpty() && upcoming.calendarProblem == null) FreeDay(it)
+                    }
                 )
             }
         }
@@ -109,6 +133,6 @@ private fun UpcomingPreview() {
         Section(LocalDate(2026, 12, 26), emptyList())
     )
     QuestlineTheme {
-        UpcomingScreen(UpcomingState(LocalDate(2026, 12, 24), days), onAction = {})
+        UpcomingScreen(UpcomingState(LocalDate(2026, 12, 24), days), {}, MeetingActions(), {})
     }
 }

@@ -9,6 +9,7 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.provider.CalendarContract
+import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Instances
 import io.github.ezio4518.questline.core.data.PhoneCalendar
@@ -74,9 +75,19 @@ class CalendarOnPhone(
             it.build()
         }
         val rowIds = calendars.keys.joinToString()
-        return read(time, EVENT_COLUMNS, "${Instances.CALENDAR_ID} IN ($rowIds)") {
+        val events = read(time, EVENT_COLUMNS, "${Instances.CALENDAR_ID} IN ($rowIds)") {
             it.toEventItem(calendars)
         }
+        val guests = events?.let(::optionalGuests)
+        return guests?.let { events.map { event -> event.markedOptional(it) } }
+    }
+
+    /** Android has no column for it on the event itself. */
+    private fun optionalGuests(events: List<EventItem>): List<OptionalGuest>? {
+        val ids = events.map { it.id.value }.distinct().joinToString()
+        val where = "${Attendees.EVENT_ID} IN ($ids) AND " +
+            "${Attendees.ATTENDEE_TYPE} = ${Attendees.TYPE_OPTIONAL}"
+        return read(Attendees.CONTENT_URI, OptionalGuest.COLUMNS, where) { it.toOptionalGuest() }
     }
 
     /** Null when Android refuses, which it can also do right after [mayReadCalendar] said yes. */

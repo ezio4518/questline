@@ -2,6 +2,7 @@ package io.github.ezio4518.questline
 
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -51,6 +52,17 @@ class CalendarFlowTest {
     }
 
     @Test
+    fun aMeetingOfAnotherDayGetsAPrepTask() {
+        phone.add("Design review", inMinutes = 2 * DAY_MINUTES)
+        app.onNodeWithText("Upcoming").performClick()
+        app.waitForText("Design review")
+
+        app.onNodeWithContentDescription("More for Design review").performClick()
+        app.onNodeWithText("Add prep task").performClick()
+        app.waitForText("Prep: Design review")
+    }
+
+    @Test
     fun turningTheCalendarOffTakesTheMeetingAway() {
         phone.add("Design review", inMinutes = 30)
         app.waitForText("Design review")
@@ -68,5 +80,6 @@ class CalendarFlowTest {
 
     private companion object {
         const val WAIT_MS = 5_000L
+        const val DAY_MINUTES = 24 * 60
     }
 }

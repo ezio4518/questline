@@ -21,3 +21,11 @@ sealed interface CalendarSnapshot {
 
 /** Why a calendar that is on can't be shown. */
 enum class CalendarProblem { NOT_ALLOWED, NO_CALENDAR }
+
+/** Null while the events aren't known, for whatever reason. */
+val CalendarSnapshot.events: List<EventItem>?
+    get() = (this as? CalendarSnapshot.Connected)?.events
+
+/** Null unless the user can put it right. */
+val CalendarSnapshot.problem: CalendarProblem?
+    get() = (this as? CalendarSnapshot.Broken)?.problem

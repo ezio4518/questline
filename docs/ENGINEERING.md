@@ -172,6 +172,8 @@ Google's app, Outlook, ... ─► Android's calendar store ─► PhoneCalendar 
 - The rules for Up Next, all-day events and free time are in `core/rules`, and know nothing of Android.
 - **A calendar that can't be read never looks like a free day.** `CalendarSnapshot` is `Off`, `Reading`, `Broken` (no permission, or no calendar on the phone) or `Connected`, and only `Connected` gives a free time.
 - The user picks the calendars. At first it is the main one of each account.
+- Lock in and Upcoming list the events of a day (`eventsOn`). They have no card and no checkbox, so nobody takes one for a task.
+- An event becomes a task only by the user's own tap. "Add prep task" makes a main task on the day of the event, with its id in `linkedEventId`.
 - Events are not stored, not synced and not in any log or analytics event.
 
 ## 7. Notifications & day lifecycle plumbing

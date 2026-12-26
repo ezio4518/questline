@@ -10,10 +10,15 @@ import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
+import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.AskToConfirmPush
 import io.github.ezio4518.questline.core.rules.Command
+import io.github.ezio4518.questline.core.rules.NewTask
+import io.github.ezio4518.questline.core.rules.TaskDetails
 import io.github.ezio4518.questline.core.rules.undoWouldLose
+import io.github.ezio4518.questline.core.words.CalendarTexts
 import io.github.ezio4518.questline.feature.components.Cheer
+import io.github.ezio4518.questline.feature.components.MeetingState
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.asScreenState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -100,6 +105,16 @@ class PromptsViewModel(
             is TaskAction.Move -> send(Command.Move(action.id, action.tier, action.below))
             is TaskAction.Duplicate -> send(Command.Duplicate(action.id))
             is TaskAction.Delete -> send(Command.Delete(action.id))
+        }
+    }
+
+    /** A main task for the day of [meeting]. */
+    fun prepare(meeting: MeetingState) {
+        viewModelScope.launch {
+            val title = CalendarTexts.prep(meeting.title).take(Task.MAX_TITLE_LENGTH)
+            val date = maxOf(meeting.date, quests.today())
+            val task = NewTask(TaskDetails(title), date, Tier.MAIN, meeting.link.id)
+            quests.send(Command.Add(task), surface)
         }
     }
 
