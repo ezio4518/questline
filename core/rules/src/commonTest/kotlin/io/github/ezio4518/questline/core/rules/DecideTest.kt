@@ -84,7 +84,7 @@ class DecideTest {
         }
         assertEquals(
             listOf<Effect>(Refuse(Refusal.TITLE_BLANK)),
-            decide(state(task("a")), Command.Edit(a, TaskDetails("")), context())
+            decide(state(task("a")), Command.Edit(a) { TaskDetails("") }, context())
         )
     }
 
@@ -269,7 +269,7 @@ class DecideTest {
     @Test
     fun anEditCountsAsTouchingABonusTask() {
         val state = state(task("a", Tier.BONUS).copy(untouchedDays = 2, notes = "old"))
-            .run(Command.Edit(a, TaskDetails("New title")))
+            .run(Command.Edit(a) { TaskDetails("New title") })
 
         assertEquals("New title", state.task("a").title)
         assertNull(state.task("a").notes)
@@ -279,7 +279,7 @@ class DecideTest {
     @Test
     fun aTaskThatStartsToRepeatLosesItsCount() {
         val daily = RepeatRule(DayOfWeek.entries.toSet())
-        val state = state(finalBoss).run(Command.Edit(a, TaskDetails("a", repeatRule = daily)))
+        val state = state(finalBoss).run(Command.Edit(a) { TaskDetails("a", repeatRule = daily) })
 
         assertEquals(0, state.task("a").pushCount)
         assertFalse(state.task("a").needsDecision)

@@ -64,7 +64,7 @@ private fun decideFor(
     is Command.DoItToday -> doItToday(task, state, context)
     is Command.LetGo -> listOf(SaveTask(task.closed(TaskStatus.Dropped(context.now.instant))))
     is Command.Move -> move(task, command.tier, command.below, state)
-    is Command.Edit -> edit(task, command.details)
+    is Command.Edit -> edit(task, command.change(task.details))
     is Command.AddItem -> addItem(task, command.title, state, context)
 }
 

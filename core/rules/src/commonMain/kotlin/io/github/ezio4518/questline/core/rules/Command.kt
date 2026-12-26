@@ -62,7 +62,11 @@ sealed interface Command {
     /** A drag inside one day. The task lands below [below], or on top when that is null. */
     data class Move(override val id: TaskId, val tier: Tier, val below: TaskId?) : OnOpenTask
 
-    data class Edit(override val id: TaskId, val details: TaskDetails) : OnOpenTask
+    /**
+     * @property change gets the newest details, so it can't take back what another surface changed.
+     */
+    data class Edit(override val id: TaskId, val change: (TaskDetails) -> TaskDetails) :
+        OnOpenTask
 
     data class AddItem(override val id: TaskId, val title: String) : OnOpenTask
 

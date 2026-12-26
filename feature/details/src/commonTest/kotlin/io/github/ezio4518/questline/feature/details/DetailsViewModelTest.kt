@@ -1,6 +1,8 @@
 package io.github.ezio4518.questline.feature.details
 
+import androidx.lifecycle.viewModelScope
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.TaskRepository
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.NewTask
@@ -17,11 +19,15 @@ import kotlin.test.assertIs
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -40,9 +46,11 @@ class DetailsViewModelTest {
     @AfterTest
     fun resetMain() = Dispatchers.resetMain()
 
-    private suspend fun TestScope.openVisaForm(): DetailsViewModel {
+    private suspend fun TestScope.openVisaForm(
+        repository: TaskRepository = InMemoryTaskRepository()
+    ): DetailsViewModel {
         val clock = FakeClock(Instant.parse("2026-12-24T10:00:00Z"))
-        quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock)
+        quests = testQuests(repository, backgroundScope, clock)
         quests.send(Command.OpenApp)
         quests.send(Command.Add(NewTask(TaskDetails("Visa form"), today, Tier.SIDE)))
         val viewModel =
@@ -66,6 +74,24 @@ class DetailsViewModelTest {
             TaskDetails("Visa form", "Two photos", estimateMin = 30),
             viewModel.shown.details
         )
+    }
+
+    /** "Save" and then back, faster than the phone reads its database. */
+    @Test
+    fun anEditIsKeptWhenTheScreenClosesRightAfterIt() = runTest(main) {
+        val memory = InMemoryTaskRepository()
+        val slow = object : TaskRepository by memory {
+            override val state = memory.state.onEach { delay(100) }
+        }
+        val viewModel = openVisaForm(slow)
+        // Like on the phone, where the first step of an edit doesn't wait for its turn.
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+
+        viewModel.edit { it.copy(title = "Send visa form") }
+        viewModel.viewModelScope.cancel()
+        runCurrent()
+
+        assertEquals("Send visa form", quests.snapshots.first().state.tasks.single().title)
     }
 
     @Test

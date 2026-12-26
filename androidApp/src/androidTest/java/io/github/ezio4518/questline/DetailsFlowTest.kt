@@ -7,7 +7,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.test.espresso.Espresso
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -49,10 +48,10 @@ class DetailsFlowTest {
         app.onNodeWithText("Save").performClick()
         app.waitForText("Send visa form")
 
-        Espresso.pressBack()
+        // A keyboard that is still on its way takes the back key of the phone for itself.
+        app.onNodeWithContentDescription("Back").performClick()
 
         app.waitForText("Plan the week")
-        // Both screens can be there while one slides over the other.
         app.waitUntil(5_000) {
             app.onAllNodes(hasText("Send visa form")).fetchSemanticsNodes().size == 1
         }
