@@ -174,16 +174,17 @@ Google's app, Outlook, ... ─► Android's calendar store ─► PhoneCalendar 
 - The user picks the calendars. At first it is the main one of each account.
 - Lock in and Upcoming list the events of a day (`eventsOn`). They have no card and no checkbox, so nobody takes one for a task.
 - An event becomes a task only by the user's own tap. "Add prep task" makes a main task on the day of the event, with its id in `linkedEventId`.
+- "Turn into task?" stands at an event that `soundsLikeTask()`: nobody else is invited, and the title starts with pay, call, submit, buy or book. After any answer the id of the event is in `CalendarSettings.asked`, so nobody is asked twice.
 - Events are not stored, not synced and not in any log or analytics event.
 
 ## 7. Notifications & day lifecycle plumbing
 
 - Channels per type (7 from §9) → per-type toggles map to channels; 6/day ceiling + 5-min grouping enforced in `rules` before posting.
 - Reminders + day-boundary rollover: exact alarms; reschedule on boot/TZ change/settings change.
-- `rules.agenda(state, now)` lists every notice with its time. `core/notices` `NoticeEngine` says what is due and sets **one** alarm for what comes next, because any change of a task can move all that follows. `androidSystem` holds the Android side: alarm, channels, buttons, permissions.
+- `rules.agenda(state, now, calendar)` lists every notice with its time. `core/notices` `NoticeEngine` says what is due and sets **one** alarm for what comes next, because any change of a task can move all that follows. `androidSystem` holds the Android side: alarm, channels, buttons, permissions.
 
 ```
-task changed · alarm rings · boot · update · clock or time zone changed · permission given
+task or meeting changed · alarm rings · boot · update · clock or time zone changed · permission given
                                    │
                                    ▼
                           NoticeEngine.tick()
@@ -193,11 +194,12 @@ task changed · alarm rings · boot · update · clock or time zone changed · p
 
 - The alarm is never set later than the next day boundary, so `tick()` also turns the day (`Command.StartDay`) with the app closed. `DAY_OPENED LATE_S=…` in the log tells how late it was.
 - `DayCheck` (WorkManager, every 6 hours) calls `tick()` too. Android deletes the alarms when the user takes the permission back, and sends no broadcast then.
+- `CalendarCheck` (WorkManager with a content trigger) calls `tick()` when the calendar changes, also with the app closed. It is only there while the notice before a meeting is on.
 - Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user has to give. Google Play keeps `USE_EXACT_ALARM` for alarm clocks and calendars. Without it the alarm still comes (`setAndAllowWhileIdle`), only later.
 - What was said and what is snoozed is in the file `notices`, which the backup leaves out.
 - Rollover job: run at boundary; on any app/service start, `ensureRolledOver(today)` (covers killed alarms, 2+ missed days → catch-up path).
-- **What is said besides reminders**: Lock in (wake + 30 min), Wrap-up (sleep − 1 h), Final Boss (at wake), panel stopped (once in 24 h). Each has a switch in Settings and its own Android channel, and none comes in the night or long after its time.
-- **At most 6 a day** (`Thresholds.noticesPerDay`). Reminders always come and count towards it. After 3 days without the user, only reminders are left.
+- **What is said besides reminders**: Lock in (wake + 30 min), Wrap-up (sleep − 1 h), Final Boss (at wake), before a meeting (10 min, **off** at first), calendar stopped (at wake, every day until it is back), panel stopped (once in 24 h). Each has a switch in Settings and its own Android channel, and none comes in the night or long after its time.
+- **At most 6 a day** (`Thresholds.noticesPerDay`). Reminders and the notice before a meeting always come, and count towards it. After 3 days without the user, only reminders are left.
 
 ## 8. Testing & quality gates
 

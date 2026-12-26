@@ -1,8 +1,11 @@
 package io.github.ezio4518.questline.core.rules
 
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.model.problem
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -15,16 +18,20 @@ private val LOCK_IN_AFTER = 30.minutes
 private val WRAP_UP_BEFORE = 1.hours
 
 /**
- * All that the app has to say about [state], also what was due earlier today. A snoozed task has
+ * All that the app has to say about [state] and [calendar], also what was due earlier today. A snoozed task has
  * the time in [snoozed] in place of its own.
  */
 fun agenda(
     state: State,
     now: Now,
     snoozed: Map<TaskId, Instant> = emptyMap(),
-    thresholds: Thresholds = Thresholds()
-): List<Planned> =
-    (reminders(state, now, snoozed, thresholds) + nudges(state, now, thresholds)).sortedBy { it.at }
+    thresholds: Thresholds = Thresholds(),
+    calendar: CalendarSnapshot = CalendarSnapshot.Off
+): List<Planned> {
+    val reminders = reminders(state, now, snoozed, thresholds)
+    val nudges = nudges(state, now, thresholds, calendar)
+    return (reminders + nudges + calendar.headsUps(state.settings, now)).sortedBy { it.at }
+}
 
 private fun reminders(
     state: State,
@@ -42,7 +49,12 @@ private fun reminders(
 }
 
 /** Only for today, because the next day brings its own. They stop when the user stays away. */
-private fun nudges(state: State, now: Now, thresholds: Thresholds): List<Planned> {
+private fun nudges(
+    state: State,
+    now: Now,
+    thresholds: Thresholds,
+    calendar: CalendarSnapshot
+): List<Planned> {
     val today = now.today
     val daysAway = state.day.lastActiveDate?.daysUntil(today)
     if (daysAway == null || daysAway > thresholds.nudgesStopAfterDays) return emptyList()
@@ -54,8 +66,14 @@ private fun nudges(state: State, now: Now, thresholds: Thresholds): List<Planned
     val sleep = now.instantAt(today, state.settings.sleep)
     return buildList {
         if (bosses.isNotEmpty()) add(Planned(wake, Notice.FinalBoss(bosses), wake + MORNING))
+        if (calendar.problem == CalendarProblem.NOT_ALLOWED) {
+            add(Planned(wake, Notice.CalendarBroken, until = sleep))
+        }
         if (open.isNotEmpty() && state.day.lastLockInDate != today) {
-            val lockIn = Notice.LockIn(main = open.count { it.tier == Tier.MAIN })
+            val lockIn = Notice.LockIn(
+                main = open.count { it.tier == Tier.MAIN },
+                meetings = calendar.meetingsToday(now)
+            )
             add(Planned(wake + LOCK_IN_AFTER, lockIn, wake + MORNING))
         }
         if (open.size + done > 0 && state.day.lastWrapUpDate != today) {

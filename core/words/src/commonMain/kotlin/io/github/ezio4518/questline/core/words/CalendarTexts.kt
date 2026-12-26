@@ -20,6 +20,8 @@ object CalendarTexts {
     const val OPTIONAL = "Optional"
     const val ADD_PREP = "Add prep task"
     const val OPEN = "Open in calendar"
+    const val MAKE_TASK = "Turn into task?"
+    const val NO_TASK = "No"
 
     /** The title of a task that gets the user ready for an event. */
     fun prep(title: String): String = "Prep: $title"

@@ -42,6 +42,7 @@ class UpcomingScreenshotTest {
         meetings = mapOf(
             LocalDate(2026, 12, 25) to listOf(
                 meeting("Christmas", "All day"),
+                meeting("Pay rent", "11:00 – 11:30 am").copy(asksForTask = true),
                 meeting("Design review", "2:00 – 2:45 pm"),
                 meeting("All hands", "5:00 – 6:00 pm · Optional", isOptional = true)
             )

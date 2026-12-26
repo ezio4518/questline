@@ -10,6 +10,7 @@ import io.github.ezio4518.questline.core.data.CalendarFeed
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.CalendarSettings
+import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.feature.shell.CalendarActions
 import io.github.ezio4518.questline.system.accountsIntent
@@ -57,6 +58,8 @@ internal class CalendarAccess(
     }
 
     override fun open(event: EventLink) = activity.openIfPossible(eventIntent(event))
+
+    override fun answered(event: EventId) = change { it.copy(asked = it.asked + event) }
 
     /** To be called on every return to the app. */
     fun check() {

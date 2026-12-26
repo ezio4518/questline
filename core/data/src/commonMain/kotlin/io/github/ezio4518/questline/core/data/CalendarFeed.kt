@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.core.data
 import io.github.ezio4518.questline.core.model.CalendarId
 import io.github.ezio4518.questline.core.model.CalendarInfo
 import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.CalendarSettings
 import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -60,7 +61,7 @@ class CalendarFeed(
         combine(settings.settings.map { it.calendar }.distinctUntilChanged(), checks, ::Pair)
             .flatMapLatest { (calendar) ->
                 if (calendar.isOn) {
-                    merge(phone.changes(), everyHour()).conflate().map { read(calendar.chosen) }
+                    merge(phone.changes(), everyHour()).conflate().map { read(calendar) }
                 } else {
                     flowOf(CalendarState(CalendarSnapshot.Off))
                 }
@@ -71,15 +72,19 @@ class CalendarFeed(
     /** Android doesn't say when the user gave the permission, so this is for every return. */
     fun check() = checks.update { it + 1 }
 
-    private suspend fun read(wanted: Set<CalendarId>?): CalendarState {
+    private suspend fun read(settings: CalendarSettings): CalendarState {
         val calendars = phone.calendars()
-        val chosen = calendars.orEmpty().choose(wanted)
+        val chosen = calendars.orEmpty().choose(settings.chosen)
         val now = clock.now()
         val events = calendars?.let { phone.events(chosen, from = now - BACK, to = now + AHEAD) }
         return when {
             calendars == null || events == null -> broken(CalendarProblem.NOT_ALLOWED)
             calendars.isEmpty() -> broken(CalendarProblem.NO_CALENDAR)
-            else -> CalendarState(CalendarSnapshot.Connected(events), calendars, chosen)
+            else -> CalendarState(
+                CalendarSnapshot.Connected(events, settings.asked),
+                calendars,
+                chosen
+            )
         }
     }
 

@@ -335,7 +335,8 @@ class PromptsViewModelTest {
         start(gym)
         val link = EventLink(EventId("7"), NOON, NOON)
 
-        viewModel.prepare(MeetingState(link, TOMORROW, "Design review", detail = ""))
+        val meeting = MeetingState(link, TOMORROW, "Design review", detail = "")
+        viewModel.addTask(meeting, isPrep = true)
         runCurrent()
 
         val prep = repository.state.value.tasks.last()

@@ -11,11 +11,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.error
 import io.github.ezio4518.questline.core.model.AppSettings
-import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -70,7 +68,6 @@ private object Keys {
     val wallpaperColors = booleanPreferencesKey("wallpaper_colors")
     val wording = stringPreferencesKey("wording")
     val shareUsage = booleanPreferencesKey("share_usage")
-    val mutedNotices = stringSetPreferencesKey("muted_notices")
 }
 
 /** A value that this version doesn't know, for example from a newer one, becomes the default. */
@@ -92,8 +89,7 @@ private fun Preferences.toModel(): AppSettings {
         shareUsage = this[Keys.shareUsage] ?: default.shareUsage,
         panel = toPanelSettings(),
         calendar = toCalendarSettings(),
-        mutedNotices = this[Keys.mutedNotices].orEmpty()
-            .mapNotNull { name -> NoticeKind.entries.find { it.name == name } }.toSet()
+        mutedNotices = toMutedNotices()
     )
 }
 
@@ -111,7 +107,7 @@ private fun MutablePreferences.save(settings: AppSettings) {
     this[Keys.wallpaperColors] = settings.wallpaperColors
     this[Keys.wording] = settings.wording.name
     this[Keys.shareUsage] = settings.shareUsage
-    this[Keys.mutedNotices] = settings.mutedNotices.map { it.name }.toSet()
+    saveMuted(settings.mutedNotices)
     savePanel(settings.panel)
     saveCalendar(settings.calendar)
 }

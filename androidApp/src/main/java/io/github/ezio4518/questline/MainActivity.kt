@@ -27,6 +27,7 @@ import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
+import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.NoticeProblem
 import io.github.ezio4518.questline.core.model.Task
@@ -149,7 +150,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun follow(intent: Intent) {
-        intent.notice?.let { kind -> lifecycleScope.launch { analytics.noticeOpened(kind) } }
+        intent.notice?.let { kind ->
+            lifecycleScope.launch { analytics.noticeOpened(kind) }
+            if (kind == NoticeKind.CALENDAR_BROKEN) calendar.fix(CalendarProblem.NOT_ALLOWED)
+        }
         intent.task?.let { id ->
             prompts.act(if (intent.asksForPush) TaskAction.Push(id) else TaskAction.Open(id))
         }
@@ -160,15 +164,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Only a user with a reminder has something to lose. */
+    /** Only a user with a reminder, or with a notice before meetings, has something to lose. */
     private val noticeProblem: Flow<NoticeProblem?> by lazy {
         combine(
             quests.snapshots,
             settingsRepository.settings,
             noticeCare.health
         ) { snapshot, settings, health ->
-            val isWanted = NoticeKind.REMINDER !in settings.mutedNotices
-            health.problem.takeIf { isWanted && snapshot.state.tasks.any { it.hasReminder } }
+            val muted = settings.mutedNotices
+            val reminds =
+                NoticeKind.REMINDER !in muted && snapshot.state.tasks.any { it.hasReminder }
+            val saysEvents = NoticeKind.EVENT_SOON !in muted && settings.calendar.isOn
+            health.problem.takeIf { reminds || saysEvents }
         }.distinctUntilChanged()
     }
 

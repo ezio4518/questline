@@ -48,11 +48,12 @@ class EventRowsTest {
             type = EventType.DEFAULT,
             response = EventResponse.ACCEPTED
         )
-        fun isOptional(id: Long, guest: String) =
-            event.markedOptional(listOf(OptionalGuest(id, guest))).optional
+        val user = Guest("7", "Me@mail.com", isOptional = false)
+        val asha = Guest("7", "asha@mail.com", isOptional = true)
 
-        assertTrue(isOptional(7, "Me@mail.com"))
-        assertFalse(isOptional(7, "asha@mail.com"))
-        assertFalse(isOptional(8, "me@mail.com"))
+        assertFalse(event.with(listOf(user, asha)).optional)
+        assertTrue(event.with(listOf(user.copy(isOptional = true))).optional)
+        assertTrue(event.with(listOf(user, asha)).hasGuests)
+        assertFalse(event.with(listOf(user)).hasGuests)
     }
 }

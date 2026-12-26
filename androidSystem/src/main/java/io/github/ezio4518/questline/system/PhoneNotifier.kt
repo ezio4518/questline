@@ -14,6 +14,7 @@ import io.github.ezio4518.questline.core.notices.NoticeCard
 import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.core.rules.Notice
 import io.github.ezio4518.questline.core.words.NoticeTexts
+import kotlin.time.Duration.Companion.minutes
 
 /** Every notification of a [Notice] has this id, and the key of the notice as its tag. */
 private const val NOTICE_ID = 1
@@ -70,6 +71,10 @@ class PhoneNotifier(private val context: Context, private val links: NoticeLinks
             .setAutoCancel(true)
             .setContentIntent(activity(links.to(notice), notice))
             .apply {
+                // From its start on, "in 10" would be wrong.
+                if (notice is Notice.EventSoon) {
+                    setTimeoutAfter(notice.minutes.minutes.inWholeMilliseconds)
+                }
                 for ((action, label) in card.buttons) addAction(0, label, onTap(action, notice))
             }
             .build()
@@ -112,6 +117,9 @@ class PhoneNotifier(private val context: Context, private val links: NoticeLinks
     )
 }
 
-/** Android takes two intents for the same one when only their extras differ, but not their data. */
+/**
+ * Android takes two intents for the same one when only their extras differ, but not their data. One
+ * to the calendar app has data already.
+ */
 private fun Intent.markedWith(notice: Notice): Intent =
-    setData(Uri.fromParts("questline", notice.key, null))
+    if (data == null) setData(Uri.fromParts("questline", notice.key, null)) else this

@@ -92,7 +92,7 @@ fun QuestlineShell(
         noticeProblem?.let { Banner(NoticeTexts.problem(it)) { onNoticeFix(it) } },
         panelProblem?.let(PanelTexts::problem)?.let { Banner(it) { tab = Tab.SETTINGS } }
     )
-    val meetings = remember(calendar, prompts) { MeetingActions(calendar::open, prompts::prepare) }
+    val meetings = remember(calendar, prompts) { meetingActions(calendar, prompts) }
     val screen = @Composable { screen: Screen ->
         ScreenContent(
             screen = screen,
@@ -193,6 +193,15 @@ private fun ScreenContent(
             SettingsRoute(koinViewModel(), calendar::connect, calendar::fix, messageBar)
     }
 }
+
+private fun meetingActions(calendar: CalendarActions, prompts: PromptsViewModel) = MeetingActions(
+    onOpen = calendar::open,
+    onPrepare = { prompts.addTask(it, isPrep = true) },
+    onAnswer = { meeting, isWanted ->
+        if (isWanted) prompts.addTask(meeting, isPrep = false)
+        calendar.answered(meeting.link.id)
+    }
+)
 
 /** Something on the phone that the user can put right with a tap. */
 private class Banner(val text: String, val onClick: () -> Unit)

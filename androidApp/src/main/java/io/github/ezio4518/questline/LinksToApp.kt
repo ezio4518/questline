@@ -24,7 +24,8 @@ internal class LinksToApp(private val context: Context) : NoticeLinks {
         is Notice.Reminder -> context.appIntent(notice.task.id)
         is Notice.LockIn -> context.appIntent().putExtra(RITUAL, Ritual.LOCK_IN.name)
         is Notice.WrapUp -> context.appIntent().putExtra(RITUAL, Ritual.WRAP_UP.name)
-        is Notice.FinalBoss, Notice.PanelStopped -> context.appIntent()
+        is Notice.EventSoon -> eventIntent(notice.event)
+        is Notice.FinalBoss, Notice.CalendarBroken, Notice.PanelStopped -> context.appIntent()
     }.putExtra(NOTICE, notice.kind.name)
 
     override fun toPush(id: TaskId): Intent = context.appIntent(id).setAction(PUSH)

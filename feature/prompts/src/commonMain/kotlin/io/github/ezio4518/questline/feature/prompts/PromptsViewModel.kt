@@ -108,12 +108,16 @@ class PromptsViewModel(
         }
     }
 
-    /** A main task for the day of [meeting]. */
-    fun prepare(meeting: MeetingState) {
+    /** A task for the day of [meeting], to get ready for it or in its place. */
+    fun addTask(meeting: MeetingState, isPrep: Boolean) {
         viewModelScope.launch {
-            val title = CalendarTexts.prep(meeting.title).take(Task.MAX_TITLE_LENGTH)
-            val date = maxOf(meeting.date, quests.today())
-            val task = NewTask(TaskDetails(title), date, Tier.MAIN, meeting.link.id)
+            val title = if (isPrep) CalendarTexts.prep(meeting.title) else meeting.title
+            val task = NewTask(
+                details = TaskDetails(title.take(Task.MAX_TITLE_LENGTH)),
+                plannedDate = maxOf(meeting.date, quests.today()),
+                tier = if (isPrep) Tier.MAIN else Tier.SIDE,
+                linkedEventId = meeting.link.id
+            )
             quests.send(Command.Add(task), surface)
         }
     }

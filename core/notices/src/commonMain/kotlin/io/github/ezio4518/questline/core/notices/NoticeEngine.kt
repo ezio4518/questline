@@ -5,6 +5,7 @@ import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.Snapshot
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.rules.Command
@@ -17,14 +18,17 @@ import io.github.ezio4518.questline.core.words.words
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val SNOOZE = 1.hours
 
@@ -33,6 +37,8 @@ private val ONE_SOUND = 5.minutes
 
 private val PANEL_AGAIN = 24.hours
 
+private val CALENDAR_WAIT = 3.seconds
+
 /**
  * Says what is due and sets the alarm for what comes next. Only one alarm is ever set, because
  * every change of a task can move all that comes after it.
@@ -40,9 +46,9 @@ private val PANEL_AGAIN = 24.hours
 class NoticeEngine(
     private val quests: Quests,
     private val settings: SettingsRepository,
+    private val calendar: Flow<CalendarSnapshot>,
     private val store: NoticeLogStore,
-    private val alarm: AlarmClock,
-    private val notifier: Notifier,
+    private val phone: PhoneOutlets,
     private val reports: NoticeReports
 ) {
     private val oneAtATime = Mutex()
@@ -51,8 +57,8 @@ class NoticeEngine(
     /** For as long as the app runs, every change sets the alarm again. */
     fun startIn(scope: CoroutineScope) {
         scope.launch {
-            combine(quests.snapshots, settings.settings) { snapshot, settings ->
-                snapshot.state to settings.mutedNotices
+            combine(quests.snapshots, settings.settings, calendar) { snapshot, settings, calendar ->
+                Triple(snapshot.state, settings.mutedNotices, calendar)
             }.distinctUntilChanged().collect { tick() }
         }
     }
@@ -80,17 +86,17 @@ class NoticeEngine(
     }
 
     /** What [panelStopped] said is no longer true. */
-    fun panelIsBack() = notifier.hide(Notice.PanelStopped)
+    fun panelIsBack() = phone.notifier.hide(Notice.PanelStopped)
 
     private suspend fun update(change: (NoticeLog) -> NoticeLog) = oneAtATime.withLock {
         val (state, now) = openedDay()
         val settings = settings.settings.first()
         val log = change(store.read())
-        val (past, coming) = agenda(state, now, log.snoozed, thresholds)
+        val (past, coming) = agenda(state, now, log.snoozed, thresholds, readCalendar())
             .filter { it.notice.kind !in settings.mutedNotices }
             .partition { it.at <= now.instant }
 
-        notifier.keep(past.map { it.notice.key }.toSet() + Notice.PanelStopped.key)
+        phone.notifier.keep(past.map { it.notice.key }.toSet() + Notice.PanelStopped.key)
         val waitsSince = log.next
         val due = past.filter {
             waitsSince != null && it.at >= waitsSince && now.instant < it.until
@@ -103,8 +109,13 @@ class NoticeEngine(
         store.write(
             after.copy(next = next, snoozed = log.snoozed.filterKeys(stillSnoozed::contains))
         )
-        alarm.wakeAt(next)
+        phone.alarm.wakeAt(next)
     }
+
+    /** A process that the alarm just started has not read it yet. No reminder waits long for it. */
+    private suspend fun readCalendar(): CalendarSnapshot = withTimeoutOrNull(CALENDAR_WAIT) {
+        calendar.first { it != CalendarSnapshot.Reading }
+    } ?: CalendarSnapshot.Reading
 
     /** The first tick after the day boundary moves on what yesterday left behind. */
     private suspend fun openedDay(): Snapshot {
@@ -131,7 +142,10 @@ class NoticeEngine(
         val (sent, capped) = due.fitInto(room = thresholds.noticesPerDay - sentBefore)
         val isQuiet = now.instant.isWithin(ONE_SOUND, after = log.lastSound)
         sent.forEachIndexed { index, notice ->
-            notifier.show(settings.wording.words.card(notice), isSilent = isQuiet || index > 0)
+            phone.notifier.show(
+                settings.wording.words.card(notice),
+                isSilent = isQuiet || index > 0
+            )
         }
         reports.said(sent, capped)
         return log.copy(
