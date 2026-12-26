@@ -32,6 +32,7 @@ internal enum class EventName {
     WORDING_MODE_CHANGED,
     PANEL_OPENED,
     PANEL_HEALTH_ISSUE,
+    PERMISSION_RESULT,
     NOTICE_SENT,
     NOTICE_OPENED,
     NOTICE_CAPPED
@@ -54,6 +55,8 @@ internal enum class Property {
     CLOSED_WITHOUT_ACTION,
     REASON,
     DEVICE_BRAND,
+    PERMISSION,
+    GRANTED,
     RITUAL,
     DURATION_S,
     KIND,

@@ -20,7 +20,8 @@ Each success metric of the product spec (section 3) as a formula over the events
 
 `core:analytics` makes the events from what the rules decided, so no screen has to remember to. An event can't hold text: `Properties` takes only numbers, yes or no, and names from the code.
 
-- **In the app now:** `task_created`, `task_completed`, `task_pushed`, `final_boss_resolved`, `task_reordered`, `clean_sweep`, `day_closed`, `ritual_completed`, `catchup_shown`, `wording_mode_changed`, `panel_opened`, `panel_health_issue`, `notice_sent`, `notice_opened`, `notice_capped`. The others come with their features.
+- **In the app now:** `task_created`, `task_completed`, `task_pushed`, `final_boss_resolved`, `task_reordered`, `clean_sweep`, `day_closed`, `ritual_completed`, `catchup_shown`, `wording_mode_changed`, `panel_opened`, `panel_health_issue`, `permission_result`, `notice_sent`, `notice_opened`, `notice_capped`. The others come with their features.
+- **`permission_result` (`permission`, `granted`)** is for `overlay`, `notifications`, `exact_alarm` and `battery`. It is only sent when the app sent the user to that question. `granted = false` also means that the user came back without a change.
 - **Nothing leaves the phone yet.** The debug app writes the events to Logcat (`adb logcat -s QuestlineEvents`), and the release app drops them. PostHog takes the place of both behind the `Analytics` port.
 - **Settings → Data → "Share anonymous usage"** stops all of them.
 - **An undo takes nothing back.** A task that was ticked by mistake counts as completed, and once more after the real tick.

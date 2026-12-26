@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.analytics.PermissionAnswers
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
@@ -55,9 +56,10 @@ val appModule = module {
     single { Quests(get(), get(), get(), get()) }
     single { analytics(androidContext()) }
     single { AnalyticsTracker(get(), get(), get()) }
+    single { PermissionAnswers(get(), get()) }
     single<PanelLinks> { PanelLinks { task -> androidContext().appIntent(task) } }
-    single { PanelCareOnPhone(androidContext()) } bind PanelCare::class
-    single<NoticeCare> { NoticeCareOnPhone(androidContext(), get()) }
+    single { PanelCareOnPhone(androidContext(), get()) } bind PanelCare::class
+    single<NoticeCare> { NoticeCareOnPhone(androidContext(), get(), get()) }
     single<NoticeLinks> { LinksToApp(androidContext()) }
     single<NoticeLogStore> { StoredNoticeLog(androidContext()) }
     single<AlarmClock> { SystemAlarm(androidContext()) }
