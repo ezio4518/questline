@@ -30,6 +30,8 @@ import io.github.ezio4518.questline.core.sync.Supabase
 import io.github.ezio4518.questline.core.sync.SupabaseSyncClient
 import io.github.ezio4518.questline.core.sync.SyncEngine
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
+import io.github.ezio4518.questline.feature.onboarding.OnboardingViewModel
+import io.github.ezio4518.questline.feature.onboarding.PhoneCare
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.rituals.CatchUpViewModel
 import io.github.ezio4518.questline.feature.rituals.LockInViewModel
@@ -107,6 +109,15 @@ val appModule = module {
     viewModel { OpenRitual(get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
     viewModel { AccountViewModel(get(), get(), get<Storage>()::erase, get()) }
+    viewModel {
+        OnboardingViewModel(
+            quests = get(),
+            repository = get(),
+            care = PhoneCare(get(), get()),
+            saved = get(),
+            onLeave = get<AnalyticsTracker>()::introStepLeft
+        )
+    }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
 }
 

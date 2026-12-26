@@ -17,4 +17,4 @@ The bold one is the choice.
 
 ## What follows
 
-- The offer goes away with the first answer. Onboarding will make it too
+- The offer goes away with the first answer. The first start makes it too ([decision 18](0018-onboarding.md))

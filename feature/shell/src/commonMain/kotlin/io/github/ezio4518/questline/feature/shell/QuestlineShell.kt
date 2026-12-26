@@ -35,6 +35,8 @@ import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import io.github.ezio4518.questline.feature.details.DetailsRoute
+import io.github.ezio4518.questline.feature.onboarding.IntroLogin
+import io.github.ezio4518.questline.feature.onboarding.OnboardingRoute
 import io.github.ezio4518.questline.feature.prompts.MessageBar
 import io.github.ezio4518.questline.feature.prompts.Prompts
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
@@ -43,8 +45,11 @@ import io.github.ezio4518.questline.feature.rituals.LockInRoute
 import io.github.ezio4518.questline.feature.rituals.MissedDays
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpRoute
+import io.github.ezio4518.questline.feature.settings.AccountState
+import io.github.ezio4518.questline.feature.settings.AccountViewModel
 import io.github.ezio4518.questline.feature.settings.GoogleLogin
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
+import io.github.ezio4518.questline.feature.settings.text
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
 import io.github.ezio4518.questline.feature.vault.VaultRoute
@@ -54,6 +59,8 @@ import org.koin.core.parameter.parametersOf
 
 /** What can be on the screen. */
 private sealed interface Screen {
+    data object Intro : Screen
+
     data class OfTab(val tab: Tab) : Screen
 
     data class OfRitual(val ritual: Ritual) : Screen
@@ -66,6 +73,7 @@ private sealed interface Screen {
 /**
  * The whole app below the theme: the screens, the questions above them and the message bar.
  *
+ * @param showsIntro the pages for a new user stand in place of everything else.
  * @param panelProblem is shown on Today and leads to Settings.
  * @param offer stands on Today until [onOfferAnswer] gets the answer.
  * @param noticeProblem is shown on Today, and a tap on it calls [onNoticeFix].
@@ -75,6 +83,7 @@ fun QuestlineShell(
     calendar: CalendarActions,
     google: GoogleLogin,
     modifier: Modifier = Modifier,
+    showsIntro: Boolean = false,
     panelProblem: PanelProblem? = null,
     offer: Offer? = null,
     onOfferAnswer: (Offer, Boolean) -> Unit = { _, _ -> },
@@ -103,6 +112,7 @@ fun QuestlineShell(
             google = google,
             meetings = meetings,
             onAction = prompts::act,
+            onNoticeFix = onNoticeFix,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
             onRitualClose = rituals::close,
@@ -114,17 +124,18 @@ fun QuestlineShell(
 
     // Every tab has its own entry all the time, so it is as the user left it after a visit to
     // another one.
+    val intro = entriesOf(if (showsIntro) Screen.Intro else null, screen)
     val tabs = Tab.entries.associateWith { entriesOf(Screen.OfTab(it), screen) }
     val ritual = entriesOf(openRitual?.let(Screen::OfRitual), screen)
     val catchUp = entriesOf(missedTasks?.let { Screen.CatchUp }, screen)
     val details = entriesOf(openTask?.let(Screen::Details), screen)
     val above = ritual + catchUp + details
-    val showsTabs = openTask == null && openRitual == null && missedTasks == null
+    val showsTabs = !showsIntro && above.isEmpty()
     CheerHost(prompts.cheers, modifier) {
         TabFrame(tab, onTabChange = { tab = it }, showsTabs = showsTabs) {
             NavDisplay(
                 // Today is below every other tab, so that Back leads there first and then out.
-                entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + above,
+                entries = intro.ifEmpty { setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + above },
                 transitionSpec = { fade() },
                 popTransitionSpec = { fade() },
                 predictivePopTransitionSpec = { fade() },
@@ -139,7 +150,7 @@ fun QuestlineShell(
             )
         }
     }
-    Prompts(prompt, prompts::answer)
+    if (!showsIntro) Prompts(prompt, prompts::answer)
 }
 
 @Composable
@@ -150,12 +161,15 @@ private fun ScreenContent(
     google: GoogleLogin,
     meetings: MeetingActions,
     onAction: (TaskAction) -> Unit,
+    onNoticeFix: (NoticeProblem) -> Unit,
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
     onRitualClose: () -> Unit,
     onCatchUpClose: () -> Unit,
     messageBar: @Composable () -> Unit
 ) = when (screen) {
+    Screen.Intro -> IntroRoute(koinViewModel(), google, onNoticeFix, calendar::connect)
+
     is Screen.Details -> DetailsRoute(
         viewModel = koinViewModel { parametersOf(TaskId(screen.id)) },
         onAction = onAction,
@@ -203,6 +217,34 @@ private fun ScreenContent(
                 messageBar = messageBar
             )
     }
+}
+
+@Composable
+private fun IntroRoute(
+    account: AccountViewModel,
+    google: GoogleLogin,
+    onNoticeFix: (NoticeProblem) -> Unit,
+    onCalendarConnect: () -> Unit
+) {
+    val state by account.state.collectAsStateWithLifecycle()
+    OnboardingRoute(
+        viewModel = koinViewModel(),
+        login = state?.toIntroLogin() ?: IntroLogin(),
+        onSignIn = { account.signIn(google) },
+        onNoticeFix = onNoticeFix,
+        onCalendarConnect = onCalendarConnect
+    )
+}
+
+private fun AccountState.toIntroLogin(): IntroLogin {
+    val isSignedIn = backup.user != null
+    val hasTried = backup.syncedAt != null || backup.problem != null
+    return IntroLogin(
+        isSignedIn = isSignedIn,
+        isBusy = isBusy,
+        isReady = isSignedIn && !isBusy && !backup.isRunning && hasTried,
+        problem = problem?.text()
+    )
 }
 
 private fun meetingActions(calendar: CalendarActions, prompts: PromptsViewModel) = MeetingActions(

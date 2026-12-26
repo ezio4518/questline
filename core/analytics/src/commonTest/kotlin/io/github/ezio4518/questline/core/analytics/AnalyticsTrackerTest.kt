@@ -4,6 +4,7 @@ import io.github.ezio4518.questline.core.data.CalendarState
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.model.CalendarId
 import io.github.ezio4518.questline.core.model.CalendarSnapshot
+import io.github.ezio4518.questline.core.model.IntroStep
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
 import io.github.ezio4518.questline.core.model.Ritual
@@ -90,6 +91,20 @@ class AnalyticsTrackerTest {
         assertEquals(
             listOf("ritual_completed {ritual=lock_in, duration_s=40}"),
             trackedBy(Command.FinishRitual(Ritual.LOCK_IN, seconds = 40))
+        )
+    }
+
+    @Test
+    fun aPageOfTheFirstStartIsCountedAsDoneOrSkipped() = runTracked {
+        tracker.introStepLeft(IntroStep.PHONE, isDone = true)
+        tracker.introStepLeft(IntroStep.FIRST_TASK, isDone = false)
+
+        assertEquals(
+            listOf(
+                "onboarding_step {step=phone, action=done}",
+                "onboarding_step {step=first_task, action=skipped}"
+            ),
+            tracked
         )
     }
 

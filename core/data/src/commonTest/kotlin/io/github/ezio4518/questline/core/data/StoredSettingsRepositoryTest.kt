@@ -16,6 +16,7 @@ import io.github.ezio4518.questline.core.model.CalendarSettings
 import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.HandleSettings
+import io.github.ezio4518.questline.core.model.Intro
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.PanelSettings
 import io.github.ezio4518.questline.core.model.PanelSide
@@ -55,6 +56,7 @@ private val CHANGED = AppSettings(
     wallpaperColors = false,
     wording = WordingMode.CLASSIC,
     shareUsage = false,
+    intro = Intro.OPEN,
     panel = PanelSettings(
         isOn = true,
         handle = HandleSettings(PanelSide.LEFT, 60, 80, 30, 6, 90, HandleColor.GREY),

@@ -153,7 +153,7 @@ private fun SyncProblem.text() = when (this) {
     SyncProblem.OTHER -> AccountTexts.FAILED
 }
 
-private fun AccountProblem.text() = when (this) {
+fun AccountProblem.text(): String = when (this) {
     AccountProblem.OFFLINE -> AccountTexts.SIGN_IN_OFFLINE
     AccountProblem.NO_GOOGLE -> AccountTexts.NO_GOOGLE
     AccountProblem.SIGN_IN_FAILED -> AccountTexts.SIGN_IN_FAILED

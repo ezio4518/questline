@@ -11,7 +11,8 @@ data class AppSettings(
     val shareUsage: Boolean = true,
     val panel: PanelSettings = PanelSettings(),
     val calendar: CalendarSettings = CalendarSettings(),
-    val mutedNotices: Set<NoticeKind> = NoticeKind.OFF_AT_FIRST
+    val mutedNotices: Set<NoticeKind> = NoticeKind.OFF_AT_FIRST,
+    val intro: Intro = Intro.UNKNOWN
 )
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
