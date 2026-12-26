@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private val rituals: OpenRitual by viewModel()
 
     private lateinit var calendar: CalendarAccess
+    private val google by lazy { GoogleAccess(this, logger) }
 
     private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
         noticeCare.check()
@@ -112,6 +113,7 @@ class MainActivity : ComponentActivity() {
                 QuestlineTheme(it) {
                     QuestlineShell(
                         calendar = calendar,
+                        google = google,
                         panelProblem = health.problem(it.panel),
                         offer = it.offer,
                         onOfferAnswer = ::answer,

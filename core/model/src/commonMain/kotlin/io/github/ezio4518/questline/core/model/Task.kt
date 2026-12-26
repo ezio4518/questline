@@ -57,6 +57,9 @@ data class Task(
 
     companion object {
         const val MAX_TITLE_LENGTH = 140
+
+        /** The server takes no more, and one row that it refuses would stop the whole backup. */
+        const val MAX_NOTES_LENGTH = 20_000
         const val MAX_PUSH_COUNT = 3
         const val MIN_ESTIMATE_MIN = 5
         const val MAX_ESTIMATE_MIN = 480

@@ -50,6 +50,8 @@ fun SettingsScreen(
     onCalendarConnect: () -> Unit,
     onCalendarFix: (CalendarProblem) -> Unit,
     modifier: Modifier = Modifier,
+    account: AccountState = AccountState(),
+    accountActions: AccountActions = AccountActions(),
     messageBar: @Composable () -> Unit = {}
 ) {
     val words = QuestlineTheme.words
@@ -64,6 +66,7 @@ fun SettingsScreen(
         ) {
             ScreenHeader(texts.title)
             if (state.notSaved) Notice(words.notSaved, QuestlineIcons.Warning)
+            AccountRows(account, accountActions)
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
             CalendarRows(

@@ -37,6 +37,7 @@ import io.github.ezio4518.questline.feature.rituals.MissedDays
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpViewModel
 import io.github.ezio4518.questline.feature.settings.AboutApp
+import io.github.ezio4518.questline.feature.settings.AccountViewModel
 import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
@@ -105,6 +106,7 @@ val appModule = module {
     viewModel { CatchUpViewModel(get(), get()) }
     viewModel { OpenRitual(get()) }
     viewModel { PromptsViewModel(get(), get(), Surface.APP) }
+    viewModel { AccountViewModel(get(), get(), get<Storage>()::erase, get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
 }
 

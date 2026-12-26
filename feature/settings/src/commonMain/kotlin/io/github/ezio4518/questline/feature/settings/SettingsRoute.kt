@@ -2,6 +2,7 @@ package io.github.ezio4518.questline.feature.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,12 +12,23 @@ import io.github.ezio4518.questline.core.model.CalendarProblem
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
+    accountViewModel: AccountViewModel,
+    google: GoogleLogin,
     onCalendarConnect: () -> Unit,
     onCalendarFix: (CalendarProblem) -> Unit,
     messageBar: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val account by accountViewModel.state.collectAsStateWithLifecycle()
+    val accountActions = remember(accountViewModel, google) {
+        AccountActions(
+            onSignIn = { accountViewModel.signIn(google) },
+            onBackUp = accountViewModel::backUp,
+            onSignOut = accountViewModel::signOut,
+            onDelete = accountViewModel::deleteAccount
+        )
+    }
     LifecycleResumeEffect(viewModel) {
         viewModel.checkPhone()
         onPauseOrDispose {}
@@ -32,6 +44,8 @@ fun SettingsRoute(
             onCalendarConnect = onCalendarConnect,
             onCalendarFix = onCalendarFix,
             modifier = modifier,
+            account = account ?: AccountState(),
+            accountActions = accountActions,
             messageBar = messageBar
         )
     }
