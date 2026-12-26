@@ -39,6 +39,12 @@ class TabFrameScreenshotTest {
     }
 
     @Test
+    fun theNamesStayWholeWithTheLargestFont() {
+        paparazzi.unsafeUpdateConfig(PHONE.copy(fontScale = 2f))
+        shoot()
+    }
+
+    @Test
     fun aScreenWithoutTabs() = shoot(showsTabs = false)
 
     private companion object {

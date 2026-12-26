@@ -225,6 +225,7 @@ task or meeting changed · alarm rings · boot · update · clock or time zone c
 | rules | JVM unit, table-driven from spec tables | 100% of spec rows green; mutation-resistant (fail on table edit) |
 | parser | JVM unit incl. Hinglish-ish inputs | §6 F3 grammar table green |
 | UI components | Paparazzi screenshots (row states, badges, both wording modes, 200% font) | No unreviewed diffs |
+| Accessibility | Google's Accessibility Test Framework on every screen, in the app tests (`enableStrictChecks`). It checks contrast, touch targets and names | No finding, in dark and light |
 | Panel perf | Macrobenchmark (open latency), Baseline Profiles | p90 <200 ms |
 | E2E happy paths | Maestro (onboard → add → push ×3 → Final Boss → complete → sweep) | Green on API 29 + 34 emulators |
 | Release | crash-free ≥99.5%, `panel_health_issue` rate by brand | Spec §13 exit criteria |

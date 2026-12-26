@@ -166,7 +166,7 @@ private fun RitualCard(
             modifier = Modifier
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 56.dp)
-                .padding(horizontal = Spacing.l),
+                .padding(horizontal = Spacing.l, vertical = Spacing.s),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

@@ -1,14 +1,18 @@
 package io.github.ezio4518.questline
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.model.TaskStatus
@@ -42,6 +46,13 @@ class DragFlowTest {
     private fun SemanticsNodeInteraction.middle() = fetchSemanticsNode().boundsInRoot.center.y
 
     private fun drag(title: String, to: SemanticsNodeInteraction) {
+        // Cards above the tasks come and go with the time of the day. At the edge of the screen a
+        // drag scrolls the list too, so the target goes to the middle first.
+        val fromMiddle = to.middle() - app.onRoot().middle()
+        app.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
+            it(0f, fromMiddle)
+        }
+        app.waitForIdle()
         val way = to.middle() - row(title).middle()
         row(title).performTouchInput {
             down(center)
