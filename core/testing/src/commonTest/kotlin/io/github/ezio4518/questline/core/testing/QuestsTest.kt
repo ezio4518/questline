@@ -94,6 +94,22 @@ class QuestsTest {
     }
 
     @Test
+    fun everybodyHearsOfAChangeWhoseScreenIsGone() = runTest {
+        val quests = quests()
+        val heard = watch(quests)
+        val disk = CompletableDeferred<Unit>()
+        repository.beforeSaving = disk::await
+
+        val screen = launch { quests.send(add("Gym")) }
+        runCurrent()
+        screen.cancelAndJoin()
+        disk.complete(Unit)
+        runCurrent()
+
+        assertIs<CommandResult.Saved>(heard.single())
+    }
+
+    @Test
     fun aFailureIsToldAndTheNextChangeWorks() = runTest {
         val quests = quests()
         val heard = watch(quests)
