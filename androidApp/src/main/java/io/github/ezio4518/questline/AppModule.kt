@@ -30,6 +30,7 @@ import io.github.ezio4518.questline.feature.settings.SettingsViewModel
 import io.github.ezio4518.questline.feature.today.TodayViewModel
 import io.github.ezio4518.questline.feature.upcoming.UpcomingViewModel
 import io.github.ezio4518.questline.feature.vault.VaultViewModel
+import io.github.ezio4518.questline.logging.CrashReports
 import io.github.ezio4518.questline.logging.LogcatAnalytics
 import io.github.ezio4518.questline.logging.LogcatLogger
 import io.github.ezio4518.questline.panel.PanelCareOnPhone
@@ -49,7 +50,10 @@ import org.koin.dsl.module
 
 /** Who gets what. Each `single` is made once, when somebody first asks for it. */
 val appModule = module {
-    single<Logger> { LogcatLogger() }
+    single<Logger> {
+        val logcat = LogcatLogger()
+        CrashReports.of(androidContext())?.loggerAbove(logcat) ?: logcat
+    }
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { openTaskRepository(androidContext()) }
     single { openSettingsRepository(androidContext(), get()) }

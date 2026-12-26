@@ -5,6 +5,7 @@ import android.os.StrictMode
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.feature.rituals.MissedDays
+import io.github.ezio4518.questline.logging.CrashReports
 import io.github.ezio4518.questline.system.DayCheck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class QuestlineApp : Application() {
             modules(appModule)
         }.koin
         val scope = koin.get<CoroutineScope>()
+        CrashReports.of(this)?.startIn(scope, koin.get())
         koin.get<AnalyticsTracker>().startIn(scope)
         koin.get<MissedDays>().startIn(scope)
         koin.get<NoticeEngine>().startIn(scope)
