@@ -38,7 +38,7 @@
 | DI | Koin (or manual DI in core) | Lightweight, KMP-compatible | Hilt (Android-only, blocks shared modules) |
 | Background work | WorkManager (sync, watchdog) + AlarmManager `setExactAndAllowWhileIdle` (reminders, day boundary) | E3; exact alarms permission already in onboarding | Only WorkManager (not exact enough for reminders) |
 | Auth | **Supabase Auth** — Google provider (V1) + Apple provider (V1.5) | Free (50k MAU), both providers, pairs with the backend | Firebase Auth (equally capable; lost with the backend), hand-rolled OAuth |
-| Sync backend | **Supabase** (Postgres) via `supabase-kt` (KMP, community, verify) behind our own `SyncClient` interface | **Owner's call, 26 Oct**: real SQL (owner is a Postgres backend dev), open source + self-host escape (E9), free tier fits indie scale. We build our own sync engine regardless (Room is truth), which neutralizes Firestore's offline-SDK advantage | Firebase/Firestore (never pauses, most battle-tested — the "boring" alt), custom Ktor server (ops burden), Drive-backup-only (no real sync) |
+| Sync backend | **Supabase** (Postgres) over plain HTTP with Ktor, behind our own `SyncClient` interface. The app needs six requests, and `supabase-kt` 4 is an alpha | **Owner's call, 26 Oct**: real SQL (owner is a Postgres backend dev), open source + self-host escape (E9), free tier fits indie scale. We build our own sync engine regardless (Room is truth), which neutralizes Firestore's offline-SDK advantage | Firebase/Firestore (never pauses, most battle-tested — the "boring" alt), custom Ktor server (ops burden), Drive-backup-only (no real sync) |
 | | ↳ Free-tier pause mitigation | Supabase free projects pause after ~7 idle days → daily keep-alive ping via GitHub Actions cron until real traffic exists | — |
 | Calendar | The calendar store of Android, behind the port `PhoneCalendar` | One permission, no login, no review by Google, works offline ([decision 16](adr/0016-phone-calendar.md)) | Google Calendar REST v3 (second login, OAuth review, a company can forbid it) |
 | Ranking | Fractional indexing (LexoRank-style string keys) | Drag = 1 row update, syncs without reindex storms | Integer positions |
@@ -160,6 +160,9 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - **A row that this app can't read** (from a newer version) stops the sync with "update the app". Nothing is lost on either side.
 - **Server schema** (`supabase/migrations`): `sync_row` holds one JSON body for each task, checklist item, push, day and the settings, `sync_head` counts the pushes of a user. Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
 - **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
+- **When it syncs**: when the app opens (the day waits for it at most 3 seconds), 5 seconds after a change (`SoonSync`, waits for a network), and every 6 hours (`RegularSync`), so that reminders fit even when nobody opens the app.
+- **The login on the phone** (`account.xml`): in the app's own folder, not in the backup of the phone, and never in a log. The access token lasts an hour. `Account` renews it, one call at a time, because the server ends a login whose refresh token is used twice.
+- **When the server ends the login**, the app says so and keeps all tasks. Without a network it stays signed in.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
 
@@ -238,7 +241,7 @@ task or meeting changed · alarm rings · boot · update · clock or time zone c
 
 - [ ] **S1** — IME-insets visibility for overlay windows across OEMs (drives §4.5; 1–2 days on real Xiaomi/Samsung devices).
 - [ ] **S2** — Compose-in-overlay memory/jank on 6 GB device; fallback = hand-rolled View list for panel rows only. On the emulator (Android 17) the panel added no measurable memory, and nothing piled up after 30 openings and 10 times off and on. A 6 GB phone is still to be tried.
-- [ ] **S3** — `supabase-kt` (community KMP client) fitness: auth flows + Postgrest on Android/iOS; fallback = plain Ktor against Supabase REST.
+- [x] ~~**S3** — `supabase-kt` fitness~~ → plain Ktor. The version for the new package name is an alpha, and the app needs only six requests.
 - [ ] FGS `specialUse` policy acceptance on Play (declare in listing) — verify current policy at M3.
 - [x] ~~Analytics vendor~~ → PostHog + Clarity + Crashlytics (owner, 26 Oct).
 - [x] ~~Room vs SQLDelight~~ → Room (owner-confirmed via discussion, 26 Oct; swap contained in repository layer if KMP support disappoints).

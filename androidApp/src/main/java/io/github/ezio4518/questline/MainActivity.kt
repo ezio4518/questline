@@ -21,6 +21,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.analytics.Permission
 import io.github.ezio4518.questline.core.analytics.PermissionAnswers
+import io.github.ezio4518.questline.core.data.Backup
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.Quests
@@ -58,6 +59,7 @@ private enum class Field { RESTORED }
 class MainActivity : ComponentActivity() {
     private val logger: Logger by inject()
     private val quests: Quests by inject()
+    private val backup: Backup by inject()
     private val settingsRepository: SettingsRepository by inject()
     private val panelCare: PanelCare by inject()
     private val noticeCare: NoticeCare by inject()
@@ -85,7 +87,10 @@ class MainActivity : ComponentActivity() {
             put(Field.RESTORED, savedInstanceState != null)
         }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { quests.keepDayOpen() }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                backup.syncBeforeTheDay()
+                quests.keepDayOpen()
+            }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {

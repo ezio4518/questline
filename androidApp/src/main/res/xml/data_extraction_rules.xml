@@ -4,10 +4,14 @@
         <!-- What the app did on this phone. On another one it would be wrong. -->
         <exclude domain="sharedpref" path="notices.xml" />
         <exclude domain="sharedpref" path="panel_life.xml" />
+        <!-- The login of this phone. Two phones that share one end it for both. -->
+        <exclude domain="sharedpref" path="account.xml" />
     </cloud-backup>
     <device-transfer>
         <!-- What the app did on this phone. On another one it would be wrong. -->
         <exclude domain="sharedpref" path="notices.xml" />
         <exclude domain="sharedpref" path="panel_life.xml" />
+        <!-- The login of this phone. Two phones that share one end it for both. -->
+        <exclude domain="sharedpref" path="account.xml" />
     </device-transfer>
 </data-extraction-rules>
