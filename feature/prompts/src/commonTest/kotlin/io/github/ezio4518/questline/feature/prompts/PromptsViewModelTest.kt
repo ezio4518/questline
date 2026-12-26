@@ -101,7 +101,7 @@ class PromptsViewModelTest {
         start(gym)
         act(TaskAction.Push(ID))
 
-        quests.send(Command.Edit(ID, TaskDetails(title = "Gym", estimateMin = 30)))
+        quests.send(Command.Edit(ID) { it.copy(estimateMin = 30) })
         runCurrent()
 
         assertNull(viewModel.message.value)

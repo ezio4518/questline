@@ -59,7 +59,7 @@ class AnyDayTest {
             Command.DoItToday(id),
             Command.LetGo(id),
             Command.Move(id, Tier.entries.random(random), state.tasks.random(random).id),
-            Command.Edit(id, TaskDetails("b", estimateMin = 30)),
+            Command.Edit(id) { TaskDetails("b", estimateMin = 30) },
             Command.AddItem(id, "c"),
             Command.TickItem(item, done = random.nextBoolean()),
             Command.RemoveItem(item),
