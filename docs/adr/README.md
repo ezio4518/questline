@@ -21,3 +21,4 @@ A decision that changes gets a new page. The old one stays, and its status names
 | 13 | [`SCHEDULE_EXACT_ALARM`, which the user gives](0013-exact-alarm-permission.md) | In use, open for a veto |
 | 14 | [The speed test runs by hand, and there is no LeakCanary](0014-speed-test-by-hand.md) | In use, open for a veto |
 | 15 | [Crashlytics for crashes, PostHog for events](0015-crash-reports.md) | Accepted by the owner |
+| 16 | [The phone's own calendar, not the Google Calendar API](0016-phone-calendar.md) | Accepted by the owner |

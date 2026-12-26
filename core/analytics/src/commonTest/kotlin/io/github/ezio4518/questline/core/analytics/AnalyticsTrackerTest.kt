@@ -1,6 +1,9 @@
 package io.github.ezio4518.questline.core.analytics
 
+import io.github.ezio4518.questline.core.data.CalendarState
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.model.CalendarId
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
 import io.github.ezio4518.questline.core.model.Ritual
@@ -19,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -175,5 +179,26 @@ class AnalyticsTrackerTest {
             ),
             tracked
         )
+    }
+
+    @Test
+    fun theCalendarIsCountedWhenItComesAndGoes() = runTracked {
+        val calendar = MutableStateFlow(CalendarState(CalendarSnapshot.Reading))
+        tracker.watch(calendar, backgroundScope)
+        tracked.clear()
+        fun turn(snapshot: CalendarSnapshot, vararg chosen: String) {
+            calendar.value =
+                CalendarState(snapshot, chosen = chosen.map(::CalendarId).toSet())
+            runCurrent()
+        }
+
+        turn(CalendarSnapshot.Off)
+        turn(CalendarSnapshot.Connected(emptyList()), "work", "home")
+        turn(CalendarSnapshot.Connected(emptyList()), "work")
+        turn(CalendarSnapshot.Off)
+
+        val granted = "calendar_connected {state=granted, calendars_count=2}"
+        val revoked = "calendar_connected {state=revoked, calendars_count=0}"
+        assertEquals(listOf(granted, revoked), tracked)
     }
 }

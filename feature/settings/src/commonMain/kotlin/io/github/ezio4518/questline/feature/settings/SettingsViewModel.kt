@@ -3,10 +3,13 @@ package io.github.ezio4518.questline.feature.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.ezio4518.questline.core.data.CalendarFeed
+import io.github.ezio4518.questline.core.data.CalendarState
 import io.github.ezio4518.questline.core.data.NoticeCare
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.NoticeHealth
 import io.github.ezio4518.questline.core.model.PanelHealth
 import io.github.ezio4518.questline.feature.components.asScreenState
@@ -38,7 +41,8 @@ data class SettingsState(
     val about: AboutApp,
     val notSaved: Boolean = false,
     val panelHealth: PanelHealth = PanelHealth(),
-    val noticeHealth: NoticeHealth = NoticeHealth()
+    val noticeHealth: NoticeHealth = NoticeHealth(),
+    val calendar: CalendarState = CalendarState(CalendarSnapshot.Off)
 )
 
 /** A change is stored at once. There is no save button. */
@@ -46,6 +50,7 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val panelCare: PanelCare,
     private val noticeCare: NoticeCare,
+    private val calendar: CalendarFeed,
     about: AboutApp,
     worker: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
@@ -56,9 +61,10 @@ class SettingsViewModel(
             repository.settings,
             notSaved,
             panelCare.health,
-            noticeCare.health
-        ) { settings, notSaved, panel, notices ->
-            SettingsState(settings, about, notSaved, panel, notices)
+            noticeCare.health,
+            calendar.state
+        ) { settings, notSaved, panel, notices, calendar ->
+            SettingsState(settings, about, notSaved, panel, notices, calendar)
         }.asScreenState(viewModelScope, worker)
 
     fun askForPanel() = panelCare.askToShow()
@@ -72,6 +78,7 @@ class SettingsViewModel(
     fun checkPhone() {
         panelCare.check()
         noticeCare.check()
+        calendar.check()
     }
 
     fun change(change: (AppSettings) -> AppSettings) {

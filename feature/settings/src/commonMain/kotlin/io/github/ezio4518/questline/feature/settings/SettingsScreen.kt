@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.ezio4518.questline.core.model.AppSettings
+import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.Settings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.model.WordingMode
@@ -46,6 +47,8 @@ fun SettingsScreen(
     onBatteryOpen: () -> Unit,
     onNoticesOpen: () -> Unit,
     onAlarmsOpen: () -> Unit,
+    onCalendarConnect: () -> Unit,
+    onCalendarFix: (CalendarProblem) -> Unit,
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
 ) {
@@ -63,6 +66,13 @@ fun SettingsScreen(
             if (state.notSaved) Notice(words.notSaved, QuestlineIcons.Warning)
             Day(state.settings.rules, texts, onChange)
             Behaviour(state.settings.rules, texts, onChange)
+            CalendarRows(
+                isOn = state.settings.calendar.isOn,
+                calendar = state.calendar,
+                onChange = onChange,
+                onConnect = onCalendarConnect,
+                onFix = onCalendarFix
+            )
             NoticeRows(
                 health = state.noticeHealth,
                 muted = state.settings.mutedNotices,
@@ -212,7 +222,9 @@ private fun SettingsPreview() {
             onPanelAsk = {},
             onBatteryOpen = {},
             onNoticesOpen = {},
-            onAlarmsOpen = {}
+            onAlarmsOpen = {},
+            onCalendarConnect = {},
+            onCalendarFix = {}
         )
     }
 }

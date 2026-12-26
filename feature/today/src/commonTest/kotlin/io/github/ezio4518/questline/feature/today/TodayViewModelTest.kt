@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.feature.today
 
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
 import io.github.ezio4518.questline.core.testing.FakeClock
 import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
@@ -13,6 +14,7 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -35,7 +37,7 @@ class TodayViewModelTest {
 
     private fun TestScope.openViewModel(): TodayViewModel {
         val quests = testQuests(repository, backgroundScope, FakeClock(now.instant), now.zone)
-        val viewModel = TodayViewModel(quests, worker = main)
+        val viewModel = TodayViewModel(quests, flowOf(CalendarSnapshot.Off), worker = main)
         backgroundScope.launch { viewModel.state.collect() }
         return viewModel
     }

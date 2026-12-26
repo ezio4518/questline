@@ -1,9 +1,11 @@
 package io.github.ezio4518.questline.feature.settings
 
+import io.github.ezio4518.questline.core.data.CalendarFeed
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.ThemeMode
 import io.github.ezio4518.questline.core.testing.FakeNoticeCare
 import io.github.ezio4518.questline.core.testing.FakePanelCare
+import io.github.ezio4518.questline.core.testing.FakePhoneCalendar
 import io.github.ezio4518.questline.core.testing.InMemorySettingsRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -33,8 +35,15 @@ class SettingsViewModelTest {
     fun aLostChangeIsShownUntilTheNextOneIsSaved() = runTest(main) {
         val repository = InMemorySettingsRepository()
         val about = AboutApp("1.0", hasWallpaperColors = false)
-        val viewModel =
-            SettingsViewModel(repository, FakePanelCare(), FakeNoticeCare(), about, main)
+        val calendar = CalendarFeed(FakePhoneCalendar(), repository, backgroundScope)
+        val viewModel = SettingsViewModel(
+            repository,
+            FakePanelCare(),
+            FakeNoticeCare(),
+            calendar,
+            about,
+            main
+        )
         backgroundScope.launch { viewModel.state.collect() }
         fun choose(theme: ThemeMode) {
             viewModel.change { it.copy(theme = theme) }

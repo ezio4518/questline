@@ -33,6 +33,7 @@ internal enum class EventName {
     PANEL_OPENED,
     PANEL_HEALTH_ISSUE,
     PERMISSION_RESULT,
+    CALENDAR_CONNECTED,
     NOTICE_SENT,
     NOTICE_OPENED,
     NOTICE_CAPPED
@@ -57,6 +58,8 @@ internal enum class Property {
     DEVICE_BRAND,
     PERMISSION,
     GRANTED,
+    STATE,
+    CALENDARS_COUNT,
     RITUAL,
     DURATION_S,
     KIND,

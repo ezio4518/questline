@@ -19,11 +19,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
+import io.github.ezio4518.questline.core.data.CalendarFeed
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.model.AppSettings
-import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.colorScheme
@@ -47,6 +47,7 @@ private const val NOTIFICATION = 1
 class PanelService : Service() {
     private val quests: Quests by inject()
     private val settings: SettingsRepository by inject()
+    private val calendar: CalendarFeed by inject()
     private val links: PanelLinks by inject()
     private val care: PanelCareOnPhone by inject()
     private val analytics: AnalyticsTracker by inject()
@@ -116,7 +117,7 @@ class PanelService : Service() {
         val models = ViewModelProvider(
             windows.viewModelStoreOwner,
             viewModelFactory {
-                initializer { TodayViewModel(quests, Surface.PANEL) }
+                initializer { TodayViewModel(quests, calendar.snapshots, Surface.PANEL) }
                 initializer { PromptsViewModel(quests, SavedStateHandle(), Surface.PANEL) }
             }
         )
@@ -130,7 +131,13 @@ class PanelService : Service() {
                         side = it.panel.handle.side,
                         todayViewModel = models[TodayViewModel::class],
                         promptsViewModel = prompts,
-                        onAppOpen = ::openApp
+                        onAppOpen = { task ->
+                            leave {
+                                val app = links.intentFor(task)
+                                startActivity(app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        },
+                        onEventOpen = { event -> leave { links.open(event) } }
                     )
                 }
             }
@@ -165,10 +172,10 @@ class PanelService : Service() {
         showHandle(settings.panel, accent = colorScheme(settings, dark).primary.toArgb())
     }
 
-    private fun openApp(task: TaskId?) {
+    private fun leave(open: () -> Unit) {
         visit.act()
         windows?.state?.close()
-        startActivity(links.intentFor(task).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        open()
     }
 
     /** The size of the screen is only right in a context that belongs to this kind of window. */

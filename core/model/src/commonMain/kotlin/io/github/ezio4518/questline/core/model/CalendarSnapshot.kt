@@ -1,0 +1,23 @@
+package io.github.ezio4518.questline.core.model
+
+/** One calendar of the phone. [isMain] is true for the one that has the name of its account. */
+data class CalendarInfo(
+    val id: CalendarId,
+    val name: String,
+    val account: String,
+    val isMain: Boolean
+)
+
+/** What the app knows of the user's events. Only [Connected] may ever look like a free day. */
+sealed interface CalendarSnapshot {
+    data object Off : CalendarSnapshot
+
+    data object Reading : CalendarSnapshot
+
+    data class Broken(val problem: CalendarProblem) : CalendarSnapshot
+
+    data class Connected(val events: List<EventItem>) : CalendarSnapshot
+}
+
+/** Why a calendar that is on can't be shown. */
+enum class CalendarProblem { NOT_ALLOWED, NO_CALENDAR }

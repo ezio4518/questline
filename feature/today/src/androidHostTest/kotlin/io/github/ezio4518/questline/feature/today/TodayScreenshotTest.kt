@@ -2,6 +2,8 @@ package io.github.ezio4518.questline.feature.today
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.parseQuickAdd
@@ -26,7 +28,7 @@ class TodayScreenshotTest {
         dark: Boolean = true
     ) = paparazzi.snapshot {
         QuestlineTheme(dark = dark, words = words) {
-            TodayScreen(today, onAction = {}, onAdd = {}, onRitualOpen = {})
+            TodayScreen(today, {}, {}, {}, {}, {})
         }
     }
 
@@ -69,7 +71,8 @@ class TodayScreenshotTest {
 
     @Test
     fun calendarExpired() {
-        shoot(todayState(fakeState(now), CalendarSnapshot.Expired, now, name = "Gufran"))
+        val broken = CalendarSnapshot.Broken(CalendarProblem.NOT_ALLOWED)
+        shoot(todayState(fakeState(now), broken, now, name = "Gufran"))
     }
 
     @Test

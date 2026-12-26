@@ -51,11 +51,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.QuickAdd
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.core.words.longText
+import io.github.ezio4518.questline.feature.components.CalendarNotice
 import io.github.ezio4518.questline.feature.components.CleanSweepCard
 import io.github.ezio4518.questline.feature.components.Fold
 import io.github.ezio4518.questline.feature.components.ProgressRing
@@ -64,6 +66,7 @@ import io.github.ezio4518.questline.feature.components.QuickAddBar
 import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.TaskRowState
+import io.github.ezio4518.questline.feature.components.UpNextChip
 import io.github.ezio4518.questline.feature.components.rememberSectionDrag
 import io.github.ezio4518.questline.feature.components.taskRows
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
@@ -109,6 +112,7 @@ fun PanelScreen(
     onAdd: (QuickAdd) -> Unit,
     onAction: (TaskAction) -> Unit,
     onAppOpen: () -> Unit,
+    onEventOpen: (EventLink) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     messageBar: @Composable () -> Unit = {}
@@ -130,7 +134,7 @@ fun PanelScreen(
             color = MaterialTheme.colorScheme.background
         ) {
             if (today != null) {
-                Day(today, onAction, onAppOpen) {
+                Day(today, onAction, onAppOpen, onEventOpen) {
                     messageBar()
                     QuickAddBar(
                         onClick = { onDraftChange(QuickAddInput()) },
@@ -200,6 +204,7 @@ private fun Day(
     today: TodayState,
     onAction: (TaskAction) -> Unit,
     onAppOpen: () -> Unit,
+    onEventOpen: (EventLink) -> Unit,
     bottom: @Composable ColumnScope.() -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -216,6 +221,7 @@ private fun Day(
             state = listState,
             contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s)
         ) {
+            calendar(today, onAppOpen, onEventOpen)
             if (tiers.all { it.tasks.isEmpty() } && today.mainTotal == 0) {
                 item(key = "empty") {
                     Text(
@@ -239,6 +245,18 @@ private fun Day(
         }
         bottom()
     }
+}
+
+/** Only the app can put a problem right, because the panel can't ask for a permission. */
+private fun LazyListScope.calendar(
+    today: TodayState,
+    onAppOpen: () -> Unit,
+    onEventOpen: (EventLink) -> Unit
+) {
+    today.calendarProblem?.let {
+        item(key = "calendar") { CalendarNotice(it, onClick = onAppOpen) }
+    }
+    today.upNext?.let { item(key = "up next") { UpNextChip(it, onEventOpen) } }
 }
 
 /** The day is won, so the next one can be looked at. */
