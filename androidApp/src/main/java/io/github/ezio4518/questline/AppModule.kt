@@ -20,6 +20,7 @@ import io.github.ezio4518.questline.core.notices.NoticeEngine
 import io.github.ezio4518.questline.core.notices.NoticeLogStore
 import io.github.ezio4518.questline.core.notices.NoticeReports
 import io.github.ezio4518.questline.core.notices.Notifier
+import io.github.ezio4518.questline.core.notices.PhoneOutlets
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.rituals.CatchUpViewModel
@@ -74,7 +75,8 @@ val appModule = module {
     single<AlarmClock> { SystemAlarm(androidContext()) }
     single<Notifier> { PhoneNotifier(androidContext(), get()) }
     single { NoticeReports(get(), get()) }
-    single { NoticeEngine(get(), get(), get(), get(), get(), get()) }
+    single { PhoneOutlets(get(), get()) }
+    single { NoticeEngine(get(), get(), get<CalendarFeed>().snapshots, get(), get(), get()) }
     single { MissedDays(get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get(), get<CalendarFeed>().snapshots) }

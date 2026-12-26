@@ -13,6 +13,7 @@ import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.AppSettings
 import io.github.ezio4518.questline.core.model.CalendarId
 import io.github.ezio4518.questline.core.model.CalendarSettings
+import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.HandleColor
 import io.github.ezio4518.questline.core.model.HandleSettings
 import io.github.ezio4518.questline.core.model.NoticeKind
@@ -64,7 +65,8 @@ private val CHANGED = AppSettings(
     calendar = CalendarSettings(
         isOn = true,
         chosen = setOf(CalendarId("me/family")),
-        isOffered = false
+        isOffered = false,
+        asked = setOf(EventId("7"))
     ),
     mutedNotices = setOf(NoticeKind.LOCK_IN, NoticeKind.WRAP_UP)
 )
@@ -136,7 +138,8 @@ class StoredSettingsRepositoryTest {
                 AppSettings(
                     rules = Settings(mainQuestCap = Settings.MAX_MAIN_QUEST_CAP),
                     panel = PanelSettings(handle = HandleSettings(position = 15)),
-                    mutedNotices = setOf(NoticeKind.LOCK_IN)
+                    // Off, because the file is from before there was such a kind.
+                    mutedNotices = setOf(NoticeKind.LOCK_IN, NoticeKind.EVENT_SOON)
                 ),
                 repository(store).settings.first()
             )

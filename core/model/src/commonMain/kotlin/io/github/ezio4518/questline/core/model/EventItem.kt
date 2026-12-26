@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
  * A read-only copy of an event in the user's calendar. It never becomes a [Task] by itself.
  *
  * @property id all the days of a repeating event share it.
+ * @property hasGuests whether anybody but the user is invited.
  * @property takesTime false when the user marked it as free time.
  */
 data class EventItem(
@@ -17,7 +18,8 @@ data class EventItem(
     val type: EventType,
     val response: EventResponse,
     val optional: Boolean = false,
-    val takesTime: Boolean = true
+    val takesTime: Boolean = true,
+    val hasGuests: Boolean = false
 )
 
 /** All that the phone's calendar app needs to open one day of an event. */

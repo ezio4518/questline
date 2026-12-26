@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.model.CalendarProblem
 import io.github.ezio4518.questline.core.model.CalendarSnapshot
+import io.github.ezio4518.questline.core.model.EventId
 import io.github.ezio4518.questline.core.model.problem
 import io.github.ezio4518.questline.core.rules.upcoming
 import io.github.ezio4518.questline.feature.components.MeetingState
@@ -42,7 +43,15 @@ class UpcomingViewModel(
             val meetings = days.associate { (date) ->
                 date to calendar.meetingsOn(date, now.zone).orEmpty()
             }
-            UpcomingState(now.today, days, meetings, calendar.problem)
+            UpcomingState(now.today, days, meetings.askOnce(), calendar.problem)
         }
             .asScreenState(viewModelScope, worker)
+}
+
+/** A repeating event is there on many days, and the question stands only at the first of them. */
+private fun Map<LocalDate, List<MeetingState>>.askOnce(): Map<LocalDate, List<MeetingState>> {
+    val asked = mutableSetOf<EventId>()
+    return mapValues { (_, meetings) ->
+        meetings.map { it.copy(asksForTask = it.asksForTask && asked.add(it.link.id)) }
+    }
 }

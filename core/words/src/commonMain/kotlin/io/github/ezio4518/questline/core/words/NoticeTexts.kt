@@ -11,6 +11,10 @@ object NoticeTexts {
     const val PANEL = "Edge panel stopped"
     const val PANEL_STOPPED = "Panel got switched off by your phone. Fix it?"
     const val FIX = "Fix"
+    const val EVENTS = "Before a meeting"
+    const val CALENDAR = "Calendar stopped"
+    const val CALENDAR_STOPPED = "Questline can't see your meetings any more."
+    const val RECONNECT = "Reconnect"
     const val SNOOZE = "Snooze 1h"
 
     const val ALLOWED = "Allowed"
@@ -28,6 +32,8 @@ object NoticeTexts {
         NoticeKind.LOCK_IN -> words.rituals.name(Ritual.LOCK_IN)
         NoticeKind.WRAP_UP -> words.rituals.name(Ritual.WRAP_UP)
         NoticeKind.FINAL_BOSS -> words.notices.finalBoss
+        NoticeKind.EVENT_SOON -> EVENTS
+        NoticeKind.CALENDAR_BROKEN -> CALENDAR
         NoticeKind.PANEL_STOPPED -> PANEL
     }
 
@@ -36,6 +42,8 @@ object NoticeTexts {
         NoticeKind.LOCK_IN -> "Half an hour after you wake up"
         NoticeKind.WRAP_UP -> "An hour before you sleep"
         NoticeKind.FINAL_BOSS -> "In the morning, when a task needs a decision"
+        NoticeKind.EVENT_SOON -> "10 minutes before it starts"
+        NoticeKind.CALENDAR_BROKEN -> "In the morning, when the app may not read it any more"
         NoticeKind.PANEL_STOPPED -> "Once a day at most"
     }
 

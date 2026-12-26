@@ -16,7 +16,9 @@ sealed interface CalendarSnapshot {
 
     data class Broken(val problem: CalendarProblem) : CalendarSnapshot
 
-    data class Connected(val events: List<EventItem>) : CalendarSnapshot
+    /** @property asked the same as in [CalendarSettings]. */
+    data class Connected(val events: List<EventItem>, val asked: Set<EventId> = emptySet()) :
+        CalendarSnapshot
 }
 
 /** Why a calendar that is on can't be shown. */

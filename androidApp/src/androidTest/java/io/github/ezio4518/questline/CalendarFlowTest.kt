@@ -1,6 +1,7 @@
 package io.github.ezio4518.questline
 
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -63,6 +64,18 @@ class CalendarFlowTest {
     }
 
     @Test
+    fun anEventThatSoundsLikeATaskBecomesOneAndAsksOnlyOnce() {
+        phone.add("Pay rent", inMinutes = 2 * DAY_MINUTES)
+        app.onNodeWithText("Upcoming").performClick()
+        app.waitForText("Turn into task?")
+
+        app.onNodeWithText("Turn into task?").performClick()
+        app.waitUntil(WAIT_MS) {
+            app.count("Pay rent") == 2 && app.count("Turn into task?") == 0
+        }
+    }
+
+    @Test
     fun turningTheCalendarOffTakesTheMeetingAway() {
         phone.add("Design review", inMinutes = 30)
         app.waitForText("Design review")
@@ -73,10 +86,13 @@ class CalendarFlowTest {
         app.onNodeWithText("Today").performClick()
 
         app.waitUntil(WAIT_MS) {
-            app.onAllNodes(hasText("Design review")).fetchSemanticsNodes().isEmpty()
+            app.count("Design review") == 0
         }
         app.waitForText("Submit visa form")
     }
+
+    private fun ComposeTestRule.count(text: String) =
+        onAllNodes(hasText(text)).fetchSemanticsNodes().size
 
     private companion object {
         const val WAIT_MS = 5_000L

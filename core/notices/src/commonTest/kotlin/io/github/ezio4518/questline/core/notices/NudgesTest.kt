@@ -33,7 +33,7 @@ class NudgesTest {
 
     private fun runEngine(test: suspend TestScope.() -> Unit) = runTest {
         quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock, settings = settings)
-        engine = testEngine(quests, settings, phone, tracked::add)
+        engine = testEngine(quests, settings, phone, onEvent = tracked::add)
         engine.startIn(backgroundScope)
         send(Command.OpenApp)
         test()

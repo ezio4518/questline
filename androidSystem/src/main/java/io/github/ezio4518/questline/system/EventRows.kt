@@ -27,23 +27,26 @@ internal val EVENT_COLUMNS = arrayOf(
     Instances.AVAILABILITY
 )
 
-/** @property guest the mail address, which is also the name of that user's own calendar. */
-internal data class OptionalGuest(val eventId: Long, val guest: String) {
+/** @property mail also the name of that user's own calendar. */
+internal data class Guest(val eventId: String, val mail: String, val isOptional: Boolean) {
     companion object {
-        val COLUMNS = arrayOf(Attendees.EVENT_ID, Attendees.ATTENDEE_EMAIL)
+        val COLUMNS =
+            arrayOf(Attendees.EVENT_ID, Attendees.ATTENDEE_EMAIL, Attendees.ATTENDEE_TYPE)
     }
 }
 
-internal fun Cursor.toOptionalGuest() =
-    OptionalGuest(number(Attendees.EVENT_ID), text(Attendees.ATTENDEE_EMAIL))
-
-/** The event with a note when the owner of its calendar is among the optional [guests]. */
-internal fun EventItem.markedOptional(guests: List<OptionalGuest>): EventItem = copy(
-    optional = guests.any {
-        it.eventId.toString() == id.value &&
-            calendarId.value.endsWith("/${it.guest}", ignoreCase = true)
-    }
+internal fun Cursor.toGuest() = Guest(
+    eventId = number(Attendees.EVENT_ID).toString(),
+    mail = text(Attendees.ATTENDEE_EMAIL),
+    isOptional = number(Attendees.ATTENDEE_TYPE) == Attendees.TYPE_OPTIONAL.toLong()
 )
+
+/** The [guests] of this event also list the user, who owns the calendar that it is in. */
+internal fun EventItem.with(guests: List<Guest>): EventItem {
+    val (user, others) =
+        guests.partition { calendarId.value.endsWith("/${it.mail}", ignoreCase = true) }
+    return copy(optional = user.any { it.isOptional }, hasGuests = others.isNotEmpty())
+}
 
 /** Null for an event that was called off. */
 internal fun Cursor.toEventItem(calendars: Map<Long, CalendarId>): EventItem? {

@@ -78,16 +78,16 @@ class CalendarOnPhone(
         val events = read(time, EVENT_COLUMNS, "${Instances.CALENDAR_ID} IN ($rowIds)") {
             it.toEventItem(calendars)
         }
-        val guests = events?.let(::optionalGuests)
-        return guests?.let { events.map { event -> event.markedOptional(it) } }
+        val guests = events?.let(::guestsOf)
+        return guests?.let { events.map { event -> event.with(it[event.id.value].orEmpty()) } }
     }
 
-    /** Android has no column for it on the event itself. */
-    private fun optionalGuests(events: List<EventItem>): List<OptionalGuest>? {
+    /** By the id of their event. */
+    private fun guestsOf(events: List<EventItem>): Map<String, List<Guest>>? {
         val ids = events.map { it.id.value }.distinct().joinToString()
-        val where = "${Attendees.EVENT_ID} IN ($ids) AND " +
-            "${Attendees.ATTENDEE_TYPE} = ${Attendees.TYPE_OPTIONAL}"
-        return read(Attendees.CONTENT_URI, OptionalGuest.COLUMNS, where) { it.toOptionalGuest() }
+        return read(Attendees.CONTENT_URI, Guest.COLUMNS, "${Attendees.EVENT_ID} IN ($ids)") {
+            it.toGuest()
+        }?.groupBy { it.eventId }
     }
 
     /** Null when Android refuses, which it can also do right after [mayReadCalendar] said yes. */

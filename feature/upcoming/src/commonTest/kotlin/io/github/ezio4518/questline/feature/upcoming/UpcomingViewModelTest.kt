@@ -21,6 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -63,17 +64,7 @@ class UpcomingViewModelTest {
     fun aMeetingIsUnderEveryDayItTouches() = runTest(main) {
         val clock = FakeClock(Instant.parse("2026-12-24T10:00:00Z"))
         val quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock)
-        val night = EventItem(
-            id = EventId("1"),
-            calendarId = CalendarId("me"),
-            title = "Night train",
-            time = EventTime.Timed(
-                Instant.parse("2026-12-25T22:00:00Z"),
-                Instant.parse("2026-12-26T06:00:00Z")
-            ),
-            type = EventType.DEFAULT,
-            response = EventResponse.ACCEPTED
-        )
+        val night = event("Night train", "2026-12-25T22:00:00Z", "2026-12-26T06:00:00Z")
         val calendar = flowOf(CalendarSnapshot.Connected(listOf(night)))
         val viewModel = UpcomingViewModel(quests, calendar, main)
         backgroundScope.launch { viewModel.state.collect() }
@@ -83,4 +74,34 @@ class UpcomingViewModelTest {
         val busy = meetings.filterValues { it.isNotEmpty() }.keys
         assertEquals(setOf(LocalDate(2026, 12, 25), LocalDate(2026, 12, 26)), busy)
     }
+
+    @Test
+    fun aRepeatingEventAsksOnlyOnItsFirstDay() = runTest(main) {
+        val clock = FakeClock(Instant.parse("2026-12-24T10:00:00Z"))
+        val quests = testQuests(InMemoryTaskRepository(), backgroundScope, clock)
+        val events = listOf(25, 26).map {
+            event("Call mum", "2026-12-${it}T10:00:00Z", "2026-12-${it}T11:00:00Z")
+        }
+        val calendar = MutableStateFlow(CalendarSnapshot.Connected(events))
+        val viewModel = UpcomingViewModel(quests, calendar, main)
+        backgroundScope.launch { viewModel.state.collect() }
+        runCurrent()
+
+        fun asking() = assertNotNull(viewModel.state.value).meetings.values.flatten()
+            .filter { it.asksForTask }.map { it.date }
+        assertEquals(listOf(LocalDate(2026, 12, 25)), asking())
+
+        calendar.value = CalendarSnapshot.Connected(events, asked = setOf(EventId("1")))
+        runCurrent()
+        assertEquals(emptyList(), asking())
+    }
+
+    private fun event(title: String, start: String, end: String) = EventItem(
+        id = EventId("1"),
+        calendarId = CalendarId("me"),
+        title = title,
+        time = EventTime.Timed(Instant.parse(start), Instant.parse(end)),
+        type = EventType.DEFAULT,
+        response = EventResponse.ACCEPTED
+    )
 }
