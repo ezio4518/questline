@@ -53,8 +53,8 @@ sealed interface CommandResult {
  * What the screens, the panel and notifications talk to. It adds the clock and new ids to the
  * rules, and tells everybody what happened.
  *
- * @param scope lives as long as the app. A change is saved to its end even when the screen that
- * asked for it is gone.
+ * @param scope lives as long as the app. A change is saved to its end, and everybody hears of it,
+ * even when the screen that asked for it is gone.
  */
 class Quests(
     private val repository: TaskRepository,
@@ -82,11 +82,11 @@ class Quests(
 
     /** Commands are carried out in the order in which they were sent. */
     suspend fun send(command: Command, surface: Surface = Surface.APP): CommandResult =
-        finish(surface) {
+        finish(surface, mutableResults::emit) {
             val settings = ruleSettings.first()
             val context = RuleContext(now(settings)) { Uuid.random().toString() }
             CommandResult.Saved(repository.run(command, settings, context), surface)
-        }.also { mutableResults.emit(it) }
+        }
 
     /** Takes [decision] back. It fits only a short time after it, as the 5 second Undo does. */
     suspend fun undo(decision: Decision, surface: Surface = Surface.APP): Boolean =
@@ -102,9 +102,10 @@ class Quests(
     // Undispatched, so that the place in the queue is taken before the caller goes on.
     private suspend fun finish(
         surface: Surface,
+        tell: suspend (CommandResult) -> Unit = {},
         change: suspend () -> CommandResult
     ): CommandResult = scope.async(start = CoroutineStart.UNDISPATCHED) {
-        oneAtATime.withLock { attempt(surface, change) }
+        oneAtATime.withLock { attempt(surface, change) }.also { tell(it) }
     }.await()
 
     // Room has no common exception type for all the ways in which saving can fail.
