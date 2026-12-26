@@ -3,6 +3,7 @@ package io.github.ezio4518.questline
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,5 +74,31 @@ class IntroFlowTest {
         app.waitForText("Behaviour")
         app.onNodeWithText("How Questline works").performScrollTo().performClick()
         app.waitForText("Start without an account")
+    }
+
+    @Test
+    fun everyPageCanBeReadAndHit() {
+        app.waitForText("Start without an account")
+        app.enableStrictChecks()
+        app.checkAccessibility()
+        tap("Start without an account")
+        val pages = listOf(
+            "What matters, on top",
+            "One swipe away",
+            "Nothing gets lost",
+            "Your day",
+            "What your phone should allow"
+        )
+        for (page in pages) {
+            app.waitForText(page)
+            app.checkAccessibility()
+            tap("Next")
+        }
+        app.waitForText("What's the one thing you need to do today?")
+        // Without a task the button is off, and a button that is off may be faint.
+        app.disableAccessibilityChecks()
+        app.onNode(hasSetTextAction()).performTextInput("Call the bank")
+        app.enableStrictChecks()
+        app.checkAccessibility()
     }
 }

@@ -18,12 +18,16 @@ import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 
 private val LOW = 480.dp
+private const val LARGEST_LABEL = 1.3f
 
 /**
  * The tabs below [content], or beside it on a phone held sideways, where the height is short.
@@ -91,5 +95,10 @@ private fun Rail(tab: Tab, onTabChange: (Tab) -> Unit) {
 
 @Composable
 private fun Label(tab: Tab) {
-    Text(QuestlineTheme.words.label(tab), overflow = TextOverflow.Ellipsis, maxLines = 1)
+    // A tab can't grow with the font of the phone, and half a name helps nobody.
+    val density = LocalDensity.current
+    val limited = Density(density.density, density.fontScale.coerceAtMost(LARGEST_LABEL))
+    CompositionLocalProvider(LocalDensity provides limited) {
+        Text(QuestlineTheme.words.label(tab), overflow = TextOverflow.Ellipsis, maxLines = 1)
+    }
 }
