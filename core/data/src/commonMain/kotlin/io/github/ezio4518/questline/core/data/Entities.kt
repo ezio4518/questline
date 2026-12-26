@@ -10,10 +10,17 @@ import io.github.ezio4518.questline.core.model.Tier
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // The tables, as in docs/db/erd.md. updatedAt and deletedAt are for the sync: a deleted row stays,
-// marked, so that the other phones can hear about it.
+// marked, so that the other phones can hear about it. updatedAt is when the user changed the row, and
+// not a rollover, or a phone that wakes up late would win over a decision on another one.
+//
+// The sync sends the first five as JSON. A new column needs a default there, because another phone
+// can have an older version of the app.
 
+@Serializable
 @Entity(
     tableName = "task",
     foreignKeys = [
@@ -27,7 +34,6 @@ import kotlinx.datetime.LocalTime
     indices = [
         Index("plannedDate", "tier", "rank", name = "idx_task_day_tier_rank"),
         Index("closedAt", name = "idx_task_closed"),
-        Index("updatedAt", name = "idx_task_updated"),
         Index("repeatOf", name = "idx_task_repeat_of")
     ]
 )
@@ -60,6 +66,7 @@ internal data class TaskEntity(
 
 internal enum class StoredStatus { OPEN, DONE, DROPPED }
 
+@Serializable
 @Entity(
     tableName = "push_event",
     foreignKeys = [
@@ -83,6 +90,7 @@ internal data class PushEventEntity(
     val deletedAt: Instant? = null
 )
 
+@Serializable
 @Entity(
     tableName = "checklist_item",
     foreignKeys = [
@@ -106,6 +114,7 @@ internal data class ChecklistItemEntity(
 )
 
 /** One row at most, so its key never changes. */
+@Serializable
 @Entity(tableName = "day_state")
 internal data class DayStateEntity(
     val lastRolloverDate: LocalDate?,
@@ -113,12 +122,29 @@ internal data class DayStateEntity(
     val lastSweepDate: LocalDate?,
     val lastLockInDate: LocalDate?,
     val lastWrapUpDate: LocalDate?,
-    @PrimaryKey val id: Int = 0
+    @Transient @PrimaryKey val id: Int = 0
 )
 
+@Serializable
 @Entity(tableName = "day_record")
 internal data class DayRecordEntity(
     @PrimaryKey val date: LocalDate,
     val mainTotal: Int,
     val mainDone: Int
+)
+
+/** What the server has of a row, so that a difference is a change of the user. */
+@Entity(tableName = "sync_base", primaryKeys = ["kind", "id"])
+internal data class SyncBaseEntity(val kind: String, val id: String, val body: String)
+
+/**
+ * How far the sync is. One row at most, so its key never changes.
+ *
+ * @property userId the account that `sync_base` belongs to.
+ */
+@Entity(tableName = "sync_state")
+internal data class SyncStateEntity(
+    val userId: String,
+    val revision: Long,
+    @PrimaryKey val id: Int = 0
 )

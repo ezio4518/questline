@@ -18,10 +18,16 @@ internal const val DATABASE_NAME = "questline.db"
         PushEventEntity::class,
         ChecklistItemEntity::class,
         DayStateEntity::class,
-        DayRecordEntity::class
+        DayRecordEntity::class,
+        SyncBaseEntity::class,
+        SyncStateEntity::class
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4)
+    ]
 )
 @ColumnTypeConverters(Converters::class)
 @ConstructedBy(QuestlineDatabaseConstructor::class)
@@ -29,6 +35,8 @@ internal abstract class QuestlineDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
     abstract fun dayDao(): DayDao
+
+    abstract fun syncDao(): SyncDao
 }
 
 // Room writes the actual objects, which the compiler can't see yet when it checks this file.

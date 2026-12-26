@@ -67,7 +67,7 @@ questline/
 │   ├── rules      # THE product: escalation, rollover, catch-up, streaks,
 │   │              # free-time calc, Main Quest cap, quick-add parser. Pure Kotlin, no deps.
 │   ├── data       # Room DB, DAOs, repositories, DataStore
-│   ├── sync       # SyncClient interface + Firestore impl, oplog, conflict rules
+│   ├── sync       # pull, merge by field, push; ports for the server and for the phone's rows
 │   ├── analytics  # events from what the rules decided, never with text; port for the vendor
 │   ├── logging    # Logger interface; androidApp binds the implementation
 │   ├── notices    # says what is due and sets the one alarm; ports for the phone
@@ -154,7 +154,10 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 
 - **Local-first**: Room is truth; UI never waits on network. Sync engine ships V1 (E8).
 - **Model**: works like a git push ([decision 17](adr/0017-sync.md)). The phone pulls, merges by field against the last synced row, and pushes. The server refuses a push from a phone that is behind. Deletes are tombstones; `PushEvent` log is append-only (push history must survive restore per §6 F11 AC).
-- **What syncs**: tasks, checklist, push events, settings. **What never syncs**: calendar events, and which calendars are shown.
+- **What syncs**: tasks, checklist, push events, closed days, settings. **What never syncs**: calendar events, which calendars are shown, whether the panel is on, and whether usage is shared. The text of a deleted task is removed from the server.
+- **What is a change**: a row that differs from `sync_base`, its last synced version. No clock and no list of changes is needed for that.
+- **Who wins when both phones changed one field**: the later change by the user. A rollover doesn't count as one, so a phone that wakes up late never takes a decision back. For settings, the server wins.
+- **A row that this app can't read** (from a newer version) stops the sync with "update the app". Nothing is lost on either side.
 - **Server schema** (`supabase/migrations`): `sync_row` holds one JSON body for each task, checklist item, push, day and the settings, `sync_head` counts the pushes of a user. Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
 - **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).

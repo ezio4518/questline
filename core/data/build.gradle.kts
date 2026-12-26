@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.questline.kmp.library)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
@@ -15,6 +16,7 @@ kotlin {
             api(project(":core:model"))
             api(project(":core:rules"))
             api(project(":core:logging"))
+            api(project(":core:sync"))
             api(libs.kotlinx.coroutines.core)
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
@@ -22,6 +24,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
+            implementation(project(":core:testing"))
         }
     }
 }
