@@ -50,6 +50,7 @@ internal class SyncedTable<T : Any>(
 
 internal const val TASK = "task"
 internal const val PUSH_EVENT = "push_event"
+internal const val DAY_STATE = "day_state"
 
 /** What decides about the place of a task. A rollover and the user can both change it. */
 internal val PLACE = setOf(
@@ -100,7 +101,7 @@ internal fun syncedTables(
             MergeRules(listOf(setOf("mainTotal", "mainDone")))
         ),
         SyncedTable(
-            "day_state",
+            DAY_STATE,
             DayStateEntity.serializer(),
             SyncedTable.Rows({
                 listOfNotNull(days.state())

@@ -37,6 +37,8 @@ internal abstract class QuestlineDatabase : RoomDatabase() {
     abstract fun dayDao(): DayDao
 
     abstract fun syncDao(): SyncDao
+
+    abstract fun eraseDao(): EraseDao
 }
 
 // Room writes the actual objects, which the compiler can't see yet when it checks this file.

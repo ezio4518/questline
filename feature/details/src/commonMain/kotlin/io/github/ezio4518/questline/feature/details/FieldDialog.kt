@@ -41,7 +41,10 @@ internal fun FieldDialog(
             title = DetailsTexts.NOTES,
             text = details.notes.orEmpty(),
             onSave = { notes -> onEdit { it.copy(notes = notes.ifEmpty { null }) } },
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            problem = { typed ->
+                DetailsTexts.NOTES_TOO_LONG.takeIf { typed.length > Task.MAX_NOTES_LENGTH }
+            }
         )
 
         Field.DUE -> DateDialog(

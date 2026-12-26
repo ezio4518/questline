@@ -162,6 +162,9 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 - **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
 - **When it syncs**: when the app opens (the day waits for it at most 3 seconds), 5 seconds after a change (`SoonSync`, waits for a network), and every 6 hours (`RegularSync`), so that reminders fit even when nobody opens the app.
 - **The login on the phone** (`account.xml`): in the app's own folder, not in the backup of the phone, and never in a log. The access token lasts an hour. `Account` renews it, one call at a time, because the server ends a login whose refresh token is used twice.
+- **Sign-in**: Google's own sheet (Credential Manager) gives a token, and Supabase checks it. Google gets the hash of a random number and Supabase the number itself, so a stolen token is no use alone.
+- **Sign-out** asks whether the tasks stay on this phone. They are removed only after a backup that worked. **Delete account** removes the login and all rows on the server, and the tasks on the phone stay.
+- **A new phone** goes on with the last day of the backup. The days since then are closed, and Catch-up comes as after a break.
 - **When the server ends the login**, the app says so and keeps all tasks. Without a network it stays signed in.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).

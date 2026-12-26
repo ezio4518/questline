@@ -1,8 +1,10 @@
 package io.github.ezio4518.questline.core.data
 
 import androidx.room3.Room
+import io.github.ezio4518.questline.core.model.DayRecord
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.ThemeMode
+import io.github.ezio4518.questline.core.model.Tier
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.NewTask
 import io.github.ezio4518.questline.core.rules.TaskDetails
@@ -62,8 +64,8 @@ class BackupTest {
         val backup = Backup(account, engine, quests, scope, clock)
         val changes = OwnChanges(storage.tasks, settings, storage.sync, backup)
 
-        suspend fun add(title: String): TaskId {
-            quests.send(Command.Add(NewTask(TaskDetails(title), TODAY)))
+        suspend fun add(title: String, tier: Tier = Tier.SIDE): TaskId {
+            quests.send(Command.Add(NewTask(TaskDetails(title), TODAY, tier)))
             return tasks().first { it.title == title }.id
         }
 
@@ -143,6 +145,51 @@ class BackupTest {
         assertTrue(phone.backup.sync() is SyncOutcome.Done)
         assertEquals(1, server.rows.keys.count { it.kind == TASK })
         assertEquals(false, phone.state().isRunning)
+    }
+
+    @Test
+    fun aNewPhoneGoesOnWhereTheOldOneStopped() = runTest {
+        val (old, new) = Phone(backgroundScope) to Phone(backgroundScope)
+        old.quests.send(Command.OpenApp)
+        old.quests.send(Command.Complete(old.add("Visa", Tier.MAIN)))
+        old.add("Gym")
+        old.backup.sync()
+        new.clock.instant += 3.days
+        new.quests.send(Command.OpenApp)
+
+        new.backup.sync()
+        new.quests.send(Command.OpenApp)
+
+        val state = new.storage.tasks.state.first()
+        assertEquals(TODAY + DatePeriod(days = 3), state.day.lastRolloverDate)
+        assertEquals(listOf(DayRecord(TODAY, mainTotal = 1, mainDone = 1)), state.records)
+        assertEquals(
+            TODAY + DatePeriod(days = 3),
+            new.tasks().single {
+                it.title == "Gym"
+            }.plannedDate
+        )
+    }
+
+    @Test
+    fun anErasedPhoneIsEmptyAndTheBackupIsNot() = runTest {
+        val phone = Phone(backgroundScope)
+        val id = phone.add("Visa")
+        phone.quests.send(Command.AddItem(id, "Photos"))
+        phone.quests.send(Command.Push(id, confirmed = true))
+        phone.quests.send(Command.OpenApp)
+        phone.backup.sync()
+        val saved = server.rows
+
+        phone.storage.erase()
+
+        assertEquals(emptyList(), phone.tasks())
+        assertEquals(saved, server.rows)
+        phone.quests.send(Command.OpenApp)
+        phone.backup.sync()
+        assertEquals("Visa", phone.tasks().single().title)
+        assertEquals(1, phone.quests.pushHistory(id).first().size)
+        assertEquals(saved.keys, server.rows.keys)
     }
 
     // The database works on real threads, which the virtual time of runTest doesn't wait for.

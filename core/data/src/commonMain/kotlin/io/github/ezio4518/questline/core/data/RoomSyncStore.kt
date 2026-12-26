@@ -43,8 +43,13 @@ internal class RoomSyncStore(
         if (pulled.keys.any { kind -> tables.none { it.kind == kind } }) appIsTooOld()
 
         val bases = bases()
+        // A new phone opened its first day today. The days since the last one of the backup would
+        // stay without a record.
+        val isNewPhone = bases.isEmpty() && database.dayDao().records().isEmpty()
         for (table in tables) {
-            val mine = if (table.kind in pulled) table.bodies() else emptyMap()
+            val takesTheirs = isNewPhone && table.kind == DAY_STATE
+            val mine =
+                if (table.kind in pulled && !takesTheirs) table.bodies() else emptyMap()
             for (row in pulled[table.kind].orEmpty()) {
                 val base = bases[row.key] ?: table.firstBase
                 val saved = table.save(base, mine[row.key.id]?.over(base), row.body)

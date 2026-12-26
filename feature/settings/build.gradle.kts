@@ -14,6 +14,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))
+            implementation(libs.ktor.client.mock)
         }
     }
 }

@@ -43,6 +43,7 @@ import io.github.ezio4518.questline.feature.rituals.LockInRoute
 import io.github.ezio4518.questline.feature.rituals.MissedDays
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.rituals.WrapUpRoute
+import io.github.ezio4518.questline.feature.settings.GoogleLogin
 import io.github.ezio4518.questline.feature.settings.SettingsRoute
 import io.github.ezio4518.questline.feature.today.TodayRoute
 import io.github.ezio4518.questline.feature.upcoming.UpcomingRoute
@@ -72,6 +73,7 @@ private sealed interface Screen {
 @Composable
 fun QuestlineShell(
     calendar: CalendarActions,
+    google: GoogleLogin,
     modifier: Modifier = Modifier,
     panelProblem: PanelProblem? = null,
     offer: Offer? = null,
@@ -98,6 +100,7 @@ fun QuestlineShell(
             screen = screen,
             banner = bannersAbove(banners, offer, onOfferAnswer),
             calendar = calendar,
+            google = google,
             meetings = meetings,
             onAction = prompts::act,
             onTaskClose = prompts::closeTask,
@@ -144,6 +147,7 @@ private fun ScreenContent(
     screen: Screen,
     banner: (@Composable () -> Unit)?,
     calendar: CalendarActions,
+    google: GoogleLogin,
     meetings: MeetingActions,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
@@ -190,7 +194,14 @@ private fun ScreenContent(
 
         Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
         Tab.SETTINGS ->
-            SettingsRoute(koinViewModel(), calendar::connect, calendar::fix, messageBar)
+            SettingsRoute(
+                viewModel = koinViewModel(),
+                accountViewModel = koinViewModel(),
+                google = google,
+                onCalendarConnect = calendar::connect,
+                onCalendarFix = calendar::fix,
+                messageBar = messageBar
+            )
     }
 }
 
