@@ -78,3 +78,30 @@ jobs:
           path: feature/*/src/androidHostTest/snapshots
           retention-days: 7
           if-no-files-found: error
+
+  # The tables on the server and who may read them, on the Postgres version that Supabase runs.
+  database:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the migrations
+        run: supabase/tests/run.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres

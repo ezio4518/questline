@@ -1,6 +1,6 @@
 # Data model, version 1
 
-The entities in `core/model`, as tables in Room (`core/data`) and, from Stage 8, in Supabase. Where this differs from the draft schema in `docs/ENGINEERING.md` section 2, this file is newer. The differences are listed at the end.
+The entities in `core/model`, as tables in Room (`core/data`). In Supabase each row is one JSON body in `sync_row` ([decision 17](../adr/0017-sync.md)). Where this differs from the draft schema in `docs/ENGINEERING.md` section 2, this file is newer. The differences are listed at the end.
 
 ```mermaid
 erDiagram

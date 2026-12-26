@@ -153,9 +153,9 @@ Pure functions, no clock/DB access (both injected): `rollover(tasks, now, bounda
 ## 5. Sync & auth
 
 - **Local-first**: Room is truth; UI never waits on network. Sync engine ships V1 (E8).
-- **Model**: per-field LWW using `updatedAt` (client clock + server timestamp sanity check); deletes are tombstones; `PushEvent` log is append-only (merges trivially, and push history must survive restore per §6 F11 AC).
+- **Model**: works like a git push ([decision 17](adr/0017-sync.md)). The phone pulls, merges by field against the last synced row, and pushes. The server refuses a push from a phone that is behind. Deletes are tombstones; `PushEvent` log is append-only (push history must survive restore per §6 F11 AC).
 - **What syncs**: tasks, checklist, push events, settings. **What never syncs**: calendar events, and which calendars are shown.
-- **Server schema**: Postgres tables mirroring the Room schema (tasks, checklist, push_events, settings) + Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
+- **Server schema** (`supabase/migrations`): `sync_row` holds one JSON body for each task, checklist item, push, day and the settings, `sync_head` counts the pushes of a user. Row Level Security `user_id = auth.uid()` so each user can only ever read/write their own rows — enforced by the DB itself, not app code.
 - **Auth**: Credential Manager (Android) → Supabase Auth Google provider. V1.5 adds Apple provider + account linking. Calendar scope is a *separate* incremental OAuth consent at the connect step (spec §6 F1), tokens in Android Keystore-backed storage.
 - **Free-tier keep-alive**: GitHub Actions daily cron pings the project until real traffic exists (Supabase free projects pause after ~7 idle days; local app keeps working — only sync fails while paused).
 - Delete account: Supabase purge (cascade delete by user_id) + local wipe + sign-out, typed confirmation (spec §6 F11).
