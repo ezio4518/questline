@@ -58,7 +58,7 @@ class SyncTest {
         val database = Room.inMemoryDatabaseBuilder<QuestlineDatabase>().open()
         val repository = RoomTaskRepository(database)
         val store = RoomSyncStore(database, settings)
-        val engine = SyncEngine(server, store, logger)
+        val engine = SyncEngine({ server }, store, logger)
 
         init {
             phones += this

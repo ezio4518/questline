@@ -3,7 +3,7 @@ package io.github.ezio4518.questline.core.data
 import androidx.room3.Room
 
 /** Call it once for the whole app. Two open copies wouldn't tell each other about changes. */
-fun openTaskRepository(): TaskRepository {
+fun openStorage(settings: SettingsRepository): Storage {
     val builder = Room.databaseBuilder<QuestlineDatabase>("${appFolder()}/$DATABASE_NAME")
-    return RoomTaskRepository(builder.open())
+    return Storage(builder.open(), settings)
 }

@@ -37,7 +37,7 @@ import kotlinx.datetime.TimeZone
 data class Snapshot(val state: State, val now: Now)
 
 /** Who sent a command. */
-enum class Surface { APP, PANEL, SHARE, NOTIFICATION }
+enum class Surface { APP, PANEL, SHARE, NOTIFICATION, SYNC }
 
 /** How a command ended. Everybody who cares hears of it through [Quests.results]. */
 sealed interface CommandResult {

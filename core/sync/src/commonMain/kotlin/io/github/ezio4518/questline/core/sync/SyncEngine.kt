@@ -14,9 +14,13 @@ sealed interface SyncOutcome {
     data class Failed(val problem: SyncProblem) : SyncOutcome
 }
 
-/** Pull, merge, push, and again from the start when another phone was faster. */
+/**
+ * Pull, merge, push, and again from the start when another phone was faster.
+ *
+ * @param clientOf the server for one user, so that a sync never goes on in the account of another.
+ */
 class SyncEngine(
-    private val client: SyncClient,
+    private val clientOf: (userId: String) -> SyncClient,
     private val store: SyncStore,
     private val logger: Logger
 ) {
@@ -26,11 +30,11 @@ class SyncEngine(
     @Suppress("TooGenericExceptionCaught")
     suspend fun sync(userId: String): SyncOutcome = oneAtATime.withLock {
         try {
-            sync(store.begin(userId))
+            sync(clientOf(userId), store.begin(userId))
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncException) {
-            if (e.problem != SyncProblem.OFFLINE) logger.error(SyncEvent.SYNC_FAILED, e)
+            if (e.problem !in EXPECTED) logger.error(SyncEvent.SYNC_FAILED, e)
             SyncOutcome.Failed(e.problem)
         } catch (e: Exception) {
             logger.error(SyncEvent.SYNC_FAILED, e)
@@ -38,7 +42,7 @@ class SyncEngine(
         }
     }
 
-    private suspend fun sync(start: Long): SyncOutcome {
+    private suspend fun sync(client: SyncClient, start: Long): SyncOutcome {
         var known = start
         var received = 0
         var sent = 0
@@ -54,7 +58,7 @@ class SyncEngine(
                 known = 0
             }
             val changes = store.changes()
-            val pushed = push(known, changes)
+            val pushed = push(client, known, changes)
             sent += pushed.sent
             known = pushed.revision
             if (pushed.sent == changes.size) return SyncOutcome.Done(received, sent)
@@ -62,7 +66,7 @@ class SyncEngine(
         throw SyncException(SyncProblem.OTHER)
     }
 
-    private suspend fun push(start: Long, changes: List<SyncRow>): Pushed {
+    private suspend fun push(client: SyncClient, start: Long, changes: List<SyncRow>): Pushed {
         var pushed = Pushed(start, 0)
         for (rows in changes.chunked(SyncClient.MAX_ROWS)) {
             val revision = client.push(pushed.revision, rows) ?: break
@@ -76,5 +80,8 @@ class SyncEngine(
 
     private companion object {
         const val MAX_TRIES = 5
+
+        /** The user sees them, and nobody can repair them in the code. */
+        val EXPECTED = setOf(SyncProblem.OFFLINE, SyncProblem.SIGNED_OUT)
     }
 }

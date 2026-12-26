@@ -5,14 +5,17 @@ import android.os.Build
 import io.github.ezio4518.questline.core.analytics.Analytics
 import io.github.ezio4518.questline.core.analytics.AnalyticsTracker
 import io.github.ezio4518.questline.core.analytics.PermissionAnswers
+import io.github.ezio4518.questline.core.data.Backup
 import io.github.ezio4518.questline.core.data.CalendarFeed
 import io.github.ezio4518.questline.core.data.NoticeCare
+import io.github.ezio4518.questline.core.data.OwnChanges
 import io.github.ezio4518.questline.core.data.PanelCare
 import io.github.ezio4518.questline.core.data.PhoneCalendar
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.data.Storage
 import io.github.ezio4518.questline.core.data.Surface
 import io.github.ezio4518.questline.core.data.openSettingsRepository
-import io.github.ezio4518.questline.core.data.openTaskRepository
+import io.github.ezio4518.questline.core.data.openStorage
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.notices.AlarmClock
@@ -21,6 +24,11 @@ import io.github.ezio4518.questline.core.notices.NoticeLogStore
 import io.github.ezio4518.questline.core.notices.NoticeReports
 import io.github.ezio4518.questline.core.notices.Notifier
 import io.github.ezio4518.questline.core.notices.PhoneOutlets
+import io.github.ezio4518.questline.core.sync.Account
+import io.github.ezio4518.questline.core.sync.SessionStore
+import io.github.ezio4518.questline.core.sync.Supabase
+import io.github.ezio4518.questline.core.sync.SupabaseSyncClient
+import io.github.ezio4518.questline.core.sync.SyncEngine
 import io.github.ezio4518.questline.feature.details.DetailsViewModel
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.rituals.CatchUpViewModel
@@ -43,6 +51,7 @@ import io.github.ezio4518.questline.system.NoticeCareOnPhone
 import io.github.ezio4518.questline.system.NoticeLinks
 import io.github.ezio4518.questline.system.PhoneNotifier
 import io.github.ezio4518.questline.system.StoredNoticeLog
+import io.github.ezio4518.questline.system.StoredSession
 import io.github.ezio4518.questline.system.SystemAlarm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,9 +68,17 @@ val appModule = module {
         CrashReports.of(androidContext())?.loggerAbove(logcat) ?: logcat
     }
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
-    single { openTaskRepository(androidContext()) }
     single { openSettingsRepository(androidContext(), get()) }
+    single { openStorage(androidContext(), get()) }
+    single { get<Storage>().tasks }
+    single { get<Storage>().sync }
     single { Quests(get(), get(), get(), get()) }
+    single { Supabase(server) }
+    single<SessionStore> { StoredSession(androidContext()) }
+    single { Account(get(), get()) }
+    single { SyncEngine({ user -> SupabaseSyncClient(get(), get(), user) }, get(), get()) }
+    single { Backup(get(), get(), get(), get()) }
+    single { OwnChanges(get(), get(), get(), get()) }
     single<PhoneCalendar> { CalendarOnPhone(androidContext()) }
     single { CalendarFeed(get(), get(), get()) }
     single { analytics(androidContext()) }

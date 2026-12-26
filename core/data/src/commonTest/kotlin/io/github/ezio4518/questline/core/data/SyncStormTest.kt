@@ -39,7 +39,7 @@ class SyncStormTest {
         val repository = RoomTaskRepository(database)
         val store = RoomSyncStore(database, settings)
         val logger = RecordingLogger()
-        val engine = SyncEngine(server, store, logger)
+        val engine = SyncEngine({ server }, store, logger)
 
         suspend fun everything(): Set<Any> = syncedTables(database, settings)
             .flatMap { table -> table.bodies().map { (id, body) -> Triple(table.kind, id, body) } }

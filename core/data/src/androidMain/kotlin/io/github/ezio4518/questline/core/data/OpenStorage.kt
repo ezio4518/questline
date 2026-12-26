@@ -4,7 +4,11 @@ import android.content.Context
 import androidx.room3.Room
 
 /** Call it once for the whole app. Two open copies wouldn't tell each other about changes. */
-fun openTaskRepository(context: Context, fileName: String = DATABASE_NAME): TaskRepository {
+fun openStorage(
+    context: Context,
+    settings: SettingsRepository,
+    fileName: String = DATABASE_NAME
+): Storage {
     val builder = Room.databaseBuilder<QuestlineDatabase>(context.applicationContext, fileName)
-    return RoomTaskRepository(builder.open())
+    return Storage(builder.open(), settings)
 }
