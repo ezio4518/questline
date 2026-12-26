@@ -1,6 +1,24 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+
 plugins {
     alias(libs.plugins.questline.android.application)
     alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.firebase.crashlytics) apply false
+}
+
+// The file is not in the repository. Without it, both plugins would stop the build.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+
+    // Firebase needs the mapping to read a crash of the release app. Only a build for a phone
+    // sends it: ./gradlew assembleRelease -PsendMapping
+    android.buildTypes.named("release") {
+        configure<CrashlyticsExtension> {
+            mappingFileUploadEnabled = providers.gradleProperty("sendMapping").isPresent
+        }
+    }
 }
 
 android {
@@ -60,6 +78,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.koin.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
     // Puts the baseline profile in place on phones that don't get it from Google Play.
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":benchmark"))
