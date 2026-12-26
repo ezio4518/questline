@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private val rituals: OpenRitual by viewModel()
 
     private lateinit var calendar: CalendarAccess
+    private lateinit var export: ExportAccess
     private var knowsUser by mutableStateOf(false)
     private val google by lazy { GoogleAccess(this, logger) }
 
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         calendar = CalendarAccess(this, get(), settingsRepository, answers)
+        export = ExportAccess(this, get(), quests, get(), logger)
         logger.debug(Event.ACTIVITY_CREATED) {
             put(Field.RESTORED, savedInstanceState != null)
         }
@@ -123,6 +125,7 @@ class MainActivity : ComponentActivity() {
                     QuestlineShell(
                         calendar = calendar,
                         google = google,
+                        onExport = export::export,
                         showsIntro = it.intro == Intro.OPEN,
                         panelProblem = health.problem(it.panel),
                         offer = it.offer,

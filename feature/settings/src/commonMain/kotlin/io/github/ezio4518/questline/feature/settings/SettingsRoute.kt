@@ -16,6 +16,7 @@ fun SettingsRoute(
     google: GoogleLogin,
     onCalendarConnect: () -> Unit,
     onCalendarFix: (CalendarProblem) -> Unit,
+    onExport: (ExportFormat) -> Unit,
     messageBar: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,6 +47,7 @@ fun SettingsRoute(
             modifier = modifier,
             account = account ?: AccountState(),
             accountActions = accountActions,
+            onExport = onExport,
             messageBar = messageBar
         )
     }

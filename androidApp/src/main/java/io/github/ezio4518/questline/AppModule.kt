@@ -75,6 +75,7 @@ val appModule = module {
     single { openStorage(androidContext(), get()) }
     single { get<Storage>().tasks }
     single { get<Storage>().sync }
+    single { ExportSource(get(), get()) }
     single { Quests(get(), get(), get(), get()) }
     single { Supabase(server) }
     single<SessionStore> { StoredSession(androidContext()) }
