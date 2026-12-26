@@ -23,14 +23,16 @@ internal fun complete(task: Task, state: State, context: RuleContext): List<Effe
     }.orEmpty()
     val changes = listOf(done) + repeated
 
-    val score = state.after(changes).tasks.dayRecord(today, context.now)
+    val tasks = state.after(changes).tasks
+    val score = tasks.dayRecord(today, context.now)
     val sweeps = task.tier == Tier.MAIN && task.plannedDate == today && score.isCleanSweep
     val celebrateSweep = if (sweeps && state.day.lastSweepDate != today) {
         listOf(SaveDay(state.day.copy(lastSweepDate = today)), CelebrateCleanSweep(score.mainTotal))
     } else {
         emptyList()
     }
-    return changes + CelebrateDone(task.id, outcome) + celebrateSweep
+    val doneToday = tasks.doneToday(context.now).size
+    return changes + CelebrateDone(task.id, outcome, doneToday) + celebrateSweep
 }
 
 /** A finished repeating task leaves a fresh one on its next day. */

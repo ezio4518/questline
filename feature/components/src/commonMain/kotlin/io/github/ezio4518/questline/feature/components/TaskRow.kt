@@ -19,10 +19,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,20 +65,26 @@ fun TaskRow(
     moves: List<TaskAction.Move> = emptyList()
 ) {
     val signals = QuestlineTheme.signals
+    val cheers = LocalCheers.current
+    val checkbox = remember { CheckboxSpot() }
+    val act = { action: TaskAction ->
+        if (action is TaskAction.ChangeDone && action.done) cheers?.origin = checkbox.center
+        onAction(action)
+    }
     val right = task.swipeRight
     val left = task.swipeLeft
     SwipeRow(
         toRight = right?.let {
             val icon =
                 if (it is TaskAction.PlanToday) QuestlineIcons.Forward else QuestlineIcons.Check
-            SwipeSide(icon, signals.done, signals.doneContainer) { onAction(it) }
+            SwipeSide(icon, signals.done, signals.doneContainer) { act(it) }
         },
         toLeft = left?.let {
-            SwipeSide(QuestlineIcons.Forward, signals.push, signals.pushContainer) { onAction(it) }
+            SwipeSide(QuestlineIcons.Forward, signals.push, signals.pushContainer) { act(it) }
         },
         modifier = modifier
     ) {
-        RowSurface(task, onAction, drag, moves)
+        RowSurface(task, act, checkbox, drag, moves)
     }
 }
 
@@ -82,6 +92,7 @@ fun TaskRow(
 private fun RowSurface(
     task: TaskRowState,
     onAction: (TaskAction) -> Unit,
+    checkbox: CheckboxSpot,
     drag: RowDrag?,
     moves: List<TaskAction.Move>
 ) {
@@ -122,7 +133,8 @@ private fun RowSurface(
             DoneCheckbox(
                 done = task.isDone,
                 outline = if (isMain) colors.primary else colors.outline,
-                onDoneChange = { changeDone() }
+                onDoneChange = { changeDone() },
+                modifier = Modifier.onGloballyPositioned { checkbox.coordinates = it }
             )
             Column(
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.s),
@@ -143,12 +155,27 @@ private fun RowSurface(
     }
 }
 
+/** Asked only at the moment of a tick, so a row that moves costs nothing more. */
+private class CheckboxSpot {
+    var coordinates: LayoutCoordinates? = null
+
+    val center: Offset?
+        get() = coordinates?.takeIf { it.isAttached }?.let {
+            it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f))
+        }
+}
+
 /** A circle of 26 dp that answers to a finger on 48 dp. The row around it speaks for it. */
 @Composable
-private fun DoneCheckbox(done: Boolean, outline: Color, onDoneChange: (Boolean) -> Unit) {
+private fun DoneCheckbox(
+    done: Boolean,
+    outline: Color,
+    onDoneChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val signals = QuestlineTheme.signals
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
             .clearAndSetSemantics {}

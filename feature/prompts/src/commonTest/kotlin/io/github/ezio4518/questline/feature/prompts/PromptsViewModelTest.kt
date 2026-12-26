@@ -3,6 +3,7 @@ package io.github.ezio4518.questline.feature.prompts
 import androidx.lifecycle.SavedStateHandle
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Surface
+import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.Rank
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
@@ -16,6 +17,7 @@ import io.github.ezio4518.questline.core.testing.FakeClock
 import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
 import io.github.ezio4518.questline.core.testing.testQuests
 import io.github.ezio4518.questline.core.words.GenZWords
+import io.github.ezio4518.questline.feature.components.Cheer
 import io.github.ezio4518.questline.feature.components.TaskAction
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -28,6 +30,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -292,5 +295,35 @@ class PromptsViewModelTest {
         viewModel.forget(old)
 
         assertEquals("Copied", text)
+    }
+
+    @Test
+    fun aFinishedTaskIsCelebratedByItsName() = runTest(main) {
+        start(gym.copy(tier = Tier.MAIN))
+        val cheers = mutableListOf<Cheer>()
+        backgroundScope.launch { viewModel.cheers.toList(cheers) }
+        runCurrent()
+
+        act(TaskAction.ChangeDone(ID, done = true))
+
+        assertEquals(listOf(Cheer(Outcome.ON_TIME, isSweep = true)), cheers)
+        assertEquals("First W of the day ✨", text)
+        assertEquals("Gym", viewModel.message.value?.finished)
+
+        act(TaskAction.ChangeDone(ID, done = false))
+        assertEquals(1, cheers.size)
+    }
+
+    @Test
+    fun whatAnotherSurfaceFinishedIsNotCelebratedHere() = runTest(main) {
+        start(gym)
+        val cheers = mutableListOf<Cheer>()
+        backgroundScope.launch { viewModel.cheers.toList(cheers) }
+        runCurrent()
+
+        quests.send(Command.Complete(ID), Surface.PANEL)
+        runCurrent()
+
+        assertEquals(emptyList(), cheers)
     }
 }

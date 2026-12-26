@@ -20,6 +20,9 @@ interface Words {
 
     fun outcome(outcome: Outcome): String
 
+    /** Said when a task is finished. It is number [count] of the day. */
+    fun win(outcome: Outcome, count: Int): String
+
     fun greeting(name: String?): String
 
     fun mainDone(done: Int, total: Int): String

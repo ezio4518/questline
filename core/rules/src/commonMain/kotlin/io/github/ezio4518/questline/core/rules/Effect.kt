@@ -43,7 +43,8 @@ data class AskToConfirmPush(val id: TaskId) : Effect.Show
 /** The sheet that stays until the user picks one of the four choices. */
 data class AskFinalBoss(val id: TaskId) : Effect.Show
 
-data class CelebrateDone(val id: TaskId, val outcome: Outcome) : Effect.Show
+/** @property doneToday how many tasks of the day are done now, this one included. */
+data class CelebrateDone(val id: TaskId, val outcome: Outcome, val doneToday: Int) : Effect.Show
 
 data class CelebrateCleanSweep(val mainCount: Int) : Effect.Show
 

@@ -46,7 +46,7 @@ class DecideTest {
             val state = state(task("a").copy(dueDate = due))
             val effects = decide(state, Command.Complete(a), context())
 
-            assertTrue(CelebrateDone(a, expected) in effects, "due $due")
+            assertTrue(CelebrateDone(a, expected, doneToday = 1) in effects, "due $due")
             assertEquals(
                 TaskStatus.Done(context().now.instant, expected),
                 state.after(effects).task("a").status

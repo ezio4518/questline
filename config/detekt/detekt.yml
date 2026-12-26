@@ -9,9 +9,10 @@ complexity:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/androidHostTest/**']
 
 Compose:
-  # The theme and the wording mode, which every component below the root needs.
+  # The theme and the wording mode, which every component below the root needs, and where a tick
+  # tells the celebration to start.
   CompositionLocalAllowlist:
-    allowedCompositionLocals: LocalSignalColors,LocalWords
+    allowedCompositionLocals: LocalSignalColors,LocalWords,LocalCheers
   # Asking for the keyboard has to wait until the text field is on the screen.
   UnnecessaryLaunchedEffect:
     allowedCallReceiverTypes: ['androidx.compose.ui.focus.FocusRequester']

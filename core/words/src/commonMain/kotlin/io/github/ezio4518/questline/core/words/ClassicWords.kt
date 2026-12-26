@@ -23,6 +23,9 @@ object ClassicWords : Words {
         Outcome.LATE -> "Done late"
     }
 
+    override fun win(outcome: Outcome, count: Int): String =
+        if (outcome == Outcome.ON_TIME) "Done · $count today" else outcome(outcome)
+
     override fun greeting(name: String?): String = if (name == null) "Today" else "Hello, $name"
 
     override fun mainDone(done: Int, total: Int): String =

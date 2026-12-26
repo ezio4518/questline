@@ -3,6 +3,8 @@ package io.github.ezio4518.questline.core.words
 import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.Tier
 
+private const val HAT_TRICK = 3
+
 /** The default wording. The texts come from the copy deck in the product spec, section 8. */
 object GenZWords : Words {
     override fun tier(tier: Tier): String = when (tier) {
@@ -21,6 +23,14 @@ object GenZWords : Words {
         Outcome.EARLY -> "Ate that 🔥"
         Outcome.ON_TIME -> "W"
         Outcome.LATE -> "Late but it counts"
+    }
+
+    override fun win(outcome: Outcome, count: Int): String = when {
+        outcome != Outcome.ON_TIME -> outcome(outcome)
+        count == 1 -> "First W of the day ✨"
+        count == 2 -> "Back to back W's 💪"
+        count == HAT_TRICK -> "Hat-trick 🎩"
+        else -> "$count W's today 🏆"
     }
 
     override fun greeting(name: String?): String = if (name == null) "lock in" else "lock in, $name"

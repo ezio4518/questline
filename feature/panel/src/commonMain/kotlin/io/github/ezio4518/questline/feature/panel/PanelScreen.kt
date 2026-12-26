@@ -75,6 +75,7 @@ import io.github.ezio4518.questline.feature.components.tierList
 import io.github.ezio4518.questline.feature.prompts.Prompt
 import io.github.ezio4518.questline.feature.prompts.PromptAnswer
 import io.github.ezio4518.questline.feature.today.TodayState
+import io.github.ezio4518.questline.feature.today.doneToday
 import kotlin.math.roundToInt
 
 private const val PART_OF_THE_WINDOW = 0.85f
@@ -214,6 +215,7 @@ private fun Day(
         true
     }
     var showsTomorrow by remember(today.date) { mutableStateOf(false) }
+    var showsDone by remember(today.date) { mutableStateOf(true) }
     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
         Header(today, onAppOpen)
         LazyColumn(
@@ -242,6 +244,7 @@ private fun Day(
                     tomorrow(today.tomorrow, showsTomorrow, { showsTomorrow = it }, onAction)
                 }
             }
+            doneToday(today.done, showsDone, { showsDone = !showsDone }, onAction)
         }
         bottom()
     }

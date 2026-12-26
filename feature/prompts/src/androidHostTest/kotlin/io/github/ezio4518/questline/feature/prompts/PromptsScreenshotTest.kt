@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.ide.common.rendering.api.SessionParams
+import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.ClassicWords
 import io.github.ezio4518.questline.core.words.GenZWords
@@ -30,6 +31,7 @@ class PromptsScreenshotTest {
                     FinalBossContent(FINAL_BOSS, onChoice = {})
                     ConfirmPushContent("Finish Q4 planning doc", onPush = {}, onKeep = {})
                     MessageBar(PUSHED, onUndo = {}, onTimeUp = {})
+                    MessageBar(FINISHED, onUndo = {}, onTimeUp = {})
                 }
             }
         }
@@ -60,6 +62,8 @@ class PromptsScreenshotTest {
             since = LocalDate(2026, 12, 21),
             today = LocalDate(2026, 12, 24)
         )
+        val FINISHED =
+            Message(undo = null, finished = "Submit visa form") { it.win(Outcome.ON_TIME, 1) }
         val PUSHED = Message(undo = null) { it.wasPushed(count = 2, isPromoted = true) }
     }
 }

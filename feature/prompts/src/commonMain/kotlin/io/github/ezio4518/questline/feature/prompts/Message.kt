@@ -5,6 +5,7 @@ import io.github.ezio4518.questline.core.data.Decision
 import io.github.ezio4518.questline.core.model.Task
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.rules.CelebrateCleanSweep
 import io.github.ezio4518.questline.core.rules.CelebrateDone
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.Effect
@@ -17,15 +18,17 @@ import io.github.ezio4518.questline.core.words.movedTo
 import io.github.ezio4518.questline.core.words.refusal
 import io.github.ezio4518.questline.core.words.wasPushed
 import io.github.ezio4518.questline.core.words.wasSentToVault
+import io.github.ezio4518.questline.feature.components.Cheer
 import kotlinx.datetime.LocalDate
 
 /**
  * One line at the bottom of the screen.
  *
  * @property undo what the Undo button takes back, or null without one.
+ * @property finished the title of the task when this celebrates one, or null.
  */
 @Immutable
-class Message(val undo: Decision?, val text: (Words) -> String)
+class Message(val undo: Decision?, val finished: String? = null, val text: (Words) -> String)
 
 /** What to say about a decision. Null when the screen shows it already, or nothing changed. */
 internal fun Decision.message(): Message? {
@@ -33,15 +36,26 @@ internal fun Decision.message(): Message? {
     return when {
         refused != null -> Message(undo = null) { it.refusal(refused.reason) }
         effects.none { it is Effect.Change } -> null
-        else -> textAfter(command)?.let { Message(undo = this, it) }
+        else -> textAfter(command)?.let { Message(undo = this, finishedTitle(), it) }
     }
 }
+
+/** What the screen celebrates, or null. */
+internal fun Decision.cheer(): Cheer? =
+    effects.firstNotNullOfOrNull { it as? CelebrateDone }?.let { done ->
+        Cheer(done.outcome, isSweep = effects.any { it is CelebrateCleanSweep })
+    }
+
+private fun Decision.finishedTitle(): String? =
+    effects.firstNotNullOfOrNull { it as? CelebrateDone }?.let { done ->
+        before.tasks.find { it.id == done.id }?.title
+    }
 
 private fun Decision.textAfter(command: Command): ((Words) -> String)? = when (command) {
     is Command.Add -> textAfterAdd(command.task.plannedDate)
     is Command.Complete ->
         effects.firstNotNullOfOrNull { it as? CelebrateDone }?.let { done ->
-            { it.outcome(done.outcome) }
+            { it.win(done.outcome, done.doneToday) }
         }
 
     is Command.Push -> textAfterPush(command.id)

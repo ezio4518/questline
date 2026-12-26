@@ -41,7 +41,6 @@ import io.github.ezio4518.questline.core.words.freeTimeText
 import io.github.ezio4518.questline.core.words.longText
 import io.github.ezio4518.questline.feature.components.CalendarNotice
 import io.github.ezio4518.questline.feature.components.CleanSweepCard
-import io.github.ezio4518.questline.feature.components.Fold
 import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.ProgressRing
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
@@ -51,7 +50,6 @@ import io.github.ezio4518.questline.feature.components.SectionDrag
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.UpNextChip
 import io.github.ezio4518.questline.feature.components.rememberSectionDrag
-import io.github.ezio4518.questline.feature.components.taskRows
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import io.github.ezio4518.questline.feature.components.tierList
@@ -104,18 +102,7 @@ fun TodayScreen(
                 }
             }
             tasks(today, drag, onAction)
-            if (today.done.isNotEmpty()) {
-                item(key = "done", contentType = "fold") {
-                    Fold(
-                        text = "${QuestlineTheme.words.doneToday} · ${today.done.size}",
-                        isOpen = showDone,
-                        onToggle = { showDone = !showDone },
-                        color = QuestlineTheme.signals.done,
-                        modifier = Modifier.animateItem()
-                    )
-                }
-                if (showDone) taskRows(today.done, onAction)
-            }
+            doneToday(today.done, showDone, { showDone = !showDone }, onAction)
         }
     }
 }

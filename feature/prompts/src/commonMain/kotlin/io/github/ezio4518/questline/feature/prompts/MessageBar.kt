@@ -1,5 +1,6 @@
 package io.github.ezio4518.questline.feature.prompts
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -10,10 +11,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.Spacing
 import kotlinx.coroutines.delay
@@ -49,9 +52,34 @@ fun MessageBar(
             { TextButton(onClick = { onUndo(message) }) { Text(words.undo) } }
         },
         shape = MaterialTheme.shapes.small,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        containerColor = if (message.finished == null) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            QuestlineTheme.signals.doneContainer.compositeOver(MaterialTheme.colorScheme.background)
+        },
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
-        Text(message.text(words))
+        if (message.finished == null) {
+            Text(message.text(words))
+        } else {
+            Win(message.text(words), message.finished)
+        }
+    }
+}
+
+@Composable
+private fun Win(text: String, title: String) {
+    Column {
+        Text(
+            text = text,
+            color = QuestlineTheme.signals.done,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = title,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }

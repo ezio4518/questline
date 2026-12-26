@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.PanelSide
 import io.github.ezio4518.questline.core.model.TaskId
+import io.github.ezio4518.questline.feature.components.CheerHost
 import io.github.ezio4518.questline.feature.components.QuickAddInput
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.prompts.MessageBar
@@ -39,24 +40,27 @@ fun PanelRoute(
             state.draft = QuickAddInput()
         }
     }
-    PanelScreen(
-        openness = { state.openness },
-        side = side,
-        today = today,
-        prompt = prompt,
-        draft = state.draft,
-        onAnswer = promptsViewModel::answer,
-        onDraftChange = { state.draft = it },
-        onAdd = {
-            state.draft = null
-            todayViewModel.add(it)
-        },
-        onAction = { if (it is TaskAction.Open) onAppOpen(it.id) else promptsViewModel.act(it) },
-        onAppOpen = { onAppOpen(null) },
-        onEventOpen = onEventOpen,
-        onClose = state::close,
-        modifier = modifier
-    ) {
-        MessageBar(message, promptsViewModel::undo, promptsViewModel::forget)
+    CheerHost(promptsViewModel.cheers, modifier) {
+        PanelScreen(
+            openness = { state.openness },
+            side = side,
+            today = today,
+            prompt = prompt,
+            draft = state.draft,
+            onAnswer = promptsViewModel::answer,
+            onDraftChange = { state.draft = it },
+            onAdd = {
+                state.draft = null
+                todayViewModel.add(it)
+            },
+            onAction = {
+                if (it is TaskAction.Open) onAppOpen(it.id) else promptsViewModel.act(it)
+            },
+            onAppOpen = { onAppOpen(null) },
+            onEventOpen = onEventOpen,
+            onClose = state::close
+        ) {
+            MessageBar(message, promptsViewModel::undo, promptsViewModel::forget)
+        }
     }
 }

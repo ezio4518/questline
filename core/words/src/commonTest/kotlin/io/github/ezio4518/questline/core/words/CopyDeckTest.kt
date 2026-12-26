@@ -56,4 +56,14 @@ class CopyDeckTest {
     fun theStackedTextNamesTheUsersOwnCap() {
         assertEquals("You have more than 3 musts today", ClassicWords.stacked(cap = 3))
     }
+
+    @Test
+    fun everyWinOfTheDaySoundsDifferent() {
+        val genZ = (1..4).map { GenZWords.win(Outcome.ON_TIME, it) }
+        val expected =
+            listOf("First W of the day ✨", "Back to back W's 💪", "Hat-trick 🎩", "4 W's today 🏆")
+        assertEquals(expected, genZ)
+        assertEquals("Done · 2 today", ClassicWords.win(Outcome.ON_TIME, count = 2))
+        assertEquals("Ate that 🔥", GenZWords.win(Outcome.EARLY, count = 1))
+    }
 }
