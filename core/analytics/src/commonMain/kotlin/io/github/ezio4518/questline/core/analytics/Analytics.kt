@@ -36,7 +36,8 @@ internal enum class EventName {
     CALENDAR_CONNECTED,
     NOTICE_SENT,
     NOTICE_OPENED,
-    NOTICE_CAPPED
+    NOTICE_CAPPED,
+    ONBOARDING_STEP
 }
 
 internal enum class Property {
@@ -64,7 +65,9 @@ internal enum class Property {
     DURATION_S,
     KIND,
     DAYS_MISSED,
-    ITEMS_COUNT
+    ITEMS_COUNT,
+    STEP,
+    ACTION
 }
 
 /** There is no overload for text on purpose. */

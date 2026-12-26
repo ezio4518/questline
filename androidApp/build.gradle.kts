@@ -53,6 +53,7 @@ dependencies {
     implementation(project(":androidPanel"))
     implementation(project(":androidSystem"))
     implementation(project(":feature:components"))
+    implementation(project(":feature:onboarding"))
     implementation(project(":feature:prompts"))
     implementation(project(":feature:rituals"))
     implementation(project(":feature:settings"))

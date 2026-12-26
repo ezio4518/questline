@@ -14,6 +14,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +31,7 @@ import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.logging.Logger
 import io.github.ezio4518.questline.core.logging.debug
 import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.core.model.Intro
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.NoticeProblem
 import io.github.ezio4518.questline.core.model.Task
@@ -36,6 +39,7 @@ import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.theme.QuestlineTheme
 import io.github.ezio4518.questline.feature.components.theme.isDark
+import io.github.ezio4518.questline.feature.onboarding.openIntroForNewUser
 import io.github.ezio4518.questline.feature.prompts.PromptsViewModel
 import io.github.ezio4518.questline.feature.rituals.OpenRitual
 import io.github.ezio4518.questline.feature.shell.Offer
@@ -69,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private val rituals: OpenRitual by viewModel()
 
     private lateinit var calendar: CalendarAccess
+    private var knowsUser by mutableStateOf(false)
     private val google by lazy { GoogleAccess(this, logger) }
 
     private val permission = registerForActivityResult(RequestPermission()) { isGiven ->
@@ -100,13 +105,17 @@ class MainActivity : ComponentActivity() {
                 keepPanelOn()
             }
         }
+        lifecycleScope.launch {
+            settingsRepository.openIntroForNewUser(quests)
+            knowsUser = true
+        }
         // After a turn of the phone, the intent is still the old one.
         if (savedInstanceState == null) follow(intent)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(null)
             // The window behind stays empty for the moment of the first read. The default theme
-            // would flash for a user who chose another one.
-            settings?.let {
+            // would flash for a user who chose another one, and Today for a new one.
+            settings?.takeIf { knowsUser }?.let {
                 SystemBars(it.isDark(isSystemInDarkTheme()))
                 val health by panelCare.health.collectAsStateWithLifecycle()
                 val noticeProblem by noticeProblem.collectAsStateWithLifecycle(null)
@@ -114,6 +123,7 @@ class MainActivity : ComponentActivity() {
                     QuestlineShell(
                         calendar = calendar,
                         google = google,
+                        showsIntro = it.intro == Intro.OPEN,
                         panelProblem = health.problem(it.panel),
                         offer = it.offer,
                         onOfferAnswer = ::answer,

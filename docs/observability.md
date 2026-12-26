@@ -20,7 +20,8 @@ Each success metric of the product spec (section 3) as a formula over the events
 
 `core:analytics` makes the events from what the rules decided, so no screen has to remember to. An event can't hold text: `Properties` takes only numbers, yes or no, and names from the code.
 
-- **In the app now:** `task_created`, `task_completed`, `task_pushed`, `final_boss_resolved`, `task_reordered`, `clean_sweep`, `day_closed`, `ritual_completed`, `catchup_shown`, `wording_mode_changed`, `panel_opened`, `panel_health_issue`, `permission_result`, `calendar_connected`, `notice_sent`, `notice_opened`, `notice_capped`. The others come with their features.
+- **In the app now:** `task_created`, `task_completed`, `task_pushed`, `final_boss_resolved`, `task_reordered`, `clean_sweep`, `day_closed`, `ritual_completed`, `catchup_shown`, `wording_mode_changed`, `panel_opened`, `panel_health_issue`, `permission_result`, `calendar_connected`, `notice_sent`, `notice_opened`, `notice_capped`, `onboarding_step`. The others come with their features.
+- **`onboarding_step` (`step`, `action`)** is sent when the user leaves a page. `action` is `done` or `skipped`. Without an account the first page is `skipped`, and a page that the user only read is `done`.
 - **`permission_result` (`permission`, `granted`)** is for `overlay`, `notifications`, `exact_alarm`, `battery` and `calendar`. It is only sent when the app sent the user to that question. `granted = false` also means that the user came back without a change.
 - **`calendar_connected` (`state`, `calendars_count`)** says that the calendar came (`granted`) or went (`revoked`) while the app ran. When the user takes the permission away in the phone's settings, Android ends the app, and that one is not counted.
 - **No event leaves the phone yet.** The debug app writes the events to Logcat (`adb logcat -s QuestlineEvents`), and the release app drops them. PostHog takes the place of both behind the `Analytics` port.

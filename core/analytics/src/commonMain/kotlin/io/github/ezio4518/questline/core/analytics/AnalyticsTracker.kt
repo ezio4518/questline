@@ -5,6 +5,7 @@ import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.SettingsRepository
 import io.github.ezio4518.questline.core.model.CalendarSnapshot
+import io.github.ezio4518.questline.core.model.IntroStep
 import io.github.ezio4518.questline.core.model.NoticeKind
 import io.github.ezio4518.questline.core.model.PanelProblem
 import io.github.ezio4518.questline.core.model.PhoneBrand
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private enum class Connection { GRANTED, REVOKED }
+
+private enum class StepAction { DONE, SKIPPED }
 
 /** Tells [analytics] what happens in the app, for as long as the user agrees to that. */
 class AnalyticsTracker(
@@ -85,6 +88,16 @@ class AnalyticsTracker(
             AnalyticsEvent(EventName.PERMISSION_RESULT) {
                 put(Property.PERMISSION, permission)
                 put(Property.GRANTED, isGranted)
+            }
+        )
+    )
+
+    /** The user left a page of the first start. */
+    suspend fun introStepLeft(step: IntroStep, isDone: Boolean) = track(
+        listOf(
+            AnalyticsEvent(EventName.ONBOARDING_STEP) {
+                put(Property.STEP, step)
+                put(Property.ACTION, if (isDone) StepAction.DONE else StepAction.SKIPPED)
             }
         )
     )
