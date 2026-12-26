@@ -22,3 +22,4 @@ A decision that changes gets a new page. The old one stays, and its status names
 | 14 | [The speed test runs by hand, and there is no LeakCanary](0014-speed-test-by-hand.md) | In use, open for a veto |
 | 15 | [Crashlytics for crashes, PostHog for events](0015-crash-reports.md) | Accepted by the owner |
 | 16 | [The phone's own calendar, not the Google Calendar API](0016-phone-calendar.md) | Accepted by the owner |
+| 17 | [Sync works like a git push](0017-sync.md) | In use, open for a veto |
