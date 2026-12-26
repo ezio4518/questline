@@ -1,6 +1,8 @@
 package io.github.ezio4518.questline.feature.components
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,10 @@ private const val TOP = -90f
 @Composable
 fun ProgressRing(done: Int, total: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val fraction by animateFloatAsState(if (total == 0) 0f else done.toFloat() / total)
+    val fraction by animateFloatAsState(
+        targetValue = if (total == 0) 0f else done.toFloat() / total,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)
+    )
     Box(
         modifier = modifier
             .size(RING_SIZE * LocalDensity.current.fontScale)

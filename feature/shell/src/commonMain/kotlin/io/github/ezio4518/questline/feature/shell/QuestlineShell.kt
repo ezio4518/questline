@@ -27,6 +27,7 @@ import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.NoticeTexts
 import io.github.ezio4518.questline.core.words.PanelTexts
+import io.github.ezio4518.questline.feature.components.CheerHost
 import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
@@ -110,23 +111,26 @@ fun QuestlineShell(
     val ritual = entriesOf(openRitual?.let(Screen::OfRitual), screen)
     val catchUp = entriesOf(missedTasks?.let { Screen.CatchUp }, screen)
     val details = entriesOf(openTask?.let(Screen::Details), screen)
+    val above = ritual + catchUp + details
     val showsTabs = openTask == null && openRitual == null && missedTasks == null
-    TabFrame(tab, onTabChange = { tab = it }, modifier, showsTabs) {
-        NavDisplay(
-            // Today is below every other tab, so that Back leads there first and then out.
-            entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + ritual + catchUp + details,
-            transitionSpec = { fade() },
-            popTransitionSpec = { fade() },
-            predictivePopTransitionSpec = { fade() },
-            onBack = {
-                when {
-                    openTask != null -> prompts.closeTask()
-                    missedTasks != null -> missed.close()
-                    openRitual != null -> rituals.close()
-                    else -> tab = Tab.TODAY
+    CheerHost(prompts.cheers, modifier) {
+        TabFrame(tab, onTabChange = { tab = it }, showsTabs = showsTabs) {
+            NavDisplay(
+                // Today is below every other tab, so that Back leads there first and then out.
+                entries = setOf(Tab.TODAY, tab).flatMap(tabs::getValue) + above,
+                transitionSpec = { fade() },
+                popTransitionSpec = { fade() },
+                predictivePopTransitionSpec = { fade() },
+                onBack = {
+                    when {
+                        openTask != null -> prompts.closeTask()
+                        missedTasks != null -> missed.close()
+                        openRitual != null -> rituals.close()
+                        else -> tab = Tab.TODAY
+                    }
                 }
-            }
-        )
+            )
+        }
     }
     Prompts(prompt, prompts::answer)
 }

@@ -175,9 +175,9 @@ Rule: an event never appears in a task list; a task never appears as an event ch
 ### Completion outcomes
 | Outcome | Condition | Gen Z | Classic | Celebration |
 |---|---|---|---|---|
-| Early | Done before due date | Ate that 🔥 | Done early | Small confetti + haptic |
-| On time | On due date / no due date | W | Done | Haptic tick |
-| Late | After due date | Late but it counts | Done late | Haptic tick |
+| Early | Done before due date | Ate that 🔥 | Done early | The most confetti + haptic |
+| On time | On due date / no due date | W | Done | Confetti + haptic. The message counts the day: First W, Back to back, Hat-trick, 4 W's |
+| Late | After due date | Late but it counts | Done late | A little confetti + haptic |
 | Dropped | Deleted via Let it go | Let it go | Removed | None |
 | Day cleared | All Main Quest done | Clean sweep | All musts done | Full-screen moment, once/day |
 
@@ -371,7 +371,7 @@ Dark-first, bold, calm. One accent. Big type for current task. Motion only to co
 | Icons | Material Symbols Rounded 24 dp |
 | Elevation | Flat; shadow only on dragged row |
 
-Motion: panel release 250 ms emphasised easing · complete 400 ms strike + collapse · Ate that 600 ms confetti · Clean sweep 1.2 s full-screen once/day, tap to skip · divider cross haptic + highlight. Reduced motion → instant changes + static badges.
+Motion: panel release 250 ms emphasised easing · complete 400 ms strike + collapse · done task 1 s confetti out of its checkbox · Clean sweep 2.2 s full-screen once/day, tap to skip · divider cross haptic + highlight. Reduced motion → instant changes + static badges.
 
 Accessibility (launch blockers): contrast 4.5:1 text / 3:1 UI both themes · 48 dp targets (handle auto-widens to 32 dp with TalkBack) · every swipe action also in row menu + TalkBack custom actions · holds at 200% font (2-line wrap then truncate) · celebrations never the only signal.
 

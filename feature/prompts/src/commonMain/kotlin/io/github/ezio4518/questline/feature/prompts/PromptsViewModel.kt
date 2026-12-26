@@ -13,14 +13,18 @@ import io.github.ezio4518.questline.core.model.TaskStatus
 import io.github.ezio4518.questline.core.rules.AskToConfirmPush
 import io.github.ezio4518.questline.core.rules.Command
 import io.github.ezio4518.questline.core.rules.undoWouldLose
+import io.github.ezio4518.questline.feature.components.Cheer
 import io.github.ezio4518.questline.feature.components.TaskAction
 import io.github.ezio4518.questline.feature.components.asScreenState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +51,11 @@ class PromptsViewModel(
     private val mutableMessage = MutableStateFlow<Message?>(null)
 
     val message: StateFlow<Message?> = mutableMessage.asStateFlow()
+
+    private val mutableCheers = MutableSharedFlow<Cheer>(extraBufferCapacity = CHEERS)
+
+    /** Only for a screen that is there at that moment. An old success is not celebrated later. */
+    val cheers: SharedFlow<Cheer> = mutableCheers.asSharedFlow()
 
     /** The task whose details are open. */
     val openTask: StateFlow<String?> = saved.getStateFlow(OPEN, null)
@@ -143,6 +152,8 @@ class PromptsViewModel(
         val question = decision?.effects?.firstNotNullOfOrNull { it as? AskToConfirmPush }
         if (isOurs && question != null) saved[CONFIRMING] = question.id.value
 
+        if (isOurs) decision?.cheer()?.let(mutableCheers::tryEmit)
+
         val news = if (decision == null) notSaved() else decision.message()
         val undo = mutableMessage.value?.undo
         if (isOurs && news != null) {
@@ -156,6 +167,7 @@ class PromptsViewModel(
         quests.pushHistory(id).map { copy(since = it.startOfLast(pushCount)) }
 
     private companion object {
+        const val CHEERS = 8
         const val OPEN = "open"
         const val PICKING = "picking"
         const val CONFIRMING = "confirming"

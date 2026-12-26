@@ -48,7 +48,7 @@ class TaskActionsFlowTest {
     fun aSwipeToTheRightTicksAndUndoTakesItBack() {
         row(VISA).performTouchInput { swipeRight() }
         app.waitForText("2 of 4 main quests done")
-        app.waitForText("W")
+        app.waitForText("Back to back W's 💪")
 
         app.onNodeWithText("Undo").performClick()
         app.waitForText("1 of 4 main quests done")
