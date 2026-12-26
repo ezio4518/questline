@@ -45,9 +45,11 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.ezio4518.questline.core.rules.QuickAdd
+import io.github.ezio4518.questline.core.words.DetailsTexts
 import io.github.ezio4518.questline.core.words.Words
 import io.github.ezio4518.questline.core.words.minutesText
 import io.github.ezio4518.questline.core.words.text
@@ -65,6 +67,7 @@ import kotlinx.datetime.LocalDate
  *
  * @param fieldModifier for the text field alone, such as a request for the keyboard.
  * @param hint says where the task goes when no day is typed.
+ * @param notes come with the task and can't be changed here.
  */
 @Composable
 fun QuickAddForm(
@@ -75,7 +78,8 @@ fun QuickAddForm(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     fieldModifier: Modifier = Modifier,
-    hint: String = QuestlineTheme.words.quickAddDefault
+    hint: String = QuestlineTheme.words.quickAddDefault,
+    notes: String? = null
 ) {
     val words = QuestlineTheme.words
     val read = remember(input, today) { input.read(today) }
@@ -100,6 +104,15 @@ fun QuickAddForm(
         Understood(input.text, read, today, hint, onTokenRemove = {
             onInputChange(input.without(it))
         })
+        notes?.let {
+            Text(
+                text = "${DetailsTexts.NOTES}: $it",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Row(
             modifier = Modifier.align(Alignment.End),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s)

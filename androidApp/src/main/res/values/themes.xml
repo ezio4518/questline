@@ -4,4 +4,10 @@
     <style name="Theme.Questline" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- The app below stays visible. -->
+    <style name="Theme.Questline.Above">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
 </resources>
