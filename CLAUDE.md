@@ -11,7 +11,7 @@
 - I'm a software engineer (Bengaluru). This is a personal Android app project, product-first.
 - Communication: terse, structured, directive. Infer intent; don't ask unless truly blocked.
 - I often dictate in Hinglish; always respond in English.
-- Current phase: **product spec done → next is UI/UX design → then engineering.** Don't jump into code unless I ask.
+- Current phase: **V1 is being built.** `docs/ENGINEERING.md` has the plan and the state of the parts. Don't jump into code unless I ask.
 - When we do get to code: keep the "small details" pinned in specs so engineering doesn't juggle guesses.
 
 ---
@@ -577,9 +577,9 @@ The core model (items, tiers, push escalation, rituals, copy deck) is 100% share
 
 ## 15. Next steps
 
-1. **UI/UX design for V1** (current next step): screens = Onboarding (6 steps), Today, Task detail, Quick-add, Final Boss sheet, Main Quest push confirm, Lock in, Wrap-up, Catch-up, Vault, Upcoming, Settings (+ Panel health), and the **edge panel** in all states from §7.
+1. ~~**UI/UX design for V1**~~ (done): screens = Onboarding (6 steps), Today, Task detail, Quick-add, Final Boss sheet, Main Quest push confirm, Lock in, Wrap-up, Catch-up, Vault, Upcoming, Settings (+ Panel health), and the **edge panel** in all states from §7.
 2. Clickable prototype → research round 2.
-3. Then engineering plan (architecture, repo setup, milestones) using §14 as starting point.
+3. ~~Engineering plan~~ → `docs/ENGINEERING.md`. The code for V1 comes in stacked pull requests.
 
 ## Sources
 - Android Authority — Panels app hands-on: https://androidauthority.com/panels-android-app-hands-on-3703804
