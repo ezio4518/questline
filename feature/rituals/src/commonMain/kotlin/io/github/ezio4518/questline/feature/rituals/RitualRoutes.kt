@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ezio4518.questline.core.model.CalendarProblem
+import io.github.ezio4518.questline.feature.components.MeetingActions
 import io.github.ezio4518.questline.feature.components.TaskAction
 
 /** [LockInScreen] on real data. */
@@ -12,6 +14,8 @@ fun LockInRoute(
     viewModel: LockInViewModel,
     onAction: (TaskAction) -> Unit,
     onClose: () -> Unit,
+    meetingActions: MeetingActions,
+    onCalendarFix: (CalendarProblem) -> Unit,
     messageBar: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -26,6 +30,8 @@ fun LockInRoute(
                 onClose()
             },
             onClose = onClose,
+            meetingActions = meetingActions,
+            onCalendarFix = onCalendarFix,
             modifier = modifier,
             messageBar = messageBar
         )

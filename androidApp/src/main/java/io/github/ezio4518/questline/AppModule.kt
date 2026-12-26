@@ -78,10 +78,10 @@ val appModule = module {
     single { MissedDays(get()) }
     single { aboutApp(androidContext()) }
     viewModel { TodayViewModel(get(), get<CalendarFeed>().snapshots) }
-    viewModel { UpcomingViewModel(get()) }
+    viewModel { UpcomingViewModel(get(), get<CalendarFeed>().snapshots) }
     viewModel { VaultViewModel(get()) }
     viewModel { (id: TaskId) -> DetailsViewModel(id, get()) }
-    viewModel { LockInViewModel(get()) }
+    viewModel { LockInViewModel(get(), get<CalendarFeed>().snapshots) }
     viewModel { WrapUpViewModel(get()) }
     viewModel { CatchUpViewModel(get(), get()) }
     viewModel { OpenRitual(get()) }

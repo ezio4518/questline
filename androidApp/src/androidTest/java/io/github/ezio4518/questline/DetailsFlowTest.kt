@@ -52,7 +52,10 @@ class DetailsFlowTest {
         Espresso.pressBack()
 
         app.waitForText("Plan the week")
-        app.onNodeWithText("Send visa form").assertExists()
+        // Both screens can be there while one slides over the other.
+        app.waitUntil(5_000) {
+            app.onAllNodes(hasText("Send visa form")).fetchSemanticsNodes().size == 1
+        }
     }
 
     @Test

@@ -3,6 +3,8 @@ package io.github.ezio4518.questline.feature.prompts
 import androidx.lifecycle.SavedStateHandle
 import io.github.ezio4518.questline.core.data.Quests
 import io.github.ezio4518.questline.core.data.Surface
+import io.github.ezio4518.questline.core.model.EventId
+import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.Outcome
 import io.github.ezio4518.questline.core.model.Rank
 import io.github.ezio4518.questline.core.model.Task
@@ -18,6 +20,7 @@ import io.github.ezio4518.questline.core.testing.InMemoryTaskRepository
 import io.github.ezio4518.questline.core.testing.testQuests
 import io.github.ezio4518.questline.core.words.GenZWords
 import io.github.ezio4518.questline.feature.components.Cheer
+import io.github.ezio4518.questline.feature.components.MeetingState
 import io.github.ezio4518.questline.feature.components.TaskAction
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -325,5 +328,23 @@ class PromptsViewModelTest {
         runCurrent()
 
         assertEquals(emptyList(), cheers)
+    }
+
+    @Test
+    fun aPrepTaskIsAMainTaskOnTheDayOfTheMeeting() = runTest(main) {
+        start(gym)
+        val link = EventLink(EventId("7"), NOON, NOON)
+
+        viewModel.prepare(MeetingState(link, TOMORROW, "Design review", detail = ""))
+        runCurrent()
+
+        val prep = repository.state.value.tasks.last()
+        assertEquals("Prep: Design review", prep.title)
+        assertEquals(TOMORROW, prep.plannedDate)
+        assertEquals(Tier.MAIN, prep.tier)
+        assertEquals(link.id, prep.linkedEventId)
+
+        undo()
+        assertEquals(gym, task)
     }
 }

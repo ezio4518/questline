@@ -2,6 +2,7 @@ package io.github.ezio4518.questline.feature.rituals
 
 import io.github.ezio4518.questline.core.data.CommandResult
 import io.github.ezio4518.questline.core.data.Quests
+import io.github.ezio4518.questline.core.model.CalendarSnapshot
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.model.Tier
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -50,7 +52,7 @@ class RitualViewModelsTest {
     }
 
     private fun TestScope.openLockIn(): LockInViewModel {
-        val viewModel = LockInViewModel(quests, time, main)
+        val viewModel = LockInViewModel(quests, flowOf(CalendarSnapshot.Off), time, main)
         backgroundScope.launch { viewModel.state.collect() }
         runCurrent()
         return viewModel

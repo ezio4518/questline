@@ -1,9 +1,16 @@
 package io.github.ezio4518.questline.system
 
+import io.github.ezio4518.questline.core.model.CalendarId
+import io.github.ezio4518.questline.core.model.EventId
+import io.github.ezio4518.questline.core.model.EventItem
+import io.github.ezio4518.questline.core.model.EventResponse
 import io.github.ezio4518.questline.core.model.EventTime
+import io.github.ezio4518.questline.core.model.EventType
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventRowsTest {
@@ -29,5 +36,23 @@ class EventRowsTest {
         val begin = Instant.parse("2026-12-25T10:00:00Z")
         val end = Instant.parse("2026-12-25T09:00:00Z")
         assertEquals(EventTime.Timed(begin, begin), eventTime(begin, end, isAllDay = false))
+    }
+
+    @Test
+    fun onlyTheUsersOwnAnswerMakesAnEventOptional() {
+        val event = EventItem(
+            id = EventId("7"),
+            calendarId = CalendarId("me@mail.com/me@mail.com"),
+            title = "All hands",
+            time = EventTime.AllDay(christmas, LocalDate(2026, 12, 26)),
+            type = EventType.DEFAULT,
+            response = EventResponse.ACCEPTED
+        )
+        fun isOptional(id: Long, guest: String) =
+            event.markedOptional(listOf(OptionalGuest(id, guest))).optional
+
+        assertTrue(isOptional(7, "Me@mail.com"))
+        assertFalse(isOptional(7, "asha@mail.com"))
+        assertFalse(isOptional(8, "me@mail.com"))
     }
 }

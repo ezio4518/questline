@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import io.github.ezio4518.questline.core.model.TaskId
 import io.github.ezio4518.questline.core.words.NoticeTexts
 import io.github.ezio4518.questline.core.words.PanelTexts
 import io.github.ezio4518.questline.feature.components.CheerHost
+import io.github.ezio4518.questline.feature.components.MeetingActions
 import io.github.ezio4518.questline.feature.components.Notice
 import io.github.ezio4518.questline.feature.components.QuestlineIcons
 import io.github.ezio4518.questline.feature.components.TaskAction
@@ -90,11 +92,13 @@ fun QuestlineShell(
         noticeProblem?.let { Banner(NoticeTexts.problem(it)) { onNoticeFix(it) } },
         panelProblem?.let(PanelTexts::problem)?.let { Banner(it) { tab = Tab.SETTINGS } }
     )
+    val meetings = remember(calendar, prompts) { MeetingActions(calendar::open, prompts::prepare) }
     val screen = @Composable { screen: Screen ->
         ScreenContent(
             screen = screen,
             banner = bannersAbove(banners, offer, onOfferAnswer),
             calendar = calendar,
+            meetings = meetings,
             onAction = prompts::act,
             onTaskClose = prompts::closeTask,
             onRitualOpen = rituals::show,
@@ -140,6 +144,7 @@ private fun ScreenContent(
     screen: Screen,
     banner: (@Composable () -> Unit)?,
     calendar: CalendarActions,
+    meetings: MeetingActions,
     onAction: (TaskAction) -> Unit,
     onTaskClose: () -> Unit,
     onRitualOpen: (Ritual) -> Unit,
@@ -157,7 +162,15 @@ private fun ScreenContent(
     Screen.CatchUp -> CatchUpRoute(koinViewModel(), onAction, onCatchUpClose, messageBar)
 
     is Screen.OfRitual -> when (screen.ritual) {
-        Ritual.LOCK_IN -> LockInRoute(koinViewModel(), onAction, onRitualClose, messageBar)
+        Ritual.LOCK_IN -> LockInRoute(
+            viewModel = koinViewModel(),
+            onAction = onAction,
+            onClose = onRitualClose,
+            meetingActions = meetings,
+            onCalendarFix = calendar::fix,
+            messageBar = messageBar
+        )
+
         Ritual.WRAP_UP -> WrapUpRoute(koinViewModel(), onAction, onRitualClose, messageBar)
     }
 
@@ -172,7 +185,9 @@ private fun ScreenContent(
             banner = banner
         )
 
-        Tab.UPCOMING -> UpcomingRoute(koinViewModel(), onAction, messageBar)
+        Tab.UPCOMING ->
+            UpcomingRoute(koinViewModel(), onAction, meetings, calendar::fix, messageBar)
+
         Tab.VAULT -> VaultRoute(koinViewModel(), onAction, messageBar)
         Tab.SETTINGS ->
             SettingsRoute(koinViewModel(), calendar::connect, calendar::fix, messageBar)

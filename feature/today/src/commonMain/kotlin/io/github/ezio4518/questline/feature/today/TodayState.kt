@@ -8,6 +8,7 @@ import io.github.ezio4518.questline.core.model.EventLink
 import io.github.ezio4518.questline.core.model.EventTime
 import io.github.ezio4518.questline.core.model.Ritual
 import io.github.ezio4518.questline.core.model.Tier
+import io.github.ezio4518.questline.core.model.problem
 import io.github.ezio4518.questline.core.rules.Now
 import io.github.ezio4518.questline.core.rules.State
 import io.github.ezio4518.questline.core.rules.allDayEvents
@@ -21,10 +22,10 @@ import io.github.ezio4518.questline.core.rules.ritualFor
 import io.github.ezio4518.questline.core.rules.streak
 import io.github.ezio4518.questline.core.rules.upNext
 import io.github.ezio4518.questline.core.rules.visibleStreak
-import io.github.ezio4518.questline.core.words.CalendarTexts
 import io.github.ezio4518.questline.feature.components.Section
 import io.github.ezio4518.questline.feature.components.TaskRowState
 import io.github.ezio4518.questline.feature.components.UpNextState
+import io.github.ezio4518.questline.feature.components.shownTitle
 import io.github.ezio4518.questline.feature.components.toRowState
 import kotlin.time.Duration
 import kotlinx.datetime.LocalDate
@@ -78,7 +79,7 @@ fun todayState(state: State, calendar: CalendarSnapshot, now: Now, name: String?
         name = name,
         streak = visibleStreak(streak(state.records, record)),
         allDay = allDayEvents(events.orEmpty(), today).map { it.shownTitle }.distinct(),
-        calendarProblem = (calendar as? CalendarSnapshot.Broken)?.problem,
+        calendarProblem = calendar.problem,
         upNext = upNext(events.orEmpty(), now.instant)?.toUpNextState(now),
         freeTime = freeTime(events, today, state.settings, now.zone),
         mainDone = record.mainDone,
@@ -103,5 +104,3 @@ private fun EventItem.toUpNextState(now: Now): UpNextState? = (time as? EventTim
         untilStart = it.start - now.instant
     )
 }
-
-private val EventItem.shownTitle: String get() = title.ifBlank { CalendarTexts.NO_TITLE }
